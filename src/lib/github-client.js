@@ -82,6 +82,10 @@ export async function fetchGitHubJson(path, {
 }
 
 export async function mapWithConcurrency(items, limit, mapper) {
+  if (!Number.isInteger(limit) || limit <= 0) {
+    throw new Error("Concurrency limit must be a positive integer.");
+  }
+
   const results = new Array(items.length);
   const errors = [];
   let cursor = 0;

@@ -71,6 +71,10 @@ describe("body cleaning", () => {
     const text = "a".repeat(400);
     expect(excerpt(text, 20)).toBe("aaaaaaaaaaaaaaaaa...");
   });
+
+  test("chunkArray rejects non-positive chunk sizes", () => {
+    expect(() => chunkArray([1, 2, 3], 0)).toThrow("positive integer");
+  });
 });
 
 describe("search normalization", () => {

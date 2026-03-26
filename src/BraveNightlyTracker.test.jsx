@@ -206,6 +206,33 @@ describe("BraveNightlyTracker", () => {
     expect(container.textContent).toContain("Copied Leo review prompt");
   });
 
+  test("shows a warning when clipboard access fails in both primary and fallback paths", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      return fallback;
+    });
+
+    globalThis.navigator.clipboard.writeText.mockRejectedValue(new Error("Denied"));
+    const originalExecCommand = document.execCommand;
+    document.execCommand = vi.fn(() => false);
+
+    await renderAndInit(root);
+
+    const selectButton = findButton(container, "select");
+    await act(async () => {
+      selectButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const copyButton = findButton(container, "copy Leo review prompt");
+    await act(async () => {
+      copyButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Copy failed");
+    document.execCommand = originalExecCommand;
+  });
+
   test("PR cards are rendered when records are loaded from storage", async () => {
     storageGetJSON.mockImplementation(async (key, fallback) => {
       if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
@@ -303,6 +330,37 @@ describe("BraveNightlyTracker", () => {
     });
 
     expect(container.textContent).toContain("Classifier fell back to heuristics");
+  });
+
+  test("clears stale selections after a scan replaces the selected PRs", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      return fallback;
+    });
+    runScan.mockResolvedValueOnce({
+      mergedRecords: [MOCK_NOISE_PR],
+      nextHistory: [],
+      scanAt: "2026-03-25T12:00:00.000Z",
+      warnings: [],
+      incomingCount: 1,
+    });
+
+    await renderAndInit(root);
+
+    const selectButton = findButton(container, "select");
+    await act(async () => {
+      selectButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(container.textContent).toContain("1 selected");
+
+    const scanButton = findButton(container, "Scan brave-core");
+    await act(async () => {
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("no PRs selected");
+    expect(findButton(container, "copy Leo review prompt").disabled).toBe(true);
   });
 
   test("scan button shows loading text while a scan is in flight", async () => {

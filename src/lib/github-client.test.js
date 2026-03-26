@@ -145,6 +145,12 @@ describe("mapWithConcurrency", () => {
     const results = await mapWithConcurrency([], 3, async (x) => x);
     expect(results).toEqual([]);
   });
+
+  test("rejects non-positive concurrency limits", async () => {
+    await expect(
+      mapWithConcurrency([1], 0, async (x) => x)
+    ).rejects.toThrow("positive integer");
+  });
 });
 
 describe("searchQueryForMergedPRs", () => {

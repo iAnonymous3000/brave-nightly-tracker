@@ -42,9 +42,19 @@ function formatReviewDate(reviewedAt) {
 }
 
 async function copyToClipboard(text) {
+  let clipboardError = null;
+
   if (navigator?.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (error) {
+      clipboardError = error;
+    }
+  }
+
+  if (typeof document === "undefined" || typeof document.execCommand !== "function") {
+    throw clipboardError || new Error("Unable to access clipboard.");
   }
 
   const textarea = document.createElement("textarea");
@@ -53,9 +63,91 @@ async function copyToClipboard(text) {
   textarea.style.position = "absolute";
   textarea.style.left = "-9999px";
   document.body.appendChild(textarea);
-  textarea.select();
-  document.execCommand("copy");
-  document.body.removeChild(textarea);
+  try {
+    textarea.focus();
+    textarea.select();
+
+    const copied = document.execCommand("copy");
+    if (!copied) {
+      throw clipboardError || new Error("Unable to access clipboard.");
+    }
+  } finally {
+    document.body.removeChild(textarea);
+  }
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function sanitizeStoredNumberArray(values) {
+  return Array.isArray(values) ? values.filter((value) => Number.isInteger(value)) : [];
+}
+
+function sanitizeStoredRecords(values) {
+  return Array.isArray(values)
+    ? values.filter((record) => isPlainObject(record) && Number.isInteger(record.pr_number))
+    : [];
+}
+
+function sanitizeReviewedMap(value) {
+  if (!isPlainObject(value)) return {};
+
+  return Object.fromEntries(
+    Object.entries(value).filter(([key, reviewedAt]) => {
+      if (!/^\d+$/.test(key)) return false;
+      return typeof reviewedAt === "string" && !Number.isNaN(new Date(reviewedAt).getTime());
+    })
+  );
+}
+
+function sanitizeOverrideMap(value) {
+  if (!isPlainObject(value)) return {};
+
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, override]) => {
+      if (!/^\d+$/.test(key) || !isPlainObject(override)) return [];
+
+      const next = {};
+      if (VALID_CATEGORY_NAMES.has(override.category)) next.category = override.category;
+      if (VALID_IMPACT_NAMES.has(override.impact)) next.impact = override.impact;
+
+      return Object.keys(next).length ? [[key, next]] : [];
+    })
+  );
+}
+
+function sanitizeScanHistory(value) {
+  return Array.isArray(value)
+    ? value
+      .filter((entry) => isPlainObject(entry) && typeof entry.scanned_at === "string")
+      .map((entry) => ({
+        ...entry,
+        new_pr_numbers: sanitizeStoredNumberArray(entry.new_pr_numbers),
+        updated_pr_numbers: sanitizeStoredNumberArray(entry.updated_pr_numbers),
+      }))
+    : [];
+}
+
+function sanitizeStoredSettings(storedSettings, storedToken) {
+  const safeSettings = isPlainObject(storedSettings) ? storedSettings : {};
+
+  return {
+    ...DEFAULT_SETTINGS,
+    ...safeSettings,
+    githubToken: typeof safeSettings.githubToken === "string"
+      ? safeSettings.githubToken
+      : typeof storedToken === "string"
+        ? storedToken
+        : "",
+    useFixtures: Boolean(safeSettings.useFixtures),
+  };
+}
+
+function parseStoredDate(value) {
+  if (typeof value !== "string") return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function RatePill({ label, bucket }) {
@@ -649,6 +741,9 @@ function uniqMessages(messages) {
   return [...new Set((messages || []).filter(Boolean))];
 }
 
+const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
+const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
+
 export default function BraveNightlyTracker() {
   const [records, setRecords] = useState([]);
   const [seen, setSeen] = useState(new Set());
@@ -773,22 +868,18 @@ export default function BraveNightlyTracker() {
         storageGetJSON(STORAGE_KEYS.lastFetch, null),
       ]);
 
-      const nextSettings = {
-        ...DEFAULT_SETTINGS,
-        ...(storedSettings || {}),
-        githubToken: storedSettings?.githubToken || storedToken || "",
-      };
+      const nextSettings = sanitizeStoredSettings(storedSettings, storedToken);
 
       if (!mountRef.current) return;
-      setRecords(Array.isArray(cachedRecords) ? cachedRecords : []);
-      setSeen(new Set(Array.isArray(seenRecords) ? seenRecords : []));
-      setStarred(new Set(Array.isArray(starredRecords) ? starredRecords : []));
-      setReviewed(reviewedMap || {});
-      setOverrides(overrideMap || {});
-      setScanHistory(Array.isArray(history) ? history : []);
+      setRecords(sanitizeStoredRecords(cachedRecords));
+      setSeen(new Set(sanitizeStoredNumberArray(seenRecords)));
+      setStarred(new Set(sanitizeStoredNumberArray(starredRecords)));
+      setReviewed(sanitizeReviewedMap(reviewedMap));
+      setOverrides(sanitizeOverrideMap(overrideMap));
+      setScanHistory(sanitizeScanHistory(history));
       setSettings(nextSettings);
       setDraftToken(nextSettings.githubToken || "");
-      setLastFetch(lastFetchValue ? new Date(lastFetchValue) : null);
+      setLastFetch(parseStoredDate(lastFetchValue));
       setInit(true);
     })();
 
@@ -863,6 +954,24 @@ export default function BraveNightlyTracker() {
     () => effectivePRs.filter((pr) => selected.has(pr.pr_number)),
     [effectivePRs, selected]
   );
+  const selectedCount = selectedPRs.length;
+
+  useEffect(() => {
+    if (!selected.size) return;
+
+    const availableNumbers = new Set(effectivePRs.map((pr) => pr.pr_number));
+    setSelected((current) => {
+      let changed = false;
+      const next = new Set();
+
+      current.forEach((prNumber) => {
+        if (availableNumbers.has(prNumber)) next.add(prNumber);
+        else changed = true;
+      });
+
+      return changed ? next : current;
+    });
+  }, [effectivePRs, selected]);
 
   const doFetch = useCallback(async () => {
     if (scanInFlightRef.current) return;
@@ -1052,6 +1161,7 @@ export default function BraveNightlyTracker() {
     settingsRef.current = nextSettings;
     tokenRef.current = nextSettings.githubToken;
     setSettings(nextSettings);
+    setDraftToken(nextSettings.githubToken);
     const results = await Promise.all([
       storageSetJSON(STORAGE_KEYS.settings, nextSettings),
       storageSetJSON(STORAGE_KEYS.githubToken, nextSettings.githubToken),
@@ -1459,14 +1569,14 @@ export default function BraveNightlyTracker() {
                   </button>
                   <button
                     onClick={clearSelection}
-                    disabled={selected.size === 0}
+                    disabled={selectedCount === 0}
                     style={{
                       padding: "8px 12px",
                       borderRadius: 999,
                       border: "1px solid #1b1c23",
                       background: "transparent",
-                      color: selected.size === 0 ? "#4f5059" : "#888894",
-                      cursor: selected.size === 0 ? "not-allowed" : "pointer",
+                      color: selectedCount === 0 ? "#4f5059" : "#888894",
+                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
                       fontSize: 11,
                       fontFamily: "'JetBrains Mono', monospace",
                     }}
@@ -1475,14 +1585,14 @@ export default function BraveNightlyTracker() {
                   </button>
                   <button
                     onClick={() => { void copySelectedLeoPrompt(); }}
-                    disabled={selected.size === 0}
+                    disabled={selectedCount === 0}
                     style={{
                       padding: "8px 12px",
                       borderRadius: 999,
                       border: "1px solid #21432f",
-                      background: selected.size === 0 ? "#122018" : "#16311f",
-                      color: selected.size === 0 ? "#57715f" : "#bff2cb",
-                      cursor: selected.size === 0 ? "not-allowed" : "pointer",
+                      background: selectedCount === 0 ? "#122018" : "#16311f",
+                      color: selectedCount === 0 ? "#57715f" : "#bff2cb",
+                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
                       fontSize: 11,
                       fontFamily: "'JetBrains Mono', monospace",
                     }}
@@ -1491,14 +1601,14 @@ export default function BraveNightlyTracker() {
                   </button>
                   <button
                     onClick={() => { void copySelectedXPrompt(); }}
-                    disabled={selected.size === 0}
+                    disabled={selectedCount === 0}
                     style={{
                       padding: "8px 12px",
                       borderRadius: 999,
                       border: "1px solid #4b2f12",
-                      background: selected.size === 0 ? "#20170f" : "#2a170e",
-                      color: selected.size === 0 ? "#7b6654" : "#ffd6ad",
-                      cursor: selected.size === 0 ? "not-allowed" : "pointer",
+                      background: selectedCount === 0 ? "#20170f" : "#2a170e",
+                      color: selectedCount === 0 ? "#7b6654" : "#ffd6ad",
+                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
                       fontSize: 11,
                       fontFamily: "'JetBrains Mono', monospace",
                     }}
@@ -1507,14 +1617,14 @@ export default function BraveNightlyTracker() {
                   </button>
                   <button
                     onClick={markSelectedReviewed}
-                    disabled={selected.size === 0}
+                    disabled={selectedCount === 0}
                     style={{
                       padding: "8px 12px",
                       borderRadius: 999,
                       border: "1px solid #21432f",
                       background: "transparent",
-                      color: selected.size === 0 ? "#4f5059" : "#8ce99a",
-                      cursor: selected.size === 0 ? "not-allowed" : "pointer",
+                      color: selectedCount === 0 ? "#4f5059" : "#8ce99a",
+                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
                       fontSize: 11,
                       fontFamily: "'JetBrains Mono', monospace",
                     }}
@@ -1526,7 +1636,7 @@ export default function BraveNightlyTracker() {
                     color: "#666672",
                     fontFamily: "'JetBrains Mono', monospace",
                   }}>
-                    {selected.size ? `${selected.size} selected` : "no PRs selected"}
+                    {selectedCount ? `${selectedCount} selected` : "no PRs selected"}
                   </span>
                 </div>
               </div>
