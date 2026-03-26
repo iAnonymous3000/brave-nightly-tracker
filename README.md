@@ -99,7 +99,7 @@ Why you may want it:
 
 - raises GitHub rate limits
 - makes repeated daily scans more reliable
-- is stored locally in browser storage
+- is kept only in current tab memory and cleared on reload
 - is sent only to GitHub API requests
 
 There is no Anthropic key flow in the main UI anymore.
@@ -138,6 +138,7 @@ Important:
 
 - do not commit personal GitHub tokens
 - do not hardcode secrets in the source code
+- do not rely on persistent browser storage for sensitive tokens
 - treat this as a browser app, not a secret-safe backend
 
 Even in a private repo, anything a user enters into their own browser session is visible to that user locally.
@@ -175,7 +176,7 @@ GitHub Pages can host the UI, but it does not give you a private backend.
 That means:
 
 - Pages is fine for this current heuristic + Leo-manual workflow
-- Pages is fine if each user enters their own GitHub token locally for extra rate limit
+- Pages is fine if each user enters their own GitHub token per session for extra rate limit
 - Pages is not the right place to embed shared secrets
 
 ## Why `brave-core` is the right source

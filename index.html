@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src 'self' https://api.github.com ws: wss:;"
+    />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
       name="description"
       content="Track merged brave/brave-core PRs, classify Nightly-facing changes, and build a queue of user-facing Brave updates."
     />

@@ -3,12 +3,13 @@ import { act } from "react";
 import ReactDOM from "react-dom/client";
 import BraveNightlyTracker from "./BraveNightlyTracker.jsx";
 import { runScan } from "./lib/scan-service.js";
-import { storageGetJSON } from "./lib/storage.js";
+import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock("./lib/storage.js", () => ({
   storageGetJSON: vi.fn(async (_key, fallback) => fallback),
+  storageRemove: vi.fn(async () => ({ ok: true })),
   storageSetJSON: vi.fn(async () => ({ ok: true, bytes: 10 })),
 }));
 
@@ -169,6 +170,34 @@ describe("BraveNightlyTracker", () => {
 
     expect(container.textContent).toContain("Brave Leo workflow");
     expect(container.textContent).toContain("copy actions");
+  });
+
+  test("saving a token keeps it out of persistent storage", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const tokenInput = container.querySelector("input[type=password]");
+    expect(tokenInput).toBeTruthy();
+
+    await act(async () => {
+      tokenInput.value = "ghp_session_only";
+      tokenInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    const saveButton = findButton(container, "save token");
+    await act(async () => {
+      saveButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    const settingsWrites = storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v3:settings");
+    expect(settingsWrites).not.toHaveLength(0);
+    expect(settingsWrites.at(-1)[1]).toEqual({ useFixtures: false });
+    expect(storageRemove).toHaveBeenCalledWith("brave-nightly-v3:github-token");
   });
 
   test("shows Leo-assisted workflow pill instead of model mode text", async () => {

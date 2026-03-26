@@ -14,7 +14,7 @@ import {
   isLowConfidence,
   shortDate,
 } from "./lib/tracker-core.js";
-import { storageGetJSON, storageSetJSON } from "./lib/storage.js";
+import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 import { fetchGitHubJson } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
 
@@ -134,13 +134,13 @@ function sanitizeStoredSettings(storedSettings, storedToken) {
 
   return {
     ...DEFAULT_SETTINGS,
-    ...safeSettings,
-    githubToken: typeof safeSettings.githubToken === "string"
-      ? safeSettings.githubToken
-      : typeof storedToken === "string"
-        ? storedToken
-        : "",
     useFixtures: Boolean(safeSettings.useFixtures),
+  };
+}
+
+function buildPersistedSettings(settings) {
+  return {
+    useFixtures: Boolean(settings?.useFixtures),
   };
 }
 
@@ -321,7 +321,7 @@ function SettingsPanel({
           lineHeight: 1.5,
           fontFamily: "'JetBrains Mono', monospace",
         }}>
-          Stored locally and only sent to GitHub API requests. Do not hardcode shared tokens into a static GitHub Pages build.
+          Kept only in this tab and sent only to GitHub API requests. It is cleared on reload so tokens are not left behind in browser storage.
         </p>
       </div>
 
@@ -539,7 +539,7 @@ const PRCard = memo(function PRCard({
           <a
             href={pr.url}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             style={{
               display: "block",
               fontSize: 14,
@@ -869,6 +869,9 @@ export default function BraveNightlyTracker() {
       ]);
 
       const nextSettings = sanitizeStoredSettings(storedSettings, storedToken);
+      const hadLegacyStoredToken = typeof storedToken === "string" && storedToken.trim().length > 0;
+      const hadLegacyTokenInSettings = typeof storedSettings?.githubToken === "string"
+        && storedSettings.githubToken.trim().length > 0;
 
       if (!mountRef.current) return;
       setRecords(sanitizeStoredRecords(cachedRecords));
@@ -881,10 +884,25 @@ export default function BraveNightlyTracker() {
       setDraftToken(nextSettings.githubToken || "");
       setLastFetch(parseStoredDate(lastFetchValue));
       setInit(true);
+
+      if (hadLegacyStoredToken || hadLegacyTokenInSettings) {
+        const cleanupResults = await Promise.all([
+          storageRemove(STORAGE_KEYS.githubToken),
+          storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+        ]);
+
+        if (!mountRef.current) return;
+
+        if (!cleanupResults[0]?.ok || !cleanupResults[1]?.ok) {
+          pushWarnings("Found a legacy saved GitHub token but could not fully scrub it from browser storage.");
+        } else {
+          pushWarnings("Removed a previously persisted GitHub token from browser storage. Tokens are now kept only for the current tab session.");
+        }
+      }
     })();
 
     return () => { mountRef.current = false; };
-  }, []);
+  }, [pushWarnings]);
 
   useEffect(() => {
     if (!init) return;
@@ -1163,11 +1181,11 @@ export default function BraveNightlyTracker() {
     setSettings(nextSettings);
     setDraftToken(nextSettings.githubToken);
     const results = await Promise.all([
-      storageSetJSON(STORAGE_KEYS.settings, nextSettings),
-      storageSetJSON(STORAGE_KEYS.githubToken, nextSettings.githubToken),
+      storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+      storageRemove(STORAGE_KEYS.githubToken),
     ]);
     if (!results[0]?.ok || !results[1]?.ok) {
-      pushWarnings("GitHub token settings may not persist across sessions.");
+      pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
     }
     await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
   }, [draftToken, pushWarnings, refreshRateLimits]);
@@ -1179,11 +1197,11 @@ export default function BraveNightlyTracker() {
     tokenRef.current = "";
     setSettings(nextSettings);
     const results = await Promise.all([
-      storageSetJSON(STORAGE_KEYS.settings, nextSettings),
-      storageSetJSON(STORAGE_KEYS.githubToken, ""),
+      storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+      storageRemove(STORAGE_KEYS.githubToken),
     ]);
     if (!results[0]?.ok || !results[1]?.ok) {
-      pushWarnings("GitHub token settings may not persist across sessions.");
+      pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
     }
     await refreshRateLimits("", nextSettings.useFixtures);
   }, [pushWarnings, refreshRateLimits]);
@@ -1193,7 +1211,7 @@ export default function BraveNightlyTracker() {
     settingsRef.current = nextSettings;
     setSettings(nextSettings);
     setRateLimits(null);
-    const persisted = await storageSetJSON(STORAGE_KEYS.settings, nextSettings);
+    const persisted = await storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings));
     if (!persisted?.ok) pushWarnings("Settings may not persist across sessions.");
     if (nextSettings.useFixtures) {
       setRateLimits({
