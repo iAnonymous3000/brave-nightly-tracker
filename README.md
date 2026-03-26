@@ -1,0 +1,228 @@
+# Brave Nightly Change Tracker
+
+Track merged pull requests in `brave/brave-core`, surface what looks user-facing, suppress maintenance noise, and turn the strongest changes into Leo-assisted review and X-posting prompts.
+
+This project is built for a fast daily workflow:
+
+- fetch recent merged PRs from `brave/brave-core`
+- enrich them with labels, milestones, changed file counts, and key file paths
+- classify them heuristically into Brave product areas
+- star, filter, select, and review the interesting ones
+- copy structured prompts into Brave Leo for editorial review and X drafting
+
+## Why this exists
+
+Brave ships quickly, and many Nightly-bound changes land in `brave-core` long before they’re formally announced.
+
+This tracker helps you:
+
+- spot meaningful Nightly changes early
+- separate real user-facing work from churn
+- build a persistent queue of items worth covering
+- hand the best candidates to Brave Leo for final editorial refinement
+
+## Current workflow
+
+The app now uses a hybrid approach:
+
+- deterministic work happens in the UI
+  - GitHub fetching
+  - enrichment
+  - heuristic categorization
+  - noise suppression
+  - filtering
+  - starring
+  - reviewed state
+- editorial work happens in Brave Leo
+  - sharpen summaries
+  - identify what matters most to users
+  - draft X posts or thread ideas
+
+This avoids shipping third-party LLM API keys inside the frontend while still giving you a strong AI-assisted review loop.
+
+## What it does
+
+- Fetches merged PRs from `brave/brave-core` using the GitHub REST API
+- Enriches PRs with changed file count and key file paths
+- Uses heuristics to classify PRs into categories like Wallet, Shields, Search, Leo AI, Privacy, Origin, UI/UX, Networking, and Infrastructure
+- Suppresses maintenance noise such as dependency rolls, CI churn, and localization-only updates
+- Merges each new scan into a local running cache instead of replacing history
+- Persists seen, starred, manual override, and reviewed state locally
+- Generates copy-ready prompts for Brave Leo review and X drafting
+- Supports fixture mode for demos and testing
+
+## Current architecture
+
+- `src/BraveNightlyTracker.jsx`: React UI, settings, filters, selection, Leo prompt workflow
+- `src/lib/github-client.js`: GitHub API calls, enrichment, rate-limit handling
+- `src/lib/scan-service.js`: fetch -> enrich -> score -> merge pipeline
+- `src/lib/tracker-core.js`: heuristics, PR normalization, prompt generation, merge logic, storage keys
+- `src/lib/storage.js`: browser/app storage adapter
+
+There is also a `src/lib/classifier.js` module left in the repo as an experimental building block for future server-side model integrations, but it is not part of the current default workflow.
+
+## Local development
+
+Requirements:
+
+- Node.js 20.11+ recommended
+- npm
+
+Install and run:
+
+```bash
+npm install
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:5173/
+```
+
+Useful scripts:
+
+```bash
+npm run dev
+npm run test
+npm run build
+npm run preview
+npm run check
+```
+
+## Settings
+
+The only runtime key used in the current product flow is an optional GitHub personal access token.
+
+Why you may want it:
+
+- raises GitHub rate limits
+- makes repeated daily scans more reliable
+- is stored locally in browser storage
+- is sent only to GitHub API requests
+
+There is no Anthropic key flow in the main UI anymore.
+
+## How to use Brave Leo with this app
+
+1. Run a scan.
+2. Filter or star the PRs that look interesting.
+3. Select one or more PRs in the UI.
+4. Click `copy Leo review prompt` or `copy X draft prompt`.
+5. Open Brave Leo in the browser sidebar.
+6. Paste the copied prompt into Leo.
+7. Review Leo’s output.
+8. Mark the PRs as reviewed in the tracker.
+
+What Leo is good for here:
+
+- deciding which changes are most post-worthy
+- rewriting summaries in cleaner English
+- grouping related PRs
+- drafting candidate X posts
+
+What the app itself should keep doing:
+
+- data collection
+- filtering
+- classification
+- persistence
+- queue management
+
+## Private repo usage
+
+Keeping the repo private for now is a good choice.
+
+Important:
+
+- do not commit personal GitHub tokens
+- do not hardcode secrets in the source code
+- treat this as a browser app, not a secret-safe backend
+
+Even in a private repo, anything a user enters into their own browser session is visible to that user locally.
+
+## GitHub Pages
+
+This project is GitHub Pages friendly from a static hosting perspective:
+
+- Vite is configured with a relative base path
+- the repo includes a Pages deployment workflow
+- there is no client-side router that requires special fallback handling
+- the app no longer depends on a third-party model API key in the normal browser flow
+
+Current GitHub product caveat:
+
+- GitHub Pages can publish from private repositories on GitHub Pro, GitHub Team, GitHub Enterprise Cloud, and GitHub Enterprise Server
+- privately published Pages sites with access control require GitHub Enterprise Cloud
+
+### How to publish
+
+1. Push this project to GitHub.
+2. Go to `Settings` -> `Pages`.
+3. Set the source to `GitHub Actions`.
+4. Push to `main` or run the deployment workflow manually.
+
+Included workflows:
+
+- `.github/workflows/ci.yml`
+- `.github/workflows/deploy-pages.yml`
+
+### Important Pages limitation
+
+GitHub Pages can host the UI, but it does not give you a private backend.
+
+That means:
+
+- Pages is fine for this current heuristic + Leo-manual workflow
+- Pages is fine if each user enters their own GitHub token locally for extra rate limit
+- Pages is not the right place to embed shared secrets
+
+## Why `brave-core` is the right source
+
+`brave-core` is the right primary repo for this tracker because it is where Brave’s core browser work lands for desktop and mobile.
+
+Use `brave-core` as the source of truth for:
+
+- merged PR discovery
+- early Nightly feature detection
+- technical evidence for what actually shipped
+
+The GitHub Pulse page is useful as a human review surface, but the app should keep using GitHub’s API as the machine-readable source.
+
+## Testing
+
+Automated coverage includes:
+
+- tracker-core heuristics and prompt generation
+- GitHub client behavior
+- scan orchestration
+- component behavior for the main tracker UI
+- persistence and copy-to-Leo workflow interactions
+
+Run the full verification suite with:
+
+```bash
+npm run check
+```
+
+## Suggested first use
+
+1. Start with `npm run dev`
+2. Open the app
+3. Add a GitHub token in settings
+4. Run a live scan
+5. Star or select the strongest PRs
+6. Copy a Leo prompt
+7. Paste into Brave Leo
+8. Mark reviewed items and keep building your posting queue
+
+## Future direction
+
+If you later want one-click fully automated summaries instead of a manual Leo step, the best next architecture is:
+
+- scheduled GitHub Actions to fetch and classify PRs
+- static JSON artifacts for the UI
+- optional server-side model integration with secrets stored in GitHub or a backend
+
+That would turn this into a stronger team-facing internal tool without putting model credentials in the browser.

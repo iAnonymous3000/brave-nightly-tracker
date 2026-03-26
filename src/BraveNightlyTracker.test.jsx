@@ -1,0 +1,338 @@
+import React from "react";
+import { act } from "react";
+import ReactDOM from "react-dom/client";
+import BraveNightlyTracker from "./BraveNightlyTracker.jsx";
+import { runScan } from "./lib/scan-service.js";
+import { storageGetJSON } from "./lib/storage.js";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("./lib/storage.js", () => ({
+  storageGetJSON: vi.fn(async (_key, fallback) => fallback),
+  storageSetJSON: vi.fn(async () => ({ ok: true, bytes: 10 })),
+}));
+
+vi.mock("./lib/github-client.js", () => ({
+  fetchGitHubJson: vi.fn(async () => ({ resources: {} })),
+}));
+
+vi.mock("./lib/scan-service.js", () => ({
+  runScan: vi.fn(async () => ({
+    mergedRecords: [],
+    nextHistory: [],
+    scanAt: "2026-03-24T12:00:00.000Z",
+    warnings: [],
+    incomingCount: 0,
+  })),
+}));
+
+// Realistic PR fixtures for component tests
+const MOCK_FEATURE_PR = {
+  pr_number: 86123,
+  title: "Add wallet network health indicator in panel",
+  author: "wallet-dev",
+  merged_at: "2026-03-24",
+  merged_at_full: "2026-03-24T07:08:00Z",
+  updated_at: "2026-03-24T07:10:00Z",
+  url: "https://github.com/brave/brave-core/pull/86123",
+  labels: ["feature/web3/wallet/ui"],
+  milestone: "1.89.x - Nightly",
+  body_excerpt: "Adds a network health pill to the wallet panel.",
+  changed_files_count: 5,
+  key_paths: ["components/brave_wallet_ui/panel/network_health.tsx"],
+  file_paths: ["components/brave_wallet_ui/panel/network_health.tsx"],
+  category: "Brave Wallet",
+  impact: "high",
+  summary: "Adds a wallet panel indicator for degraded networks.",
+  is_feature: true,
+  confidence: 0.93,
+  classification_input_hash: "hash1",
+};
+
+const MOCK_NOISE_PR = {
+  pr_number: 86055,
+  title: "Chromium roll to 125.0.6422.60",
+  author: "ci-bot",
+  merged_at: "2026-03-24",
+  merged_at_full: "2026-03-24T06:00:00Z",
+  updated_at: "2026-03-24T06:00:00Z",
+  url: "https://github.com/brave/brave-core/pull/86055",
+  labels: [],
+  milestone: null,
+  body_excerpt: "Routine chromium roll.",
+  changed_files_count: 2,
+  key_paths: ["chromium_src/DEPS"],
+  file_paths: ["chromium_src/DEPS"],
+  category: "Infrastructure",
+  impact: "noise",
+  summary: "Chromium roll to 125.",
+  is_feature: false,
+  confidence: 0.95,
+  classification_input_hash: "hash2",
+};
+
+function findButton(container, textMatch) {
+  return [...container.querySelectorAll("button")].find((btn) =>
+    btn.textContent.includes(textMatch)
+  );
+}
+
+async function renderAndInit(root) {
+  await act(async () => { root.render(<BraveNightlyTracker />); });
+  await act(async () => { await Promise.resolve(); });
+}
+
+describe("BraveNightlyTracker", () => {
+  let container;
+  let root;
+
+  beforeEach(() => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = ReactDOM.createRoot(container);
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: vi.fn(async () => {}),
+      },
+    });
+  });
+
+  afterEach(async () => {
+    await act(async () => { root.unmount(); });
+    container.remove();
+    vi.clearAllMocks();
+  });
+
+  test("double clicking scan only triggers one run", async () => {
+    await renderAndInit(root);
+
+    const scanButton = findButton(container, "Scan brave-core");
+    expect(scanButton).toBeTruthy();
+
+    await act(async () => {
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(runScan).toHaveBeenCalledTimes(1);
+  });
+
+  test("shows empty-state message when no PRs have been scanned", async () => {
+    await renderAndInit(root);
+    expect(container.textContent).toContain("No Brave PR history yet");
+  });
+
+  test("settings panel is hidden by default and appears after clicking the settings button", async () => {
+    await renderAndInit(root);
+
+    // Settings panel should not be visible initially
+    expect(container.querySelector("input[type=password]")).toBeNull();
+
+    const settingsButton = findButton(container, "settings");
+    expect(settingsButton).toBeTruthy();
+
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // Settings panel should now be visible
+    expect(container.querySelector("input[type=password]")).not.toBeNull();
+  });
+
+  test("settings panel disappears when clicking settings button a second time", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+
+    // Open settings
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(container.querySelector("input[type=password]")).not.toBeNull();
+
+    // Close settings
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    expect(container.querySelector("input[type=password]")).toBeNull();
+  });
+
+  test("settings panel explains the Brave Leo manual workflow", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(container.textContent).toContain("Brave Leo workflow");
+    expect(container.textContent).toContain("copy actions");
+  });
+
+  test("shows Leo-assisted workflow pill instead of model mode text", async () => {
+    await renderAndInit(root);
+
+    expect(container.textContent).toContain("Leo assisted");
+    expect(container.textContent).not.toContain("LLM + heuristics");
+  });
+
+  test("can copy a Leo review prompt for selected PRs", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    const selectButton = findButton(container, "select");
+    expect(selectButton).toBeTruthy();
+
+    await act(async () => {
+      selectButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const copyButton = findButton(container, "copy Leo review prompt");
+    expect(copyButton).toBeTruthy();
+
+    await act(async () => {
+      copyButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(globalThis.navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+    expect(String(globalThis.navigator.clipboard.writeText.mock.calls[0][0])).toContain("PR #86123");
+    expect(container.textContent).toContain("Copied Leo review prompt");
+  });
+
+  test("PR cards are rendered when records are loaded from storage", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    expect(container.textContent).toContain("Add wallet network health indicator in panel");
+    expect(container.textContent).not.toContain("No Brave PR history yet");
+  });
+
+  test("noise PRs are hidden by default via the hide noise toggle", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR, MOCK_NOISE_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    // Feature PR should be visible, noise PR should be hidden (hideNoise defaults to true)
+    expect(container.textContent).toContain("Add wallet network health indicator");
+    expect(container.textContent).not.toContain("Chromium roll to 125");
+  });
+
+  test("noise PRs appear after toggling off the hide noise switch", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR, MOCK_NOISE_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    // Find the hide noise toggle button (it has the "Hide maintenance noise" span next to it)
+    const hideNoiseLabel = [...container.querySelectorAll("span")].find((span) =>
+      span.textContent.includes("Hide maintenance noise")
+    );
+    expect(hideNoiseLabel).toBeTruthy();
+
+    // The toggle button is a sibling element — find it via the parent
+    const toggleButton = hideNoiseLabel.parentElement.querySelector("button");
+    expect(toggleButton).toBeTruthy();
+
+    await act(async () => {
+      toggleButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // Noise PR should now be visible
+    expect(container.textContent).toContain("Chromium roll to 125");
+  });
+
+  test("features filter pill shows only feature PRs", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR, MOCK_NOISE_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    // First toggle off hide noise so both PRs are potentially visible
+    const hideNoiseLabel = [...container.querySelectorAll("span")].find((span) =>
+      span.textContent.includes("Hide maintenance noise")
+    );
+    const toggleButton = hideNoiseLabel.parentElement.querySelector("button");
+    await act(async () => {
+      toggleButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // Now click the Features filter pill
+    const featuresButton = findButton(container, "Features");
+    expect(featuresButton).toBeTruthy();
+    await act(async () => {
+      featuresButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(container.textContent).toContain("Add wallet network health indicator");
+    expect(container.textContent).not.toContain("Chromium roll to 125");
+  });
+
+  test("warnings from a scan are rendered in the DOM", async () => {
+    runScan.mockResolvedValue({
+      mergedRecords: [],
+      nextHistory: [],
+      scanAt: "2026-03-24T12:00:00.000Z",
+      warnings: ["Classifier fell back to heuristics for 2 chunk(s)."],
+      incomingCount: 0,
+    });
+
+    await renderAndInit(root);
+
+    const scanButton = findButton(container, "Scan brave-core");
+    await act(async () => {
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Classifier fell back to heuristics");
+  });
+
+  test("scan button shows loading text while a scan is in flight", async () => {
+    let resolveRun;
+    runScan.mockReturnValue(
+      new Promise((resolve) => {
+        resolveRun = resolve;
+      })
+    );
+
+    await renderAndInit(root);
+
+    const scanButton = findButton(container, "Scan brave-core");
+    await act(async () => {
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    // The scan button should now show a loading message
+    expect(container.textContent).toContain("Scanning...");
+
+    // Resolve the scan to avoid hanging
+    await act(async () => {
+      resolveRun({
+        mergedRecords: [],
+        nextHistory: [],
+        scanAt: new Date().toISOString(),
+        warnings: [],
+        incomingCount: 0,
+      });
+      await Promise.resolve();
+    });
+  });
+});

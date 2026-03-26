@@ -1,0 +1,135 @@
+{
+  "search": {
+    "total_count": 4,
+    "incomplete_results": false,
+    "items": [
+      {
+        "number": 86123,
+        "title": "Add wallet network health indicator in panel",
+        "html_url": "https://github.com/brave/brave-core/pull/86123",
+        "updated_at": "2026-03-24T07:10:00Z",
+        "closed_at": "2026-03-24T07:08:00Z",
+        "body": "Adds a small network health pill to the wallet panel so users can tell when the selected chain is degraded.",
+        "user": { "login": "wallet-dev" },
+        "labels": [{ "name": "feature/web3/wallet/ui" }],
+        "milestone": { "title": "1.89.x - Nightly" },
+        "pull_request": {
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86123"
+        }
+      },
+      {
+        "number": 86111,
+        "title": "Improve Shields onboarding copy for cookie blocking",
+        "html_url": "https://github.com/brave/brave-core/pull/86111",
+        "updated_at": "2026-03-23T17:20:00Z",
+        "closed_at": "2026-03-23T17:18:00Z",
+        "body": "Refreshes onboarding strings and toggles so the cookie-blocking explanation is clearer in settings.",
+        "user": { "login": "privacy-eng" },
+        "labels": [{ "name": "area/privacy" }, { "name": "component/settings" }],
+        "milestone": { "title": "1.89.x - Nightly" },
+        "pull_request": {
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86111"
+        }
+      },
+      {
+        "number": 86088,
+        "title": "Refactor search box focus handling",
+        "html_url": "https://github.com/brave/brave-core/pull/86088",
+        "updated_at": "2026-03-22T12:05:00Z",
+        "closed_at": "2026-03-22T12:00:00Z",
+        "body": "Moves focus logic into a shared helper to reduce duplicated code across the new tab and sidebar search entry points.",
+        "user": { "login": "search-dev" },
+        "labels": [{ "name": "area/search" }],
+        "milestone": { "title": "1.89.x - Nightly" },
+        "pull_request": {
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86088"
+        }
+      },
+      {
+        "number": 86055,
+        "title": "Roll Chromium to 145.0.0.1",
+        "html_url": "https://github.com/brave/brave-core/pull/86055",
+        "updated_at": "2026-03-21T22:12:00Z",
+        "closed_at": "2026-03-21T22:10:00Z",
+        "body": "Routine Chromium roll.",
+        "user": { "login": "deps-bot" },
+        "labels": [{ "name": "chromium" }, { "name": "deps" }],
+        "milestone": { "title": "1.89.x - Nightly" },
+        "pull_request": {
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86055"
+        }
+      }
+    ]
+  },
+  "details": {
+    "86123": {
+      "number": 86123,
+      "merged_at": "2026-03-24T07:08:00Z",
+      "changed_files": 5
+    },
+    "86111": {
+      "number": 86111,
+      "merged_at": "2026-03-23T17:18:00Z",
+      "changed_files": 4
+    },
+    "86088": {
+      "number": 86088,
+      "merged_at": "2026-03-22T12:00:00Z",
+      "changed_files": 3
+    },
+    "86055": {
+      "number": 86055,
+      "merged_at": "2026-03-21T22:10:00Z",
+      "changed_files": 2
+    }
+  },
+  "files": {
+    "86123": [
+      { "filename": "components/brave_wallet_ui/panel/network_health.tsx", "changes": 80 },
+      { "filename": "components/brave_wallet/common/network_state.ts", "changes": 22 },
+      { "filename": "browser/resources/settings/wallet/network_health.html", "changes": 16 }
+    ],
+    "86111": [
+      { "filename": "browser/resources/settings/shields_page/shields_onboarding.ts", "changes": 25 },
+      { "filename": "browser/resources/settings/strings/privacy.ts", "changes": 14 }
+    ],
+    "86088": [
+      { "filename": "browser/resources/new_tab/searchbox.ts", "changes": 18 },
+      { "filename": "browser/resources/sidebar/searchbox_controller.ts", "changes": 20 }
+    ],
+    "86055": [
+      { "filename": "DEPS", "changes": 2 },
+      { "filename": "build/chromium_version.txt", "changes": 1 }
+    ]
+  },
+  "classifications": {
+    "86123": {
+      "category": "Brave Wallet",
+      "impact": "high",
+      "summary": "Adds a wallet panel indicator that shows when the selected network is degraded.",
+      "is_feature": true,
+      "confidence": 0.93
+    },
+    "86111": {
+      "category": "Brave Shields",
+      "impact": "medium",
+      "summary": "Clarifies the Shields onboarding copy and settings text for cookie blocking.",
+      "is_feature": false,
+      "confidence": 0.81
+    },
+    "86088": {
+      "category": "Brave Search",
+      "impact": "low",
+      "summary": "Refactors shared search box focus handling across multiple surfaces.",
+      "is_feature": false,
+      "confidence": 0.66
+    },
+    "86055": {
+      "category": "Infrastructure",
+      "impact": "noise",
+      "summary": "Rolls Chromium to a newer version.",
+      "is_feature": false,
+      "confidence": 0.95
+    }
+  }
+}
