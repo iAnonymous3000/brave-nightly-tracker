@@ -90,11 +90,17 @@ export async function mapWithConcurrency(items, limit, mapper) {
   const errors = [];
   let cursor = 0;
 
+  function takeNextIndex() {
+    if (cursor >= items.length) return null;
+    const index = cursor;
+    cursor += 1;
+    return index;
+  }
+
   async function worker() {
     while (true) {
-      const index = cursor;
-      cursor += 1;
-      if (index >= items.length) return;
+      const index = takeNextIndex();
+      if (index == null) return;
 
       try {
         results[index] = await mapper(items[index], index);

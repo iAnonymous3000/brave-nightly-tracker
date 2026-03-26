@@ -18,19 +18,10 @@ import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js"
 import { fetchGitHubJson } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
 
-const FONT_URL = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap";
-
 const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
-
-function injectFont() {
-  if (!document.querySelector(`link[href*="Outfit"]`)) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = FONT_URL;
-    document.head.appendChild(link);
-  }
-}
+const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
+const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
 
 function formatConfidence(confidence) {
   const value = Number(confidence || 0);
@@ -129,7 +120,7 @@ function sanitizeScanHistory(value) {
     : [];
 }
 
-function sanitizeStoredSettings(storedSettings, storedToken) {
+function sanitizeStoredSettings(storedSettings) {
   const safeSettings = isPlainObject(storedSettings) ? storedSettings : {};
 
   return {
@@ -741,9 +732,6 @@ function uniqMessages(messages) {
   return [...new Set((messages || []).filter(Boolean))];
 }
 
-const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
-const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
-
 export default function BraveNightlyTracker() {
   const [records, setRecords] = useState([]);
   const [seen, setSeen] = useState(new Set());
@@ -776,6 +764,7 @@ export default function BraveNightlyTracker() {
   const overridesRef = useRef(overrides);
   const scanHistoryRef = useRef(scanHistory);
   const settingsRef = useRef(settings);
+  const filteredPRNumbersRef = useRef([]);
 
   const token = settings.githubToken?.trim() || "";
 
@@ -842,7 +831,6 @@ export default function BraveNightlyTracker() {
   }, [updateRateLimitBucket]);
 
   useEffect(() => {
-    injectFont();
     mountRef.current = true;
 
     (async () => {
@@ -868,7 +856,7 @@ export default function BraveNightlyTracker() {
         storageGetJSON(STORAGE_KEYS.lastFetch, null),
       ]);
 
-      const nextSettings = sanitizeStoredSettings(storedSettings, storedToken);
+      const nextSettings = sanitizeStoredSettings(storedSettings);
       const hadLegacyStoredToken = typeof storedToken === "string" && storedToken.trim().length > 0;
       const hadLegacyTokenInSettings = typeof storedSettings?.githubToken === "string"
         && storedSettings.githubToken.trim().length > 0;
@@ -968,6 +956,10 @@ export default function BraveNightlyTracker() {
     return next;
   }, [effectivePRs, filter, hideNoise, latestScanNumbers, reviewed, seen, starred]);
 
+  useEffect(() => {
+    filteredPRNumbersRef.current = filteredPRs.map((pr) => pr.pr_number);
+  }, [filteredPRs]);
+
   const selectedPRs = useMemo(
     () => effectivePRs.filter((pr) => selected.has(pr.pr_number)),
     [effectivePRs, selected]
@@ -975,10 +967,10 @@ export default function BraveNightlyTracker() {
   const selectedCount = selectedPRs.length;
 
   useEffect(() => {
-    if (!selected.size) return;
-
     const availableNumbers = new Set(effectivePRs.map((pr) => pr.pr_number));
     setSelected((current) => {
+      if (!current.size) return current;
+
       let changed = false;
       const next = new Set();
 
@@ -989,7 +981,7 @@ export default function BraveNightlyTracker() {
 
       return changed ? next : current;
     });
-  }, [effectivePRs, selected]);
+  }, [effectivePRs]);
 
   const doFetch = useCallback(async () => {
     if (scanInFlightRef.current) return;
@@ -1052,11 +1044,11 @@ export default function BraveNightlyTracker() {
 
   const dismissVisible = useCallback(() => {
     const next = new Set(seenRef.current);
-    filteredPRs.forEach((pr) => next.add(pr.pr_number));
+    filteredPRNumbersRef.current.forEach((prNumber) => next.add(prNumber));
     seenRef.current = next;
     setSeen(next);
     void persistJson(STORAGE_KEYS.seen, [...next], "Seen state may not persist across sessions.");
-  }, [filteredPRs, persistJson]);
+  }, [persistJson]);
 
   const resetSeen = useCallback(() => {
     const next = new Set();
@@ -1086,10 +1078,10 @@ export default function BraveNightlyTracker() {
   const selectVisible = useCallback(() => {
     setSelected((current) => {
       const next = new Set(current);
-      filteredPRs.forEach((pr) => next.add(pr.pr_number));
+      filteredPRNumbersRef.current.forEach((prNumber) => next.add(prNumber));
       return next;
     });
-  }, [filteredPRs]);
+  }, []);
 
   const clearSelection = useCallback(() => {
     setSelected(new Set());

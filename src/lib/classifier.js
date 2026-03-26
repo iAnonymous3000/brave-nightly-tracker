@@ -6,7 +6,7 @@ import {
   normalizeClassification,
 } from "./tracker-core.js";
 
-export const ANTHROPIC_MODEL = "claude-sonnet-4-20250514";
+export const ANTHROPIC_MODEL = "claude-sonnet-4-0";
 export const ANTHROPIC_MAX_TOKENS = 8000;
 
 async function readJsonSafe(response) {

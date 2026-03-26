@@ -57,6 +57,10 @@ describe("extractJsonArray", () => {
   test("throws when no valid array exists", () => {
     expect(() => extractJsonArray("no json here")).toThrow("No valid JSON array found");
   });
+
+  test("throws a clearer error when the response only contains primitive arrays", () => {
+    expect(() => extractJsonArray("[1,2,3]")).toThrow("Expected a JSON array of objects");
+  });
 });
 
 describe("body cleaning", () => {

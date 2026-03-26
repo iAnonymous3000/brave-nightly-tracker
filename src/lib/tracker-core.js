@@ -323,6 +323,8 @@ export function excerpt(text, maxLength = 320) {
 
 export function extractJsonArray(raw) {
   const cleaned = String(raw || "").replace(/```json|```/gi, "").trim();
+  let foundPrimitiveArray = false;
+
   for (let start = 0; start < cleaned.length; start += 1) {
     if (cleaned[start] !== "[") continue;
 
@@ -356,12 +358,17 @@ export function extractJsonArray(raw) {
               const looksLikeStructuredArray = parsed.length === 0
                 || parsed.some((item) => typeof item === "object" && item !== null);
               if (looksLikeStructuredArray) return parsed;
+              foundPrimitiveArray = true;
             }
           } catch {}
           break;
         }
       }
     }
+  }
+
+  if (foundPrimitiveArray) {
+    throw new Error("Expected a JSON array of objects in response, but only found primitive values.");
   }
 
   throw new Error("No valid JSON array found in response.");
