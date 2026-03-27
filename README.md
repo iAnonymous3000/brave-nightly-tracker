@@ -49,6 +49,8 @@ This avoids shipping third-party LLM API keys inside the frontend while still gi
 - Merges each new scan into a local running cache instead of replacing history
 - Persists seen, starred, manual override, and reviewed state locally
 - Generates copy-ready prompts for Brave Leo review and X drafting
+- Surfaces the latest scheduled scan artifact in the app with latest-run, new-count, updated-count, and warning status
+- Uses accessible labeled switches, visible keyboard focus states, larger touch targets, and mobile-friendly horizontal filter rails
 - Supports fixture mode for demos and testing
 
 ## Current architecture
@@ -196,7 +198,7 @@ The GitHub Pulse page is useful as a human review surface, but the app should ke
 
 ## Scheduled scans
 
-The repo now includes a scheduled GitHub Actions job that runs once per day and can also be triggered manually.
+The repo now includes a scheduled GitHub Actions job that runs once per day at `16:00 UTC` and can also be triggered manually.
 
 What it does:
 
@@ -207,7 +209,7 @@ What it does:
 - writes the latest scheduled scan artifact to `data/latest-scheduled-scan.json`
 - uploads those JSON files as a workflow artifact and pushes them back to `scan-data`
 - keeps the previous successful checkpoint if GitHub search results are truncated or incomplete
-- lets the app read `latest-scheduled-scan.json` and show the latest scheduled run, new-count, and warnings directly in the UI
+- lets the app read `latest-scheduled-scan.json` and show the latest scheduled run, new since last successful scan, updated PR count, checkpoint status, and warnings directly in the UI
 
 Notes:
 
@@ -215,6 +217,7 @@ Notes:
 - using a real GitHub token is recommended for higher rate limits and more reliable daily scans
 - the scheduled state lives on `scan-data` so daily updates do not touch `main`
 - the app loads the scheduled artifact from the `scan-data` branch through the GitHub API, so a token may be required to view it when the repo is private
+- the tracker UI is now optimized for repeated daily use on desktop and mobile with clearer status feedback and accessible controls
 
 ## Testing
 

@@ -25,6 +25,113 @@ const SCHEDULED_SCAN_BRANCH = "scan-data";
 const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
 const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
 const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
+const TRACKER_STYLE_ELEMENT_ID = "brave-nightly-tracker-styles";
+const CONTROL_RADIUS = 999;
+const PANEL_RADIUS = 12;
+const CONTROL_PADDING = "8px 12px";
+const SMALL_META_TEXT_STYLE = {
+  fontSize: 10,
+  color: "#7d8390",
+  fontFamily: "'JetBrains Mono', monospace",
+};
+const TRACKER_GLOBAL_STYLES = `
+  * { box-sizing: border-box; }
+  a:hover { color: #fff !important; }
+  button:hover:not(:disabled) { opacity: 0.96; }
+  button:disabled { opacity: 1; }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #fb542b;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(251, 84, 43, 0.16);
+  }
+  .tracker-shell {
+    min-height: 100vh;
+    background: #08090c;
+    color: #d4d4da;
+    font-family: 'Outfit', sans-serif;
+  }
+  .tracker-header {
+    background: linear-gradient(180deg, #0f1015 0%, #08090c 100%);
+    border-bottom: 1px solid #14151b;
+    padding: 22px 24px 18px;
+  }
+  .tracker-body {
+    padding: 18px 24px 40px;
+  }
+  .tracker-header-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: start;
+  }
+  .tracker-header-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tracker-stats-strip {
+    display: flex;
+    gap: 18px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid #14151b;
+    flex-wrap: wrap;
+  }
+  .tracker-filters-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+  .tracker-filters-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+  }
+  .tracker-pr-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tracker-message {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .tracker-message button {
+    flex-shrink: 0;
+  }
+  @media (max-width: 768px) {
+    .tracker-header {
+      padding: 18px 16px 16px;
+    }
+    .tracker-body {
+      padding: 16px 16px 32px;
+    }
+    .tracker-header-top {
+      grid-template-columns: 1fr;
+    }
+    .tracker-header-actions {
+      justify-content: flex-start;
+    }
+    .tracker-stats-strip {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      gap: 14px;
+    }
+    .tracker-stats-strip > * {
+      flex: 0 0 auto;
+    }
+  }
+`;
 
 function formatConfidence(confidence) {
   const value = Number(confidence || 0);
@@ -165,6 +272,50 @@ function buildScheduledArtifactErrorMessage(message, hasToken) {
   return `Scheduled scan artifact could not be loaded: ${detail || "unknown error"}`;
 }
 
+function ToggleSwitch({
+  checked,
+  onClick,
+  label,
+  describedBy,
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-describedby={describedBy}
+      onClick={onClick}
+      style={{
+        width: 56,
+        height: 36,
+        borderRadius: CONTROL_RADIUS,
+        background: checked ? "#fb542b" : "#1a1a20",
+        border: checked ? "1px solid #fb542b" : "1px solid #232530",
+        cursor: "pointer",
+        position: "relative",
+        padding: 0,
+        flexShrink: 0,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          top: 3,
+          left: checked ? 25 : 3,
+          width: 28,
+          height: 28,
+          borderRadius: "50%",
+          background: "#fff",
+          transition: "left 0.15s ease",
+          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.24)",
+        }}
+      />
+    </button>
+  );
+}
+
 function ScheduledScanCard({
   artifact,
   status,
@@ -183,13 +334,13 @@ function ScheduledScanCard({
   let body = null;
   if (status === "loading") {
     body = (
-      <div style={{ fontSize: 12, color: "#8a8b96", lineHeight: 1.6 }}>
+      <div role="status" aria-live="polite" style={{ fontSize: 12, color: "#a0acbd", lineHeight: 1.6 }}>
         Loading the latest scheduled scan artifact from <code>{SCHEDULED_SCAN_BRANCH}</code>...
       </div>
     );
   } else if (status === "error") {
     body = (
-      <div style={{ fontSize: 12, color: "#ffcf9e", lineHeight: 1.6 }}>
+      <div role="alert" style={{ fontSize: 12, color: "#ffcf9e", lineHeight: 1.6 }}>
         {errorMessage}
       </div>
     );
@@ -211,7 +362,7 @@ function ScheduledScanCard({
             <div key={stat.label} style={{ minWidth: 120 }}>
               <div style={{
                 fontSize: 10,
-                color: "#5f748e",
+                color: "#93a9c3",
                 textTransform: "uppercase",
                 letterSpacing: "0.08em",
                 fontFamily: "'JetBrains Mono', monospace",
@@ -254,7 +405,7 @@ function ScheduledScanCard({
         </div>
 
         {warningMessages.length > 0 && (
-          <div style={{
+          <div aria-live="polite" style={{
             display: "grid",
             gap: 8,
           }}>
@@ -287,10 +438,10 @@ function ScheduledScanCard({
   }
 
   return (
-    <div style={{
+    <section aria-labelledby="scheduled-scan-artifact-heading" style={{
       marginTop: 14,
       padding: "12px 14px",
-      borderRadius: 12,
+      borderRadius: PANEL_RADIUS,
       border: "1px solid #1c3148",
       background: "linear-gradient(180deg, #0d1420 0%, #0a0d12 100%)",
     }}>
@@ -307,18 +458,20 @@ function ScheduledScanCard({
           color: "#9db5d9",
           fontFamily: "'JetBrains Mono', monospace",
         }}>
+          <h2 id="scheduled-scan-artifact-heading" style={{ margin: 0, fontSize: "inherit", fontWeight: 600 }}>
           Scheduled Scan Artifact
+          </h2>
         </div>
         <div style={{
           fontSize: 10,
-          color: "#5f748e",
+          color: "#93a9c3",
           fontFamily: "'JetBrains Mono', monospace",
         }}>
           {SCHEDULED_SCAN_BRANCH}/{SCHEDULED_SCAN_ARTIFACT_PATH}
         </div>
       </div>
       {body}
-    </div>
+    </section>
   );
 }
 
@@ -368,7 +521,7 @@ function WorkflowPill() {
 
 function OverrideChooser({ field, options, selected, onPick, onClear }) {
   return (
-    <div style={{
+    <div role="group" aria-label={`Choose a ${field} override`} style={{
       marginTop: 8,
       padding: 10,
       borderRadius: 8,
@@ -380,11 +533,14 @@ function OverrideChooser({ field, options, selected, onPick, onClear }) {
     }}>
       {options.map((option) => (
         <button
+          type="button"
           key={option}
           onClick={() => onPick(option)}
+          aria-pressed={selected === option}
           style={{
-            padding: "5px 8px",
-            borderRadius: 999,
+            padding: "8px 10px",
+            minHeight: 40,
+            borderRadius: CONTROL_RADIUS,
             border: selected === option ? "1px solid #fb542b" : "1px solid #20222c",
             background: selected === option ? "#2a150e" : "#101116",
             color: selected === option ? "#ffb086" : "#8e8e98",
@@ -397,10 +553,12 @@ function OverrideChooser({ field, options, selected, onPick, onClear }) {
         </button>
       ))}
       <button
+        type="button"
         onClick={onClear}
         style={{
-          padding: "5px 8px",
-          borderRadius: 999,
+          padding: "8px 10px",
+          minHeight: 40,
+          borderRadius: CONTROL_RADIUS,
           border: "1px solid #20222c",
           background: "transparent",
           color: "#666",
@@ -418,31 +576,71 @@ function OverrideChooser({ field, options, selected, onPick, onClear }) {
 function SettingsPanel({
   settings,
   draftToken,
+  tokenStatusMessage,
+  tokenAction,
   setDraftToken,
   onSaveToken,
   onClearToken,
   onToggleFixtures,
+  onClose,
 }) {
+  const fixtureDescriptionId = "fixture-mode-description";
+  const tokenHelpId = "github-token-help";
+
   return (
-    <div style={{
+    <section aria-labelledby="settings-heading" style={{
       marginTop: 14,
       padding: 14,
-      borderRadius: 10,
+      borderRadius: PANEL_RADIUS,
       background: "#0b0c11",
       border: "1px solid #171821",
       display: "grid",
       gap: 12,
     }}>
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        flexWrap: "wrap",
+      }}>
+        <h2 id="settings-heading" style={{ margin: 0, fontSize: 13, color: "#f4f7fb" }}>
+          Settings
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          style={{
+            padding: CONTROL_PADDING,
+            minHeight: 40,
+            borderRadius: CONTROL_RADIUS,
+            border: "1px solid #1d1f28",
+            background: "transparent",
+            color: "#a6a7b3",
+            cursor: "pointer",
+            fontSize: 11,
+            fontFamily: "'JetBrains Mono', monospace",
+          }}
+        >
+          close settings
+        </button>
+      </div>
+
       <div>
-        <div style={{ fontSize: 11, color: "#8a8a95", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
+        <label
+          htmlFor="github-token-input"
+          style={{ display: "block", fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}
+        >
           Optional GitHub token
-        </div>
+        </label>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
+            id="github-token-input"
             type="password"
             value={draftToken}
             onChange={(event) => setDraftToken(event.target.value)}
             placeholder="Paste a PAT for higher GitHub limits"
+            aria-describedby={tokenHelpId}
             style={{
               flex: "1 1 280px",
               minWidth: 220,
@@ -456,53 +654,74 @@ function SettingsPanel({
             }}
           />
           <button
+            type="button"
             onClick={onSaveToken}
+            disabled={tokenAction === "saving" || tokenAction === "clearing"}
             style={{
               padding: "10px 12px",
+              minHeight: 40,
               borderRadius: 8,
               border: "1px solid #2b1a11",
-              background: "#fb542b22",
+              background: tokenAction === "saving" ? "#2a150e" : "#fb542b22",
               color: "#ffb086",
-              cursor: "pointer",
+              cursor: tokenAction ? "not-allowed" : "pointer",
               fontSize: 11,
               fontFamily: "'JetBrains Mono', monospace",
             }}
           >
-            save token
+            {tokenAction === "saving" ? "saving..." : "save token"}
           </button>
           <button
+            type="button"
             onClick={onClearToken}
+            disabled={tokenAction === "saving" || tokenAction === "clearing"}
             style={{
               padding: "10px 12px",
+              minHeight: 40,
               borderRadius: 8,
               border: "1px solid #1d1f28",
               background: "transparent",
-              color: "#70707d",
-              cursor: "pointer",
+              color: "#a6a7b3",
+              cursor: tokenAction ? "not-allowed" : "pointer",
               fontSize: 11,
               fontFamily: "'JetBrains Mono', monospace",
             }}
           >
-            clear
+            {tokenAction === "clearing" ? "clearing..." : "clear"}
           </button>
         </div>
-        <p style={{
+        <p id={tokenHelpId} style={{
           margin: "8px 0 0",
-          color: "#666672",
+          color: "#a0a7b4",
           fontSize: 11,
           lineHeight: 1.5,
           fontFamily: "'JetBrains Mono', monospace",
         }}>
           Kept only in this tab and sent only to GitHub API requests. It is cleared on reload so tokens are not left behind in browser storage. The same token also lets the app read scheduled scan artifacts from the <code>{SCHEDULED_SCAN_BRANCH}</code> branch when the repo is private.
         </p>
+        {tokenStatusMessage && (
+          <p
+            role="status"
+            aria-live="polite"
+            style={{
+              margin: "8px 0 0",
+              color: tokenAction ? "#ffd6ad" : "#bff2cb",
+              fontSize: 11,
+              lineHeight: 1.5,
+              fontFamily: "'JetBrains Mono', monospace",
+            }}
+          >
+            {tokenStatusMessage}
+          </p>
+        )}
       </div>
 
       <div>
         <div>
-          <div style={{ fontSize: 11, color: "#8a8a95", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
+          <div style={{ fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
             Brave Leo workflow
           </div>
-          <div style={{ fontSize: 12, color: "#666672", lineHeight: 1.6 }}>
+          <div style={{ fontSize: 12, color: "#a0a7b4", lineHeight: 1.6 }}>
             Scan first, select the PRs you care about, use the copy actions, then paste the generated prompt into Brave Leo for review or X-post drafting.
           </div>
         </div>
@@ -516,38 +735,21 @@ function SettingsPanel({
         flexWrap: "wrap",
       }}>
         <div>
-          <div style={{ fontSize: 11, color: "#8a8a95", fontFamily: "'JetBrains Mono', monospace" }}>
+          <div style={{ fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace" }}>
             Fixture mode
           </div>
-          <div style={{ fontSize: 12, color: "#666672", marginTop: 4 }}>
+          <div id={fixtureDescriptionId} style={{ fontSize: 12, color: "#a0a7b4", marginTop: 4 }}>
             Load bundled GitHub-style responses so we can exercise merge, filters, Leo prompts, and overrides without hitting live APIs.
           </div>
         </div>
-        <button
+        <ToggleSwitch
+          checked={settings.useFixtures}
           onClick={onToggleFixtures}
-          style={{
-            width: 46,
-            height: 24,
-            borderRadius: 999,
-            background: settings.useFixtures ? "#fb542b" : "#1a1a20",
-            border: "none",
-            cursor: "pointer",
-            position: "relative",
-          }}
-        >
-          <span style={{
-            position: "absolute",
-            top: 3,
-            left: settings.useFixtures ? 25 : 3,
-            width: 18,
-            height: 18,
-            borderRadius: "50%",
-            background: "#fff",
-            transition: "left 0.15s ease",
-          }}/>
-        </button>
+          label="Fixture mode"
+          describedBy={fixtureDescriptionId}
+        />
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -558,7 +760,8 @@ const PRCard = memo(function PRCard({
   selected,
   inLatestScan,
   reviewedAt,
-  editingOverride,
+  editingPrNumber,
+  editingField,
   onStartOverride,
   onCommitOverride,
   onClearOverride,
@@ -571,14 +774,15 @@ const PRCard = memo(function PRCard({
   const impactMeta = IMPACT_META[pr.impact] || IMPACT_META.low;
   const lowConfidence = isLowConfidence(pr);
   const reviewedLabel = formatReviewDate(reviewedAt);
-  const isEditingCategory = editingOverride?.prNumber === pr.pr_number && editingOverride?.field === "category";
-  const isEditingImpact = editingOverride?.prNumber === pr.pr_number && editingOverride?.field === "impact";
+  const isEditingCategory = editingPrNumber === pr.pr_number && editingField === "category";
+  const isEditingImpact = editingPrNumber === pr.pr_number && editingField === "impact";
+  const activeOverrideField = isEditingCategory ? "category" : isEditingImpact ? "impact" : null;
 
   return (
-    <div style={{
+    <article style={{
       background: "#0d0e12",
       border: `1px solid ${inLatestScan ? "#fb542b33" : "#15161d"}`,
-      borderRadius: 10,
+      borderRadius: PANEL_RADIUS,
       padding: "14px 16px",
       borderLeft: pr.is_feature ? "3px solid #fb542b" : `3px solid ${categoryMeta.color}33`,
     }}>
@@ -666,43 +870,53 @@ const PRCard = memo(function PRCard({
               </span>
             )}
             <button
+              type="button"
+              aria-label={`Edit category for PR ${pr.pr_number}`}
+              title="Edit category override"
+              aria-expanded={isEditingCategory}
               onClick={() => onStartOverride(pr.pr_number, "category")}
               style={{
-                border: "none",
+                border: `1px dashed ${categoryMeta.color}66`,
                 cursor: "pointer",
                 fontSize: 9,
                 fontWeight: 700,
                 color: categoryMeta.color,
-                background: categoryMeta.bg,
-                padding: "2px 7px",
-                borderRadius: 999,
+                background: "#0d0f14",
+                padding: "6px 9px",
+                minHeight: 32,
+                borderRadius: CONTROL_RADIUS,
                 fontFamily: "'JetBrains Mono', monospace",
-                textTransform: "uppercase",
+                textTransform: "none",
               }}
             >
-              {pr.category}
+              category · {pr.category}
             </button>
             <button
+              type="button"
+              aria-label={`Edit impact for PR ${pr.pr_number}`}
+              title="Edit impact override"
+              aria-expanded={isEditingImpact}
               onClick={() => onStartOverride(pr.pr_number, "impact")}
               style={{
-                border: "none",
+                border: `1px dashed ${impactMeta.color}66`,
                 cursor: "pointer",
                 fontSize: 9,
                 fontWeight: 700,
                 color: impactMeta.color,
-                background: impactMeta.bg,
-                padding: "2px 7px",
-                borderRadius: 999,
+                background: "#0d0f14",
+                padding: "6px 9px",
+                minHeight: 32,
+                borderRadius: CONTROL_RADIUS,
                 fontFamily: "'JetBrains Mono', monospace",
               }}
             >
-              {impactMeta.label}
+              impact · {impactMeta.label}
             </button>
-            <span style={{ fontSize: 9, color: lowConfidence ? "#ffd8a8" : "#3f404a", fontFamily: "'JetBrains Mono', monospace" }}>
+            <span style={{ fontSize: 9, color: lowConfidence ? "#ffd8a8" : "#8f96a4", fontFamily: "'JetBrains Mono', monospace" }}>
               conf {formatConfidence(pr.confidence)}
             </span>
             {pr.milestone && (
-              <span style={{ fontSize: 9, color: "#666672", fontFamily: "'JetBrains Mono', monospace" }}>
+              <span style={{ fontSize: 9, color: "#8f96a4", fontFamily: "'JetBrains Mono', monospace" }}>
                 {pr.milestone}
               </span>
             )}
@@ -720,6 +934,7 @@ const PRCard = memo(function PRCard({
               textDecoration: "none",
               lineHeight: 1.35,
               marginBottom: 5,
+              overflowWrap: "anywhere",
             }}
           >
             <span style={{ color: "#555660", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>
@@ -739,35 +954,36 @@ const PRCard = memo(function PRCard({
 
           {(isEditingCategory || isEditingImpact) && (
             <OverrideChooser
-              field={editingOverride.field}
-              options={editingOverride.field === "category" ? Object.keys(CATEGORY_META) : Object.keys(IMPACT_META)}
-              selected={editingOverride.field === "category" ? pr.manual_override?.category || pr.category : pr.manual_override?.impact || pr.impact}
-              onPick={(value) => onCommitOverride(pr.pr_number, editingOverride.field, value)}
-              onClear={() => onClearOverride(pr.pr_number, editingOverride.field)}
+              field={activeOverrideField}
+              options={activeOverrideField === "category" ? Object.keys(CATEGORY_META) : Object.keys(IMPACT_META)}
+              selected={activeOverrideField === "category" ? pr.manual_override?.category || pr.category : pr.manual_override?.impact || pr.impact}
+              onPick={(value) => onCommitOverride(pr.pr_number, activeOverrideField, value)}
+              onClear={() => onClearOverride(pr.pr_number, activeOverrideField)}
             />
           )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 10, color: "#5a5b66", fontFamily: "'JetBrains Mono', monospace" }}>
+            <span style={{ ...SMALL_META_TEXT_STYLE, color: "#a0a7b4" }}>
               @{pr.author}
             </span>
-            <span style={{ fontSize: 10, color: "#4a4b55", fontFamily: "'JetBrains Mono', monospace" }}>
+            <span style={SMALL_META_TEXT_STYLE}>
               merged {pr.merged_at || "unknown"}
             </span>
-            <span style={{ fontSize: 10, color: "#4a4b55", fontFamily: "'JetBrains Mono', monospace" }}>
+            <span style={SMALL_META_TEXT_STYLE}>
               first seen {shortDate(pr.first_seen_at) || pr.merged_at || "unknown"}
             </span>
             {reviewedLabel && (
-              <span style={{ fontSize: 10, color: "#4a4b55", fontFamily: "'JetBrains Mono', monospace" }}>
+              <span style={SMALL_META_TEXT_STYLE}>
                 reviewed {reviewedLabel}
               </span>
             )}
             {Number.isFinite(pr.changed_files_count) && (
-              <span style={{ fontSize: 10, color: "#4a4b55", fontFamily: "'JetBrains Mono', monospace" }}>
+              <span style={SMALL_META_TEXT_STYLE}>
                 {pr.changed_files_count} files
               </span>
             )}
             <button
+              type="button"
               onClick={() => onToggleSelect(pr.pr_number)}
               style={{
                 marginLeft: "auto",
@@ -775,8 +991,9 @@ const PRCard = memo(function PRCard({
                 color: selected ? "#111" : "#80808c",
                 background: selected ? "#ffd166" : "none",
                 border: selected ? "1px solid #ffd166" : "1px solid #1e1f26",
-                padding: "4px 8px",
-                borderRadius: 999,
+                padding: CONTROL_PADDING,
+                minHeight: 40,
+                borderRadius: CONTROL_RADIUS,
                 cursor: "pointer",
                 fontFamily: "'JetBrains Mono', monospace",
               }}
@@ -784,27 +1001,36 @@ const PRCard = memo(function PRCard({
               {selected ? "selected" : "select"}
             </button>
             <button
+              type="button"
+              aria-label={starred ? `Unstar PR ${pr.pr_number}` : `Star PR ${pr.pr_number}`}
               onClick={() => onStar(pr.pr_number)}
               style={{
-                background: "none",
-                border: "none",
+                background: "#101116",
+                border: "1px solid #1e1f26",
                 cursor: "pointer",
-                fontSize: 14,
-                padding: 0,
+                fontSize: 18,
+                width: 40,
+                height: 40,
+                borderRadius: CONTROL_RADIUS,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
                 color: starred ? "#fb542b" : "#3a3b45",
               }}
             >
               {starred ? "\u2605" : "\u2606"}
             </button>
             <button
+              type="button"
               onClick={() => onToggleReviewed(pr.pr_number)}
               style={{
                 fontSize: 10,
                 color: reviewedLabel ? "#8ce99a" : "#80808c",
                 background: "none",
                 border: "1px solid #1e1f26",
-                padding: "4px 8px",
-                borderRadius: 999,
+                padding: CONTROL_PADDING,
+                minHeight: 40,
+                borderRadius: CONTROL_RADIUS,
                 cursor: "pointer",
                 fontFamily: "'JetBrains Mono', monospace",
               }}
@@ -813,14 +1039,16 @@ const PRCard = memo(function PRCard({
             </button>
             {unread && (
               <button
+                type="button"
                 onClick={() => onDismiss(pr.pr_number)}
                 style={{
                   fontSize: 10,
                   color: "#80808c",
                   background: "none",
                   border: "1px solid #1e1f26",
-                  padding: "4px 8px",
-                  borderRadius: 999,
+                  padding: CONTROL_PADDING,
+                  minHeight: 40,
+                  borderRadius: CONTROL_RADIUS,
                   cursor: "pointer",
                   fontFamily: "'JetBrains Mono', monospace",
                 }}
@@ -837,11 +1065,14 @@ const PRCard = memo(function PRCard({
                   key={label}
                   style={{
                     fontSize: 9,
-                    color: "#696a76",
+                    color: "#9ca3b0",
                     background: "#111217",
                     padding: "2px 6px",
-                    borderRadius: 999,
+                    borderRadius: CONTROL_RADIUS,
                     fontFamily: "'JetBrains Mono', monospace",
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                    maxWidth: "100%",
                   }}
                 >
                   {label}
@@ -852,11 +1083,14 @@ const PRCard = memo(function PRCard({
                   key={path}
                   style={{
                     fontSize: 9,
-                    color: "#4f6f99",
+                    color: "#9db5d9",
                     background: "#0e1420",
                     padding: "2px 6px",
-                    borderRadius: 999,
+                    borderRadius: CONTROL_RADIUS,
                     fontFamily: "'JetBrains Mono', monospace",
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                    maxWidth: "100%",
                   }}
                 >
                   {path}
@@ -866,20 +1100,23 @@ const PRCard = memo(function PRCard({
           )}
         </div>
       </div>
-    </div>
+    </article>
   );
 });
 
 function FilterPill({ label, active, color, count, onClick }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
       style={{
-        padding: "6px 10px",
-        borderRadius: 999,
+        padding: CONTROL_PADDING,
+        minHeight: 40,
+        borderRadius: CONTROL_RADIUS,
         border: active ? `1px solid ${color}` : "1px solid #1b1c23",
         background: active ? `${color}18` : "transparent",
-        color: active ? color : "#5a5a66",
+        color: active ? color : "#a0a7b4",
         fontSize: 11,
         cursor: "pointer",
         fontFamily: "'JetBrains Mono', monospace",
@@ -928,6 +1165,8 @@ export default function BraveNightlyTracker() {
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const [clipboardMessage, setClipboardMessage] = useState("");
+  const [tokenStatusMessage, setTokenStatusMessage] = useState("");
+  const [tokenAction, setTokenAction] = useState("");
   const [lastFetch, setLastFetch] = useState(null);
   const [scheduledArtifact, setScheduledArtifact] = useState(null);
   const [scheduledArtifactStatus, setScheduledArtifactStatus] = useState("idle");
@@ -960,6 +1199,20 @@ export default function BraveNightlyTracker() {
   useEffect(() => { overridesRef.current = overrides; }, [overrides]);
   useEffect(() => { scanHistoryRef.current = scanHistory; }, [scanHistory]);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    let styleElement = document.getElementById(TRACKER_STYLE_ELEMENT_ID);
+
+    if (!styleElement) {
+      styleElement = document.createElement("style");
+      styleElement.id = TRACKER_STYLE_ELEMENT_ID;
+      styleElement.textContent = TRACKER_GLOBAL_STYLES;
+      document.head.appendChild(styleElement);
+    }
+
+    return undefined;
+  }, []);
 
   const updateRateLimitBucket = useCallback((bucket) => {
     if (!bucket || !mountRef.current) return;
@@ -1123,14 +1376,6 @@ export default function BraveNightlyTracker() {
     };
   }, [init, settings.useFixtures, token, updateRateLimitBucket]);
 
-  useEffect(() => {
-    if (!clipboardMessage) return undefined;
-    const timeoutId = window.setTimeout(() => {
-      setClipboardMessage("");
-    }, 4000);
-    return () => window.clearTimeout(timeoutId);
-  }, [clipboardMessage]);
-
   const effectivePRs = useMemo(
     () => sortPRs(applyOverrides(records, overrides)),
     [records, overrides]
@@ -1181,6 +1426,11 @@ export default function BraveNightlyTracker() {
     if (hideNoise) next = next.filter((pr) => pr.impact !== "noise");
     return next;
   }, [effectivePRs, filter, hideNoise, latestScanNumbers, reviewed, seen, starred]);
+
+  const visibleUnreadCount = useMemo(
+    () => filteredPRs.filter((pr) => !seen.has(pr.pr_number)).length,
+    [filteredPRs, seen]
+  );
 
   useEffect(() => {
     filteredPRNumbersRef.current = filteredPRs.map((pr) => pr.pr_number);
@@ -1277,6 +1527,11 @@ export default function BraveNightlyTracker() {
   }, [persistJson]);
 
   const resetSeen = useCallback(() => {
+    if (typeof window !== "undefined" && typeof window.confirm === "function") {
+      const confirmed = window.confirm("Reset seen state for every PR in the tracker?");
+      if (!confirmed) return;
+    }
+
     const next = new Set();
     seenRef.current = next;
     setSeen(next);
@@ -1336,6 +1591,18 @@ export default function BraveNightlyTracker() {
     setClipboardMessage(`Marked ${selectedPRs.length} PR${selectedPRs.length === 1 ? "" : "s"} as reviewed.`);
   }, [persistJson, selectedPRs]);
 
+  const markSelectedUnreviewed = useCallback(() => {
+    if (!selectedPRs.length) return;
+    const current = { ...reviewedRef.current };
+    selectedPRs.forEach((pr) => {
+      delete current[String(pr.pr_number)];
+    });
+    reviewedRef.current = current;
+    setReviewed(current);
+    void persistJson(STORAGE_KEYS.reviewed, current, "Reviewed state may not persist across sessions.");
+    setClipboardMessage(`Cleared reviewed state for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
+  }, [persistJson, selectedPRs]);
+
   const copySelectedLeoPrompt = useCallback(async () => {
     if (!selectedPRs.length) return;
     try {
@@ -1390,41 +1657,56 @@ export default function BraveNightlyTracker() {
   }, [persistJson]);
 
   const saveToken = useCallback(async () => {
-    const nextSettings = {
-      ...settingsRef.current,
-      githubToken: draftToken.trim(),
-    };
-    settingsRef.current = nextSettings;
-    tokenRef.current = nextSettings.githubToken;
-    setSettings(nextSettings);
-    setDraftToken(nextSettings.githubToken);
-    const results = await Promise.all([
-      storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
-      storageRemove(STORAGE_KEYS.githubToken),
-    ]);
-    if (!results[0]?.ok || !results[1]?.ok) {
-      pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
+    setTokenAction("saving");
+    setTokenStatusMessage("Saving the GitHub token for this tab session...");
+    try {
+      const nextSettings = {
+        ...settingsRef.current,
+        githubToken: draftToken.trim(),
+      };
+      settingsRef.current = nextSettings;
+      tokenRef.current = nextSettings.githubToken;
+      setSettings(nextSettings);
+      setDraftToken(nextSettings.githubToken);
+      const results = await Promise.all([
+        storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+        storageRemove(STORAGE_KEYS.githubToken),
+      ]);
+      if (!results[0]?.ok || !results[1]?.ok) {
+        pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
+      }
+      await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
+      setTokenStatusMessage(nextSettings.githubToken ? "GitHub token updated for this tab." : "GitHub token cleared for this tab.");
+    } finally {
+      setTokenAction("");
     }
-    await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
   }, [draftToken, pushWarnings, refreshRateLimits]);
 
   const clearToken = useCallback(async () => {
-    setDraftToken("");
-    const nextSettings = { ...settingsRef.current, githubToken: "" };
-    settingsRef.current = nextSettings;
-    tokenRef.current = "";
-    setSettings(nextSettings);
-    const results = await Promise.all([
-      storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
-      storageRemove(STORAGE_KEYS.githubToken),
-    ]);
-    if (!results[0]?.ok || !results[1]?.ok) {
-      pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
+    setTokenAction("clearing");
+    setTokenStatusMessage("Clearing the GitHub token from this tab session...");
+    try {
+      setDraftToken("");
+      const nextSettings = { ...settingsRef.current, githubToken: "" };
+      settingsRef.current = nextSettings;
+      tokenRef.current = "";
+      setSettings(nextSettings);
+      const results = await Promise.all([
+        storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+        storageRemove(STORAGE_KEYS.githubToken),
+      ]);
+      if (!results[0]?.ok || !results[1]?.ok) {
+        pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
+      }
+      await refreshRateLimits("", nextSettings.useFixtures);
+      setTokenStatusMessage("GitHub token cleared for this tab.");
+    } finally {
+      setTokenAction("");
     }
-    await refreshRateLimits("", nextSettings.useFixtures);
   }, [pushWarnings, refreshRateLimits]);
 
   const toggleFixtures = useCallback(async () => {
+    setTokenStatusMessage("");
     const nextSettings = { ...settingsRef.current, useFixtures: !settingsRef.current.useFixtures };
     settingsRef.current = nextSettings;
     setSettings(nextSettings);
@@ -1448,20 +1730,18 @@ export default function BraveNightlyTracker() {
     )
   ), [rateLimits, settings.useFixtures]);
 
+  const editingPrNumber = editingOverride?.prNumber || null;
+  const editingField = editingOverride?.field || null;
+  const dismissVisibleLabel = visibleUnreadCount > 0
+    ? `mark ${visibleUnreadCount} visible as seen`
+    : "mark visible as seen";
+  const hideNoiseDescriptionId = "hide-noise-description";
+
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#08090c",
-      color: "#d4d4da",
-      fontFamily: "'Outfit', sans-serif",
-    }}>
-      <div style={{
-        background: "linear-gradient(180deg, #0f1015 0%, #08090c 100%)",
-        borderBottom: "1px solid #14151b",
-        padding: "22px 24px 18px",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <div className="tracker-shell">
+      <header className="tracker-header">
+        <div className="tracker-header-top">
+          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
             <div style={{
               width: 40,
               height: 40,
@@ -1484,8 +1764,9 @@ export default function BraveNightlyTracker() {
               <p style={{
                 margin: "2px 0 0",
                 fontSize: 11,
-                color: "#555661",
+                color: "#9097a4",
                 fontFamily: "'JetBrains Mono', monospace",
+                lineHeight: 1.5,
               }}>
                 {lastFetch ? `scanned ${lastFetch.toLocaleString()}` : "not yet scanned"}
                 {` · merged last ${MERGE_LOOKBACK_DAYS}d`}
@@ -1494,18 +1775,20 @@ export default function BraveNightlyTracker() {
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div className="tracker-header-actions">
             <RatePill label="core" bucket={rateLimits?.core} />
             <RatePill label="search" bucket={rateLimits?.search} />
             <WorkflowPill />
             <button
+              type="button"
               onClick={() => setShowSettings((value) => !value)}
               style={{
-                padding: "8px 12px",
-                borderRadius: 999,
+                padding: CONTROL_PADDING,
+                minHeight: 40,
+                borderRadius: CONTROL_RADIUS,
                 border: "1px solid #1b1c23",
                 background: "transparent",
-                color: "#888894",
+                color: "#a6a7b3",
                 cursor: "pointer",
                 fontSize: 11,
                 fontFamily: "'JetBrains Mono', monospace",
@@ -1513,32 +1796,36 @@ export default function BraveNightlyTracker() {
             >
               settings
             </button>
-            {unreadCount > 0 && (
+            {visibleUnreadCount > 0 && (
               <button
+                type="button"
                 onClick={dismissVisible}
                 style={{
-                  padding: "8px 12px",
-                  borderRadius: 999,
+                  padding: CONTROL_PADDING,
+                  minHeight: 40,
+                  borderRadius: CONTROL_RADIUS,
                   border: "1px solid #1b1c23",
                   background: "transparent",
-                  color: "#888894",
+                  color: "#a6a7b3",
                   cursor: "pointer",
                   fontSize: 11,
                   fontFamily: "'JetBrains Mono', monospace",
                 }}
               >
-                dismiss visible
+                {dismissVisibleLabel}
               </button>
             )}
             {seen.size > 0 && (
               <button
+                type="button"
                 onClick={resetSeen}
                 style={{
-                  padding: "8px 12px",
-                  borderRadius: 999,
+                  padding: CONTROL_PADDING,
+                  minHeight: 36,
+                  borderRadius: CONTROL_RADIUS,
                   border: "1px solid #1b1c23",
                   background: "transparent",
-                  color: "#888894",
+                  color: "#a6a7b3",
                   cursor: "pointer",
                   fontSize: 11,
                   fontFamily: "'JetBrains Mono', monospace",
@@ -1548,11 +1835,13 @@ export default function BraveNightlyTracker() {
               </button>
             )}
             <button
+              type="button"
               onClick={doFetch}
               disabled={loading}
               style={{
                 padding: "9px 18px",
-                borderRadius: 999,
+                minHeight: 40,
+                borderRadius: CONTROL_RADIUS,
                 border: "none",
                 background: loading ? "#1a1a20" : "linear-gradient(135deg, #fb542b, #ff7654)",
                 color: "#fff",
@@ -1571,10 +1860,13 @@ export default function BraveNightlyTracker() {
           <SettingsPanel
             settings={settings}
             draftToken={draftToken}
+            tokenStatusMessage={tokenStatusMessage}
+            tokenAction={tokenAction}
             setDraftToken={setDraftToken}
             onSaveToken={saveToken}
             onClearToken={clearToken}
             onToggleFixtures={toggleFixtures}
+            onClose={() => setShowSettings(false)}
           />
         )}
 
@@ -1604,7 +1896,7 @@ export default function BraveNightlyTracker() {
                 borderRadius: 10,
                 border: "1px solid #181a22",
                 background: "#0b0c11",
-                color: "#80808c",
+                color: "#a0a7b4",
                 fontSize: 11,
                 fontFamily: "'JetBrains Mono', monospace",
               }}>
@@ -1624,14 +1916,7 @@ export default function BraveNightlyTracker() {
         )}
 
         {effectivePRs.length > 0 && (
-          <div style={{
-            display: "flex",
-            gap: 18,
-            marginTop: 16,
-            paddingTop: 14,
-            borderTop: "1px solid #14151b",
-            flexWrap: "wrap",
-          }}>
+          <div className="tracker-stats-strip">
             {[
               { label: "PRs", value: effectivePRs.length, color: "#8f909b" },
               { label: "Unread", value: unreadCount, color: "#2ecc71" },
@@ -1652,7 +1937,7 @@ export default function BraveNightlyTracker() {
                 </span>
                 <span style={{
                   fontSize: 10,
-                  color: "#2f3038",
+                  color: "#a0a7b4",
                   fontFamily: "'JetBrains Mono', monospace",
                   textTransform: "uppercase",
                   letterSpacing: "0.08em",
@@ -1663,11 +1948,11 @@ export default function BraveNightlyTracker() {
             ))}
           </div>
         )}
-      </div>
+      </header>
 
-      <div style={{ padding: "18px 24px 40px" }}>
+      <main className="tracker-body">
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: "#160d0d",
             border: "1px solid #351818",
             borderRadius: 10,
@@ -1677,12 +1962,31 @@ export default function BraveNightlyTracker() {
             fontSize: 12,
             fontFamily: "'JetBrains Mono', monospace",
           }}>
-            {error}
+            <div className="tracker-message">
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                style={{
+                  padding: "6px 10px",
+                  minHeight: 32,
+                  borderRadius: CONTROL_RADIUS,
+                  border: "1px solid #4b2222",
+                  background: "transparent",
+                  color: "#ffb3b3",
+                  cursor: "pointer",
+                  fontSize: 10,
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}
+              >
+                dismiss
+              </button>
+            </div>
           </div>
         )}
 
         {warnings.length > 0 && (
-          <div style={{
+          <div aria-live="polite" style={{
             display: "flex",
             flexDirection: "column",
             gap: 8,
@@ -1701,14 +2005,33 @@ export default function BraveNightlyTracker() {
                   fontFamily: "'JetBrains Mono', monospace",
                 }}
               >
-                {warning}
+                <div className="tracker-message">
+                  <span>{warning}</span>
+                  <button
+                    type="button"
+                    onClick={() => replaceWarnings(warnings.filter((message) => message !== warning))}
+                    style={{
+                      padding: "6px 10px",
+                      minHeight: 32,
+                      borderRadius: CONTROL_RADIUS,
+                      border: "1px solid #5e3d1d",
+                      background: "transparent",
+                      color: "#ffd6ad",
+                      cursor: "pointer",
+                      fontSize: 10,
+                      fontFamily: "'JetBrains Mono', monospace",
+                    }}
+                  >
+                    dismiss
+                  </button>
+                </div>
               </div>
             ))}
           </div>
         )}
 
         {clipboardMessage && (
-          <div style={{
+          <div role="status" aria-live="polite" style={{
             background: "#0f1c15",
             border: "1px solid #21432f",
             borderRadius: 10,
@@ -1718,21 +2041,40 @@ export default function BraveNightlyTracker() {
             fontSize: 12,
             fontFamily: "'JetBrains Mono', monospace",
           }}>
-            {clipboardMessage}
+            <div className="tracker-message">
+              <span>{clipboardMessage}</span>
+              <button
+                type="button"
+                onClick={() => setClipboardMessage("")}
+                style={{
+                  padding: "6px 10px",
+                  minHeight: 32,
+                  borderRadius: CONTROL_RADIUS,
+                  border: "1px solid #2f5a3d",
+                  background: "transparent",
+                  color: "#d7ffe1",
+                  cursor: "pointer",
+                  fontSize: 10,
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}
+              >
+                dismiss
+              </button>
+            </div>
           </div>
         )}
 
         {!init ? (
-          <div style={{ textAlign: "center", padding: 70, color: "#33343d" }}>Loading...</div>
+          <div role="status" style={{ textAlign: "center", padding: 70, color: "#6d7380" }}>Loading...</div>
         ) : effectivePRs.length === 0 && !loading ? (
-          <div style={{ textAlign: "center", padding: "80px 20px" }}>
+          <section style={{ textAlign: "center", padding: "80px 20px" }}>
             <div style={{ fontSize: 42, marginBottom: 12, opacity: 0.65 }}>{"\u{1F981}"}</div>
             <h2 style={{ margin: "0 0 6px", fontSize: 17, color: "#52535f" }}>
               No Brave PR history yet
             </h2>
             <p style={{
               margin: 0,
-              color: "#353640",
+              color: "#6d7380",
               fontSize: 12,
               lineHeight: 1.6,
               fontFamily: "'JetBrains Mono', monospace",
@@ -1741,55 +2083,61 @@ export default function BraveNightlyTracker() {
             }}>
               Run a scan to pull recent merged PRs, enrich them with changed-file signals, classify them, and keep building a running Nightly watchlist.
             </p>
-          </div>
+          </section>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12, alignItems: "center" }}>
-              <FilterPill label="All" active={filter === "all"} color="#8f909b" count={effectivePRs.length} onClick={() => setFilter("all")} />
-              <FilterPill label="Unread" active={filter === "unread"} color="#2ecc71" count={unreadCount} onClick={() => setFilter("unread")} />
-              <FilterPill label="Since Scan" active={filter === "since-scan"} color="#fb542b" count={sinceScanCount} onClick={() => setFilter("since-scan")} />
-              <FilterPill label="Features" active={filter === "features"} color="#ff8f6a" count={featureCount} onClick={() => setFilter("features")} />
-              <FilterPill label="Reviewed" active={filter === "reviewed"} color="#8ce99a" count={reviewedCount} onClick={() => setFilter("reviewed")} />
-              <FilterPill label="Starred" active={filter === "starred"} color="#ffa94d" count={starredCount} onClick={() => setFilter("starred")} />
-              <FilterPill label="Low Conf" active={filter === "low-confidence"} color="#ffd8a8" count={lowConfidenceCount} onClick={() => setFilter("low-confidence")} />
-              <div style={{ width: 1, height: 16, background: "#15161d", margin: "0 4px" }}/>
-              {categoryNames.map((category) => {
-                const meta = CATEGORY_META[category] || CATEGORY_META.Other;
-                return (
-                  <FilterPill
-                    key={category}
-                    label={`${meta.icon} ${category}`}
-                    active={filter === category}
-                    color={meta.color}
-                    count={categoryCountMap[category] || 0}
-                    onClick={() => setFilter(category)}
-                  />
-                );
-              })}
-            </div>
+            <nav aria-label="PR filters" className="tracker-filters-scroll" style={{ marginBottom: 12 }}>
+              <div className="tracker-filters-row">
+                <FilterPill label="All" active={filter === "all"} color="#8f909b" count={effectivePRs.length} onClick={() => setFilter("all")} />
+                <FilterPill label="Unread" active={filter === "unread"} color="#2ecc71" count={unreadCount} onClick={() => setFilter("unread")} />
+                <FilterPill label="Since Scan" active={filter === "since-scan"} color="#fb542b" count={sinceScanCount} onClick={() => setFilter("since-scan")} />
+                <FilterPill label="Features" active={filter === "features"} color="#ff8f6a" count={featureCount} onClick={() => setFilter("features")} />
+                <FilterPill label="Reviewed" active={filter === "reviewed"} color="#8ce99a" count={reviewedCount} onClick={() => setFilter("reviewed")} />
+                <FilterPill label="Starred" active={filter === "starred"} color="#ffa94d" count={starredCount} onClick={() => setFilter("starred")} />
+                <FilterPill label="Low Conf" active={filter === "low-confidence"} color="#ffd8a8" count={lowConfidenceCount} onClick={() => setFilter("low-confidence")} />
+                <div aria-hidden="true" style={{ width: 1, height: 16, background: "#15161d", margin: "0 4px" }}/>
+                {categoryNames.map((category) => {
+                  const meta = CATEGORY_META[category] || CATEGORY_META.Other;
+                  return (
+                    <FilterPill
+                      key={category}
+                      label={`${meta.icon} ${category}`}
+                      active={filter === category}
+                      color={meta.color}
+                      count={categoryCountMap[category] || 0}
+                      onClick={() => setFilter(category)}
+                    />
+                  );
+                })}
+              </div>
+            </nav>
 
-            <div style={{
+            <section aria-labelledby="leo-workflow-heading" style={{
               display: "grid",
               gap: 10,
               marginBottom: 14,
             }}>
               <div style={{
                 padding: "12px 14px",
-                borderRadius: 12,
+                borderRadius: PANEL_RADIUS,
                 border: "1px solid #1a2431",
                 background: "linear-gradient(180deg, #0b1017 0%, #0a0c11 100%)",
               }}>
-                <div style={{
-                  fontSize: 11,
-                  color: "#9db5d9",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  marginBottom: 8,
-                }}>
+                <h2
+                  id="leo-workflow-heading"
+                  style={{
+                    margin: 0,
+                    fontSize: 11,
+                    color: "#9db5d9",
+                    fontFamily: "'JetBrains Mono', monospace",
+                    marginBottom: 8,
+                  }}
+                >
                   Brave Leo workflow
-                </div>
+                </h2>
                 <div style={{
                   fontSize: 12,
-                  color: "#8a8b96",
+                  color: "#a0a7b4",
                   lineHeight: 1.6,
                   marginBottom: 10,
                 }}>
@@ -1797,10 +2145,12 @@ export default function BraveNightlyTracker() {
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <button
+                    type="button"
                     onClick={selectVisible}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: 999,
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
                       border: "1px solid #1c3148",
                       background: "#0e1420",
                       color: "#9db5d9",
@@ -1812,14 +2162,16 @@ export default function BraveNightlyTracker() {
                     select visible
                   </button>
                   <button
+                    type="button"
                     onClick={clearSelection}
                     disabled={selectedCount === 0}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: 999,
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
                       border: "1px solid #1b1c23",
                       background: "transparent",
-                      color: selectedCount === 0 ? "#4f5059" : "#888894",
+                      color: selectedCount === 0 ? "#4f5059" : "#a6a7b3",
                       cursor: selectedCount === 0 ? "not-allowed" : "pointer",
                       fontSize: 11,
                       fontFamily: "'JetBrains Mono', monospace",
@@ -1828,11 +2180,13 @@ export default function BraveNightlyTracker() {
                     clear selection
                   </button>
                   <button
+                    type="button"
                     onClick={() => { void copySelectedLeoPrompt(); }}
                     disabled={selectedCount === 0}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: 999,
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
                       border: "1px solid #21432f",
                       background: selectedCount === 0 ? "#122018" : "#16311f",
                       color: selectedCount === 0 ? "#57715f" : "#bff2cb",
@@ -1844,11 +2198,13 @@ export default function BraveNightlyTracker() {
                     copy Leo review prompt
                   </button>
                   <button
+                    type="button"
                     onClick={() => { void copySelectedXPrompt(); }}
                     disabled={selectedCount === 0}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: 999,
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
                       border: "1px solid #4b2f12",
                       background: selectedCount === 0 ? "#20170f" : "#2a170e",
                       color: selectedCount === 0 ? "#7b6654" : "#ffd6ad",
@@ -1860,11 +2216,13 @@ export default function BraveNightlyTracker() {
                     copy X draft prompt
                   </button>
                   <button
+                    type="button"
                     onClick={markSelectedReviewed}
                     disabled={selectedCount === 0}
                     style={{
-                      padding: "8px 12px",
-                      borderRadius: 999,
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
                       border: "1px solid #21432f",
                       background: "transparent",
                       color: selectedCount === 0 ? "#4f5059" : "#8ce99a",
@@ -1875,9 +2233,27 @@ export default function BraveNightlyTracker() {
                   >
                     mark reviewed
                   </button>
+                  <button
+                    type="button"
+                    onClick={markSelectedUnreviewed}
+                    disabled={selectedCount === 0}
+                    style={{
+                      padding: CONTROL_PADDING,
+                      minHeight: 40,
+                      borderRadius: CONTROL_RADIUS,
+                      border: "1px solid #1b1c23",
+                      background: "transparent",
+                      color: selectedCount === 0 ? "#4f5059" : "#ffd6ad",
+                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
+                      fontSize: 11,
+                      fontFamily: "'JetBrains Mono', monospace",
+                    }}
+                  >
+                    mark unreviewed
+                  </button>
                   <span style={{
                     fontSize: 11,
-                    color: "#666672",
+                    color: "#a0a7b4",
                     fontFamily: "'JetBrains Mono', monospace",
                   }}>
                     {selectedCount ? `${selectedCount} selected` : "no PRs selected"}
@@ -1885,37 +2261,44 @@ export default function BraveNightlyTracker() {
                 </div>
               </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <button
-                onClick={() => setHideNoise((value) => !value)}
-                style={{
-                  width: 44,
-                  height: 24,
-                  borderRadius: 999,
-                  background: hideNoise ? "#fb542b" : "#1a1a20",
-                  border: "none",
-                  cursor: "pointer",
-                  position: "relative",
-                }}
-              >
-                <span style={{
-                  position: "absolute",
-                  top: 3,
-                  left: hideNoise ? 23 : 3,
-                  width: 18,
-                  height: 18,
-                  borderRadius: "50%",
-                  background: "#fff",
-                  transition: "left 0.15s ease",
-                }}/>
-              </button>
-              <span style={{ fontSize: 11, color: "#50515c", fontFamily: "'JetBrains Mono', monospace" }}>
-                Hide maintenance noise
-              </span>
-            </div>
-            </div>
+              <div style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                padding: "12px 14px",
+                borderRadius: PANEL_RADIUS,
+                border: "1px solid #14151b",
+                background: "#0b0c11",
+              }}>
+                <div>
+                  <div style={{
+                    fontSize: 11,
+                    color: "#c8ced8",
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}>
+                    Hide maintenance noise
+                  </div>
+                  <div id={hideNoiseDescriptionId} style={{
+                    fontSize: 12,
+                    color: "#a0a7b4",
+                    lineHeight: 1.6,
+                    marginTop: 4,
+                  }}>
+                    Keep dependency bumps, CI churn, and other low-signal PRs out of the active review queue.
+                  </div>
+                </div>
+                <ToggleSwitch
+                  checked={hideNoise}
+                  onClick={() => setHideNoise((value) => !value)}
+                  label="Hide maintenance noise"
+                  describedBy={hideNoiseDescriptionId}
+                />
+              </div>
+            </section>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <section aria-label="PR list" className="tracker-pr-list">
               {filteredPRs.map((pr) => (
                 <PRCard
                   key={pr.pr_number}
@@ -1925,7 +2308,8 @@ export default function BraveNightlyTracker() {
                   selected={selected.has(pr.pr_number)}
                   inLatestScan={latestScanNumbers.has(pr.pr_number)}
                   reviewedAt={reviewed[String(pr.pr_number)] || null}
-                  editingOverride={editingOverride}
+                  editingPrNumber={editingPrNumber}
+                  editingField={editingField}
                   onStartOverride={startOverride}
                   onCommitOverride={commitOverride}
                   onClearOverride={clearOverride}
@@ -1939,28 +2323,17 @@ export default function BraveNightlyTracker() {
                 <div style={{
                   textAlign: "center",
                   padding: 50,
-                  color: "#32333c",
+                  color: "#6d7380",
                   fontSize: 12,
                   fontFamily: "'JetBrains Mono', monospace",
                 }}>
                   No PRs match this view.
                 </div>
               )}
-            </div>
+            </section>
           </>
         )}
-      </div>
-
-      <style>{`
-        * { box-sizing: border-box; }
-        a:hover { color: #fff !important; }
-        button:hover { opacity: 0.92; }
-        input:focus {
-          outline: none;
-          border-color: #fb542b !important;
-          box-shadow: 0 0 0 3px rgba(251, 84, 43, 0.12);
-        }
-      `}</style>
+      </main>
     </div>
   );
 }

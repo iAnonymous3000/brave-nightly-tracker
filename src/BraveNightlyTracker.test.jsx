@@ -7,6 +7,7 @@ import { runScan } from "./lib/scan-service.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.confirm = vi.fn(() => true);
 
 vi.mock("./lib/storage.js", () => ({
   storageGetJSON: vi.fn(async (_key, fallback) => fallback),
@@ -126,6 +127,8 @@ describe("BraveNightlyTracker", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = ReactDOM.createRoot(container);
+    globalThis.confirm.mockReset();
+    globalThis.confirm.mockReturnValue(true);
     Object.defineProperty(globalThis.navigator, "clipboard", {
       configurable: true,
       value: {
@@ -175,6 +178,23 @@ describe("BraveNightlyTracker", () => {
 
     // Settings panel should now be visible
     expect(container.querySelector("input[type=password]")).not.toBeNull();
+  });
+
+  test("settings panel uses labeled controls for the token field and fixture switch", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const tokenInput = container.querySelector("#github-token-input");
+    expect(tokenInput).toBeTruthy();
+    expect(container.textContent).toContain("Optional GitHub token");
+
+    const fixtureSwitch = container.querySelector('[role="switch"][aria-label="Fixture mode"]');
+    expect(fixtureSwitch).toBeTruthy();
+    expect(fixtureSwitch.getAttribute("aria-checked")).toBe("false");
   });
 
   test("settings panel disappears when clicking settings button a second time", async () => {
@@ -357,20 +377,15 @@ describe("BraveNightlyTracker", () => {
 
     await renderAndInit(root);
 
-    // Find the hide noise toggle button (it has the "Hide maintenance noise" span next to it)
-    const hideNoiseLabel = [...container.querySelectorAll("span")].find((span) =>
-      span.textContent.includes("Hide maintenance noise")
-    );
-    expect(hideNoiseLabel).toBeTruthy();
-
-    // The toggle button is a sibling element — find it via the parent
-    const toggleButton = hideNoiseLabel.parentElement.querySelector("button");
+    const toggleButton = container.querySelector('[role="switch"][aria-label="Hide maintenance noise"]');
     expect(toggleButton).toBeTruthy();
+    expect(toggleButton.getAttribute("aria-checked")).toBe("true");
 
     await act(async () => {
       toggleButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
+    expect(toggleButton.getAttribute("aria-checked")).toBe("false");
     // Noise PR should now be visible
     expect(container.textContent).toContain("Chromium roll to 125");
   });
@@ -384,10 +399,7 @@ describe("BraveNightlyTracker", () => {
     await renderAndInit(root);
 
     // First toggle off hide noise so both PRs are potentially visible
-    const hideNoiseLabel = [...container.querySelectorAll("span")].find((span) =>
-      span.textContent.includes("Hide maintenance noise")
-    );
-    const toggleButton = hideNoiseLabel.parentElement.querySelector("button");
+    const toggleButton = container.querySelector('[role="switch"][aria-label="Hide maintenance noise"]');
     await act(async () => {
       toggleButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -395,12 +407,36 @@ describe("BraveNightlyTracker", () => {
     // Now click the Features filter pill
     const featuresButton = findButton(container, "Features");
     expect(featuresButton).toBeTruthy();
+    expect(featuresButton.getAttribute("aria-pressed")).toBe("false");
     await act(async () => {
       featuresButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
+    expect(featuresButton.getAttribute("aria-pressed")).toBe("true");
     expect(container.textContent).toContain("Add wallet network health indicator");
     expect(container.textContent).not.toContain("Chromium roll to 125");
+  });
+
+  test("reset seen asks for confirmation before clearing seen PRs", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      if (key === "brave-nightly-v3:seen") return [86123];
+      return fallback;
+    });
+
+    globalThis.confirm.mockReturnValue(false);
+    await renderAndInit(root);
+
+    const resetButton = findButton(container, "reset seen");
+    expect(resetButton).toBeTruthy();
+
+    await act(async () => {
+      resetButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(globalThis.confirm).toHaveBeenCalledTimes(1);
+    const seenWrites = storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v3:seen");
+    expect(seenWrites).toHaveLength(0);
   });
 
   test("warnings from a scan are rendered in the DOM", async () => {
