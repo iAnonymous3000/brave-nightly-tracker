@@ -5,6 +5,8 @@ import {
   STORAGE_KEYS,
   DEFAULT_SETTINGS,
   MERGE_LOOKBACK_DAYS,
+  VALID_CATEGORIES,
+  VALID_IMPACTS,
   applyOverrides,
   buildLeoPostPrompt,
   buildLeoReviewPrompt,
@@ -24,8 +26,6 @@ const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
 const SCHEDULED_SCAN_BRANCH = "scan-data";
 const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
-const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
-const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
 const TRACKER_STYLE_ELEMENT_ID = "brave-nightly-tracker-styles";
 const SETTINGS_PANEL_ID = "tracker-settings-panel";
 const CONTROL_RADIUS = 999;
@@ -290,8 +290,8 @@ function sanitizeOverrideMap(value) {
       if (!/^\d+$/.test(key) || !isPlainObject(override)) return [];
 
       const next = {};
-      if (VALID_CATEGORY_NAMES.has(override.category)) next.category = override.category;
-      if (VALID_IMPACT_NAMES.has(override.impact)) next.impact = override.impact;
+      if (VALID_CATEGORIES.has(override.category)) next.category = override.category;
+      if (VALID_IMPACTS.has(override.impact)) next.impact = override.impact;
 
       return Object.keys(next).length ? [[key, next]] : [];
     })
@@ -320,6 +320,8 @@ function sanitizeStoredSettings(storedSettings) {
 }
 
 function buildPersistedSettings(settings) {
+  // GitHub tokens stay in React state/refs for the current tab only.
+  // Any storage write intentionally strips them back out.
   return {
     useFixtures: Boolean(settings?.useFixtures),
   };
@@ -1381,6 +1383,7 @@ export default function BraveNightlyTracker() {
         storageGetJSON(STORAGE_KEYS.overrides, {}),
         storageGetJSON(STORAGE_KEYS.scanHistory, []),
         storageGetJSON(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
+        // Legacy migration only: newer builds scrub this key and keep tokens in-memory.
         storageGetJSON(STORAGE_KEYS.githubToken, ""),
         storageGetJSON(STORAGE_KEYS.lastFetch, null),
       ]);
@@ -1792,6 +1795,8 @@ export default function BraveNightlyTracker() {
         ...settingsRef.current,
         githubToken: draftToken.trim(),
       };
+      // Keep the token live for this tab session while persistence continues
+      // to flow through buildPersistedSettings(), which excludes it on write.
       settingsRef.current = nextSettings;
       tokenRef.current = nextSettings.githubToken;
       setSettings(nextSettings);

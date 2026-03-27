@@ -61,7 +61,7 @@ This avoids shipping third-party LLM API keys inside the frontend while still gi
 - `src/lib/tracker-core.js`: heuristics, PR normalization, prompt generation, merge logic, storage keys
 - `src/lib/storage.js`: browser/app storage adapter
 
-There is also a `src/lib/classifier.js` module left in the repo as an experimental building block for future server-side model integrations, but it is not part of the current default workflow.
+There is also a `src/lib/classifier.js` module left in the repo as an experimental building block for future server-side model integrations, but it is not part of the current default workflow. The browser CSP intentionally does not allow direct `api.anthropic.com` calls, so treating that module as frontend runtime code would require an explicit policy change.
 
 ## Local development
 

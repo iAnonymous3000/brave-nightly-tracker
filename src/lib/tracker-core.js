@@ -3,6 +3,8 @@ export const STORAGE_KEYS = {
   lastFetch: "brave-nightly-v3:last-fetch",
   seen: "brave-nightly-v3:seen",
   starred: "brave-nightly-v3:starred",
+  // Legacy migration key only. Tokens now stay in memory for the current tab
+  // and callers explicitly remove this storage entry during init/save flows.
   githubToken: "brave-nightly-v3:github-token",
   overrides: "brave-nightly-v3:overrides",
   reviewed: "brave-nightly-v3:reviewed",

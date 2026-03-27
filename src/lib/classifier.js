@@ -9,6 +9,9 @@ import {
 export const ANTHROPIC_MODEL = "claude-sonnet-4-0";
 export const ANTHROPIC_MAX_TOKENS = 8000;
 
+// Experimental server-side helper only. The frontend CSP intentionally allows
+// GitHub traffic but not direct browser calls to api.anthropic.com.
+
 async function readJsonSafe(response) {
   try {
     return await response.json();

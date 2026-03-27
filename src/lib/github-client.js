@@ -158,6 +158,8 @@ export async function mapWithConcurrency(items, limit, mapper) {
   let cursor = 0;
 
   function takeNextIndex() {
+    // Workers share a single JS event loop here, so this synchronous cursor
+    // increment is claimed before any mapper await can yield control.
     if (cursor >= items.length) return null;
     const index = cursor;
     cursor += 1;
