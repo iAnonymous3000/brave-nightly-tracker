@@ -2,7 +2,7 @@ import React from "react";
 import { act } from "react";
 import ReactDOM from "react-dom/client";
 import BraveNightlyTracker from "./BraveNightlyTracker.jsx";
-import { fetchRepoJsonFile } from "./lib/github-client.js";
+import { fetchGitHubJson, fetchRepoJsonFile } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 
@@ -89,6 +89,28 @@ const MOCK_NOISE_PR = {
   classification_input_hash: "hash2",
 };
 
+const MOCK_PRIVACY_PR = {
+  pr_number: 86111,
+  title: "Harden fingerprinting protections for referral surfaces",
+  author: "privacy-dev",
+  merged_at: "2026-03-25",
+  merged_at_full: "2026-03-25T08:10:00Z",
+  updated_at: "2026-03-25T08:15:00Z",
+  url: "https://github.com/brave/brave-core/pull/86111",
+  labels: ["privacy"],
+  milestone: "1.89.x - Nightly",
+  body_excerpt: "Tightens fingerprinting protections on referral surfaces.",
+  changed_files_count: 4,
+  key_paths: ["browser/privacy/referral_protections.cc"],
+  file_paths: ["browser/privacy/referral_protections.cc"],
+  category: "Privacy & Security",
+  impact: "medium",
+  summary: "Hardens referral-surface fingerprinting protections.",
+  is_feature: false,
+  confidence: 0.88,
+  classification_input_hash: "hash3",
+};
+
 const MOCK_SCHEDULED_ARTIFACT = {
   generated_at: "2026-03-27T16:00:00.000Z",
   merged_since: "2026-03-20T00:00:00.000Z",
@@ -109,6 +131,14 @@ function findButton(container, textMatch) {
   return [...container.querySelectorAll("button")].find((btn) =>
     btn.textContent.includes(textMatch)
   );
+}
+
+async function setInputValue(input, value) {
+  await act(async () => {
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
 }
 
 async function renderAndInit(root) {
@@ -197,6 +227,21 @@ describe("BraveNightlyTracker", () => {
     expect(fixtureSwitch.getAttribute("aria-checked")).toBe("false");
   });
 
+  test("settings button exposes expanded state and panel linkage", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+    expect(settingsButton.getAttribute("aria-expanded")).toBe("false");
+    expect(settingsButton.getAttribute("aria-controls")).toBe("tracker-settings-panel");
+
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(settingsButton.getAttribute("aria-expanded")).toBe("true");
+    expect(container.querySelector("#tracker-settings-panel")).toBeTruthy();
+  });
+
   test("settings panel disappears when clicking settings button a second time", async () => {
     await renderAndInit(root);
 
@@ -238,10 +283,7 @@ describe("BraveNightlyTracker", () => {
     const tokenInput = container.querySelector("input[type=password]");
     expect(tokenInput).toBeTruthy();
 
-    await act(async () => {
-      tokenInput.value = "ghp_session_only";
-      tokenInput.dispatchEvent(new Event("input", { bubbles: true }));
-    });
+    await setInputValue(tokenInput, "ghp_session_only");
 
     const saveButton = findButton(container, "save token");
     await act(async () => {
@@ -253,6 +295,31 @@ describe("BraveNightlyTracker", () => {
     expect(settingsWrites).not.toHaveLength(0);
     expect(settingsWrites.at(-1)[1]).toEqual({ useFixtures: false });
     expect(storageRemove).toHaveBeenCalledWith("brave-nightly-v3:github-token");
+  });
+
+  test("saving a token reports partial success when rate-limit refresh fails", async () => {
+    await renderAndInit(root);
+
+    const settingsButton = findButton(container, "settings");
+    await act(async () => {
+      settingsButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    const tokenInput = container.querySelector("input[type=password]");
+    await setInputValue(tokenInput, "ghp_session_only");
+
+    fetchGitHubJson
+      .mockRejectedValueOnce(new Error("Network down"))
+      .mockRejectedValueOnce(new Error("Network down"));
+
+    const saveButton = findButton(container, "save token");
+    await act(async () => {
+      saveButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("GitHub token saved for this tab, but rate limits could not be refreshed.");
+    expect(container.textContent).toContain("GitHub rate limits could not be refreshed");
   });
 
   test("shows Leo-assisted workflow pill instead of model mode text", async () => {
@@ -488,6 +555,41 @@ describe("BraveNightlyTracker", () => {
 
     expect(container.textContent).toContain("no PRs selected");
     expect(findButton(container, "copy Leo review prompt").disabled).toBe(true);
+  });
+
+  test("falls back to the all filter when the active category disappears after a scan", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR];
+      return fallback;
+    });
+    runScan.mockResolvedValueOnce({
+      mergedRecords: [MOCK_PRIVACY_PR],
+      nextHistory: [],
+      scanAt: "2026-03-25T12:00:00.000Z",
+      warnings: [],
+      incomingCount: 1,
+    });
+
+    await renderAndInit(root);
+
+    const walletFilter = findButton(container, "Brave Wallet");
+    expect(walletFilter).toBeTruthy();
+
+    await act(async () => {
+      walletFilter.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(walletFilter.getAttribute("aria-pressed")).toBe("true");
+
+    const scanButton = findButton(container, "Scan brave-core");
+    await act(async () => {
+      scanButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    const allFilter = findButton(container, "All");
+    expect(allFilter.getAttribute("aria-pressed")).toBe("true");
+    expect(container.textContent).toContain("Harden fingerprinting protections for referral surfaces");
   });
 
   test("scan button shows loading text while a scan is in flight", async () => {

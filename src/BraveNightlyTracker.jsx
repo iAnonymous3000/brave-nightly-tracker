@@ -18,6 +18,7 @@ import { sanitizeScheduledScanArtifact } from "./lib/scheduled-scan.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 import { fetchGitHubJson, fetchRepoJsonFile } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
+import braveNightlyIcon from "./assets/brave-nightly-icon.png";
 
 const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
@@ -26,6 +27,7 @@ const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
 const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
 const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
 const TRACKER_STYLE_ELEMENT_ID = "brave-nightly-tracker-styles";
+const SETTINGS_PANEL_ID = "tracker-settings-panel";
 const CONTROL_RADIUS = 999;
 const PANEL_RADIUS = 12;
 const CONTROL_PADDING = "8px 12px";
@@ -48,9 +50,11 @@ const TRACKER_GLOBAL_STYLES = `
   }
   .tracker-shell {
     min-height: 100vh;
+    min-height: 100dvh;
     background: #08090c;
     color: #d4d4da;
     font-family: 'Outfit', sans-serif;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .tracker-header {
     background: linear-gradient(180deg, #0f1015 0%, #08090c 100%);
@@ -72,6 +76,19 @@ const TRACKER_GLOBAL_STYLES = `
     justify-content: flex-end;
     gap: 8px;
     flex-wrap: wrap;
+  }
+  .tracker-header-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .tracker-header-copy {
+    min-width: 0;
+  }
+  .tracker-header-copy h1,
+  .tracker-header-copy p {
+    overflow-wrap: anywhere;
   }
   .tracker-stats-strip {
     display: flex;
@@ -105,8 +122,40 @@ const TRACKER_GLOBAL_STYLES = `
     justify-content: space-between;
     gap: 12px;
   }
+  .tracker-message span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
   .tracker-message button {
     flex-shrink: 0;
+  }
+  .tracker-card-footer {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .tracker-card-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 320px;
+  }
+  .tracker-card-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+  .tracker-workflow-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
   }
   @media (max-width: 768px) {
     .tracker-header {
@@ -121,6 +170,13 @@ const TRACKER_GLOBAL_STYLES = `
     .tracker-header-actions {
       justify-content: flex-start;
     }
+    .tracker-header-actions .tracker-action-button {
+      flex: 1 1 160px;
+      justify-content: center;
+    }
+    .tracker-header-identity {
+      align-items: flex-start;
+    }
     .tracker-stats-strip {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -129,6 +185,30 @@ const TRACKER_GLOBAL_STYLES = `
     }
     .tracker-stats-strip > * {
       flex: 0 0 auto;
+    }
+    .tracker-message {
+      flex-direction: column;
+    }
+    .tracker-card-footer {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .tracker-card-meta,
+    .tracker-card-actions {
+      width: 100%;
+    }
+    .tracker-card-actions {
+      margin-left: 0;
+      justify-content: stretch;
+    }
+    .tracker-card-actions > button {
+      flex: 1 1 140px;
+    }
+    .tracker-workflow-actions > button {
+      flex: 1 1 180px;
+    }
+    .tracker-workflow-actions > span {
+      width: 100%;
     }
   }
 `;
@@ -574,6 +654,7 @@ function OverrideChooser({ field, options, selected, onPick, onClear }) {
 }
 
 function SettingsPanel({
+  panelId,
   settings,
   draftToken,
   tokenStatusMessage,
@@ -588,7 +669,7 @@ function SettingsPanel({
   const tokenHelpId = "github-token-help";
 
   return (
-    <section aria-labelledby="settings-heading" style={{
+    <section id={panelId} aria-labelledby="settings-heading" style={{
       marginTop: 14,
       padding: 14,
       borderRadius: PANEL_RADIUS,
@@ -637,7 +718,9 @@ function SettingsPanel({
           <input
             id="github-token-input"
             type="password"
+            autoComplete="off"
             value={draftToken}
+            onInput={(event) => setDraftToken(event.currentTarget.value)}
             onChange={(event) => setDraftToken(event.target.value)}
             placeholder="Paste a PAT for higher GitHub limits"
             aria-describedby={tokenHelpId}
@@ -962,88 +1045,72 @@ const PRCard = memo(function PRCard({
             />
           )}
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, flexWrap: "wrap" }}>
-            <span style={{ ...SMALL_META_TEXT_STYLE, color: "#a0a7b4" }}>
-              @{pr.author}
-            </span>
-            <span style={SMALL_META_TEXT_STYLE}>
-              merged {pr.merged_at || "unknown"}
-            </span>
-            <span style={SMALL_META_TEXT_STYLE}>
-              first seen {shortDate(pr.first_seen_at) || pr.merged_at || "unknown"}
-            </span>
-            {reviewedLabel && (
-              <span style={SMALL_META_TEXT_STYLE}>
-                reviewed {reviewedLabel}
+          <div className="tracker-card-footer">
+            <div className="tracker-card-meta">
+              <span style={{ ...SMALL_META_TEXT_STYLE, color: "#a0a7b4" }}>
+                @{pr.author}
               </span>
-            )}
-            {Number.isFinite(pr.changed_files_count) && (
               <span style={SMALL_META_TEXT_STYLE}>
-                {pr.changed_files_count} files
+                merged {pr.merged_at || "unknown"}
               </span>
-            )}
-            <button
-              type="button"
-              onClick={() => onToggleSelect(pr.pr_number)}
-              style={{
-                marginLeft: "auto",
-                fontSize: 10,
-                color: selected ? "#111" : "#80808c",
-                background: selected ? "#ffd166" : "none",
-                border: selected ? "1px solid #ffd166" : "1px solid #1e1f26",
-                padding: CONTROL_PADDING,
-                minHeight: 40,
-                borderRadius: CONTROL_RADIUS,
-                cursor: "pointer",
-                fontFamily: "'JetBrains Mono', monospace",
-              }}
-            >
-              {selected ? "selected" : "select"}
-            </button>
-            <button
-              type="button"
-              aria-label={starred ? `Unstar PR ${pr.pr_number}` : `Star PR ${pr.pr_number}`}
-              onClick={() => onStar(pr.pr_number)}
-              style={{
-                background: "#101116",
-                border: "1px solid #1e1f26",
-                cursor: "pointer",
-                fontSize: 18,
-                width: 40,
-                height: 40,
-                borderRadius: CONTROL_RADIUS,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: starred ? "#fb542b" : "#3a3b45",
-              }}
-            >
-              {starred ? "\u2605" : "\u2606"}
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleReviewed(pr.pr_number)}
-              style={{
-                fontSize: 10,
-                color: reviewedLabel ? "#8ce99a" : "#80808c",
-                background: "none",
-                border: "1px solid #1e1f26",
-                padding: CONTROL_PADDING,
-                minHeight: 40,
-                borderRadius: CONTROL_RADIUS,
-                cursor: "pointer",
-                fontFamily: "'JetBrains Mono', monospace",
-              }}
-            >
-              {reviewedLabel ? "unreview" : "review"}
-            </button>
-            {unread && (
+              <span style={SMALL_META_TEXT_STYLE}>
+                first seen {shortDate(pr.first_seen_at) || pr.merged_at || "unknown"}
+              </span>
+              {reviewedLabel && (
+                <span style={SMALL_META_TEXT_STYLE}>
+                  reviewed {reviewedLabel}
+                </span>
+              )}
+              {Number.isFinite(pr.changed_files_count) && (
+                <span style={SMALL_META_TEXT_STYLE}>
+                  {pr.changed_files_count} files
+                </span>
+              )}
+            </div>
+            <div className="tracker-card-actions">
               <button
                 type="button"
-                onClick={() => onDismiss(pr.pr_number)}
+                onClick={() => onToggleSelect(pr.pr_number)}
                 style={{
                   fontSize: 10,
-                  color: "#80808c",
+                  color: selected ? "#111" : "#80808c",
+                  background: selected ? "#ffd166" : "none",
+                  border: selected ? "1px solid #ffd166" : "1px solid #1e1f26",
+                  padding: CONTROL_PADDING,
+                  minHeight: 40,
+                  borderRadius: CONTROL_RADIUS,
+                  cursor: "pointer",
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}
+              >
+                {selected ? "selected" : "select"}
+              </button>
+              <button
+                type="button"
+                aria-label={starred ? `Unstar PR ${pr.pr_number}` : `Star PR ${pr.pr_number}`}
+                onClick={() => onStar(pr.pr_number)}
+                style={{
+                  background: "#101116",
+                  border: "1px solid #1e1f26",
+                  cursor: "pointer",
+                  fontSize: 18,
+                  width: 40,
+                  height: 40,
+                  borderRadius: CONTROL_RADIUS,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: starred ? "#fb542b" : "#3a3b45",
+                }}
+              >
+                {starred ? "\u2605" : "\u2606"}
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleReviewed(pr.pr_number)}
+                style={{
+                  fontSize: 10,
+                  color: reviewedLabel ? "#8ce99a" : "#80808c",
                   background: "none",
                   border: "1px solid #1e1f26",
                   padding: CONTROL_PADDING,
@@ -1053,9 +1120,28 @@ const PRCard = memo(function PRCard({
                   fontFamily: "'JetBrains Mono', monospace",
                 }}
               >
-                dismiss
+                {reviewedLabel ? "unreview" : "review"}
               </button>
-            )}
+              {unread && (
+                <button
+                  type="button"
+                  onClick={() => onDismiss(pr.pr_number)}
+                  style={{
+                    fontSize: 10,
+                    color: "#80808c",
+                    background: "none",
+                    border: "1px solid #1e1f26",
+                    padding: CONTROL_PADDING,
+                    minHeight: 40,
+                    borderRadius: CONTROL_RADIUS,
+                    cursor: "pointer",
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  dismiss
+                </button>
+              )}
+            </div>
           </div>
 
           {((pr.labels || []).length > 0 || (pr.key_paths || []).length > 0) && (
@@ -1236,6 +1322,10 @@ export default function BraveNightlyTracker() {
     setWarnings(uniqMessages(Array.isArray(messages) ? messages : [messages]));
   }, []);
 
+  const dismissWarning = useCallback((warningToRemove) => {
+    setWarnings((current) => current.filter((warning) => warning !== warningToRemove));
+  }, []);
+
   const persistJson = useCallback(async (key, value, failureMessage) => {
     const result = await storageSetJSON(key, value);
     if (!result?.ok && failureMessage) pushWarnings(failureMessage);
@@ -1251,7 +1341,7 @@ export default function BraveNightlyTracker() {
         core: { limit: 9999, remaining: 9999, reset_at: null },
         search: { limit: 9999, remaining: 9999, reset_at: null },
       });
-      return;
+      return { ok: true };
     }
 
     setRateLimits(null);
@@ -1262,8 +1352,10 @@ export default function BraveNightlyTracker() {
         explicitResource: "core",
       });
       if (mountRef.current) setRateLimits(payload.resources || null);
+      return { ok: true };
     } catch (error) {
       console.warn("Failed to refresh GitHub rate limits:", error?.message || error);
+      return { ok: false, error };
     }
   }, [updateRateLimitBucket]);
 
@@ -1390,6 +1482,21 @@ export default function BraveNightlyTracker() {
     [effectivePRs]
   );
 
+  useEffect(() => {
+    const validStaticFilters = new Set([
+      "all",
+      "unread",
+      "since-scan",
+      "features",
+      "reviewed",
+      "starred",
+      "low-confidence",
+    ]);
+
+    if (validStaticFilters.has(filter) || categoryNames.includes(filter)) return;
+    setFilter("all");
+  }, [categoryNames, filter]);
+
   const categoryCountMap = useMemo(() => {
     const counts = {};
     for (const pr of effectivePRs) {
@@ -1459,6 +1566,26 @@ export default function BraveNightlyTracker() {
     });
   }, [effectivePRs]);
 
+  useEffect(() => {
+    if (!clipboardMessage || typeof window === "undefined") return undefined;
+
+    const timer = window.setTimeout(() => {
+      if (mountRef.current) setClipboardMessage("");
+    }, 4000);
+
+    return () => window.clearTimeout(timer);
+  }, [clipboardMessage]);
+
+  useEffect(() => {
+    if (!tokenStatusMessage || tokenAction || typeof window === "undefined") return undefined;
+
+    const timer = window.setTimeout(() => {
+      if (mountRef.current) setTokenStatusMessage("");
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, [tokenAction, tokenStatusMessage]);
+
   const doFetch = useCallback(async () => {
     if (scanInFlightRef.current) return;
     scanInFlightRef.current = true;
@@ -1498,6 +1625,7 @@ export default function BraveNightlyTracker() {
       if (!persistence[0]?.ok) persistenceWarnings.push("Scan completed, but cached PR data may not persist across sessions.");
       if (!persistence[1]?.ok) persistenceWarnings.push("Scan history may not persist across sessions.");
       if (!persistence[2]?.ok) persistenceWarnings.push("Last scan timestamp may not persist across sessions.");
+      if (!mountRef.current) return;
       replaceWarnings([...result.warnings, ...persistenceWarnings]);
     } catch (scanError) {
       if (mountRef.current) setError(scanError.message || "Scan failed");
@@ -1675,10 +1803,20 @@ export default function BraveNightlyTracker() {
       if (!results[0]?.ok || !results[1]?.ok) {
         pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
       }
-      await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
-      setTokenStatusMessage(nextSettings.githubToken ? "GitHub token updated for this tab." : "GitHub token cleared for this tab.");
+      const refreshResult = await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
+      if (!mountRef.current) return;
+      if (refreshResult?.ok === false) {
+        pushWarnings(`GitHub rate limits could not be refreshed: ${refreshResult.error?.message || "unknown error"}`);
+        setTokenStatusMessage(
+          nextSettings.githubToken
+            ? "GitHub token saved for this tab, but rate limits could not be refreshed."
+            : "GitHub token cleared for this tab, but rate limits could not be refreshed."
+        );
+      } else {
+        setTokenStatusMessage(nextSettings.githubToken ? "GitHub token updated for this tab." : "GitHub token cleared for this tab.");
+      }
     } finally {
-      setTokenAction("");
+      if (mountRef.current) setTokenAction("");
     }
   }, [draftToken, pushWarnings, refreshRateLimits]);
 
@@ -1698,10 +1836,16 @@ export default function BraveNightlyTracker() {
       if (!results[0]?.ok || !results[1]?.ok) {
         pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
       }
-      await refreshRateLimits("", nextSettings.useFixtures);
-      setTokenStatusMessage("GitHub token cleared for this tab.");
+      const refreshResult = await refreshRateLimits("", nextSettings.useFixtures);
+      if (!mountRef.current) return;
+      if (refreshResult?.ok === false) {
+        pushWarnings(`GitHub rate limits could not be refreshed: ${refreshResult.error?.message || "unknown error"}`);
+        setTokenStatusMessage("GitHub token cleared for this tab, but rate limits could not be refreshed.");
+      } else {
+        setTokenStatusMessage("GitHub token cleared for this tab.");
+      }
     } finally {
-      setTokenAction("");
+      if (mountRef.current) setTokenAction("");
     }
   }, [pushWarnings, refreshRateLimits]);
 
@@ -1719,7 +1863,11 @@ export default function BraveNightlyTracker() {
         search: { limit: 9999, remaining: 9999, reset_at: null },
       });
     } else {
-      await refreshRateLimits(nextSettings.githubToken || tokenRef.current, false);
+      const refreshResult = await refreshRateLimits(nextSettings.githubToken || tokenRef.current, false);
+      if (!mountRef.current) return;
+      if (refreshResult?.ok === false) {
+        pushWarnings(`GitHub rate limits could not be refreshed after leaving fixture mode: ${refreshResult.error?.message || "unknown error"}`);
+      }
     }
   }, [pushWarnings, refreshRateLimits]);
 
@@ -1741,23 +1889,19 @@ export default function BraveNightlyTracker() {
     <div className="tracker-shell">
       <header className="tracker-header">
         <div className="tracker-header-top">
-          <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
-            <div style={{
-              width: 40,
-              height: 40,
-              borderRadius: 10,
-              background: "linear-gradient(135deg, #fb542b, #ff7654)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#fff",
-              fontWeight: 800,
-              fontFamily: "'JetBrains Mono', monospace",
-              boxShadow: "0 6px 22px #fb542b33",
-            }}>
-              B:N
-            </div>
-            <div>
+          <div className="tracker-header-identity">
+            <img
+              src={braveNightlyIcon}
+              alt="Brave Nightly"
+              width={44}
+              height={44}
+              style={{
+                display: "block",
+                flexShrink: 0,
+                filter: "drop-shadow(0 8px 22px rgba(117, 28, 199, 0.28))",
+              }}
+            />
+            <div className="tracker-header-copy">
               <h1 style={{ margin: 0, fontSize: 18, color: "#fff", letterSpacing: "-0.02em" }}>
                 brave-core / nightly tracker
               </h1>
@@ -1782,6 +1926,9 @@ export default function BraveNightlyTracker() {
             <button
               type="button"
               onClick={() => setShowSettings((value) => !value)}
+              aria-expanded={showSettings}
+              aria-controls={SETTINGS_PANEL_ID}
+              className="tracker-action-button"
               style={{
                 padding: CONTROL_PADDING,
                 minHeight: 40,
@@ -1792,6 +1939,8 @@ export default function BraveNightlyTracker() {
                 cursor: "pointer",
                 fontSize: 11,
                 fontFamily: "'JetBrains Mono', monospace",
+                display: "inline-flex",
+                alignItems: "center",
               }}
             >
               settings
@@ -1800,6 +1949,7 @@ export default function BraveNightlyTracker() {
               <button
                 type="button"
                 onClick={dismissVisible}
+                className="tracker-action-button"
                 style={{
                   padding: CONTROL_PADDING,
                   minHeight: 40,
@@ -1810,6 +1960,8 @@ export default function BraveNightlyTracker() {
                   cursor: "pointer",
                   fontSize: 11,
                   fontFamily: "'JetBrains Mono', monospace",
+                  display: "inline-flex",
+                  alignItems: "center",
                 }}
               >
                 {dismissVisibleLabel}
@@ -1819,6 +1971,7 @@ export default function BraveNightlyTracker() {
               <button
                 type="button"
                 onClick={resetSeen}
+                className="tracker-action-button"
                 style={{
                   padding: CONTROL_PADDING,
                   minHeight: 36,
@@ -1829,6 +1982,8 @@ export default function BraveNightlyTracker() {
                   cursor: "pointer",
                   fontSize: 11,
                   fontFamily: "'JetBrains Mono', monospace",
+                  display: "inline-flex",
+                  alignItems: "center",
                 }}
               >
                 reset seen
@@ -1838,6 +1993,7 @@ export default function BraveNightlyTracker() {
               type="button"
               onClick={doFetch}
               disabled={loading}
+              className="tracker-action-button"
               style={{
                 padding: "9px 18px",
                 minHeight: 40,
@@ -1849,6 +2005,9 @@ export default function BraveNightlyTracker() {
                 fontSize: 12,
                 fontWeight: 700,
                 boxShadow: loading ? "none" : "0 8px 22px #fb542b24",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
               {loading ? phase || "Scanning..." : settings.useFixtures ? "Run fixture scan" : "Scan brave-core"}
@@ -1858,6 +2017,7 @@ export default function BraveNightlyTracker() {
 
         {showSettings && (
           <SettingsPanel
+            panelId={SETTINGS_PANEL_ID}
             settings={settings}
             draftToken={draftToken}
             tokenStatusMessage={tokenStatusMessage}
@@ -2009,7 +2169,7 @@ export default function BraveNightlyTracker() {
                   <span>{warning}</span>
                   <button
                     type="button"
-                    onClick={() => replaceWarnings(warnings.filter((message) => message !== warning))}
+                    onClick={() => dismissWarning(warning)}
                     style={{
                       padding: "6px 10px",
                       minHeight: 32,
@@ -2143,7 +2303,7 @@ export default function BraveNightlyTracker() {
                 }}>
                   Select the PRs worth reviewing, copy a Leo prompt, paste it into Brave Leo, then mark the reviewed items so you can keep a clean posting queue.
                 </div>
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <div className="tracker-workflow-actions">
                   <button
                     type="button"
                     onClick={selectVisible}
