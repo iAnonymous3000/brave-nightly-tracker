@@ -211,5 +211,7 @@ describe("runScan", () => {
 
     expect(result.warnings.join(" ")).toContain("only the newest");
     expect(result.warnings.join(" ")).toContain("cached or partial file signals");
+    expect(result.checkpointSafe).toBe(false);
+    expect(result.checkpointBlockedReasons).toContain("GitHub search results were truncated.");
   });
 });

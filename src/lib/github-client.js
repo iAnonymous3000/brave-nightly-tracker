@@ -4,10 +4,20 @@ import {
   pickKeyPaths,
   shortDate,
   isoDate,
+  startOfUtcDayDaysAgo,
 } from "./tracker-core.js";
 
 export const GITHUB_API_BASE = "https://api.github.com";
 export const GITHUB_API_VERSION = "2022-11-28";
+
+function normalizeMergedSinceValue(mergedSince, now = new Date()) {
+  if (mergedSince) {
+    const explicit = isoDate(mergedSince);
+    if (explicit) return explicit;
+  }
+
+  return startOfUtcDayDaysAgo(MERGE_LOOKBACK_DAYS, now).toISOString();
+}
 
 export function buildGitHubHeaders(token) {
   const headers = {
@@ -117,24 +127,26 @@ export async function mapWithConcurrency(items, limit, mapper) {
   return results;
 }
 
-export function searchQueryForMergedPRs(owner, repo, now = new Date()) {
-  const since = new Date(now);
-  since.setUTCDate(since.getUTCDate() - MERGE_LOOKBACK_DAYS);
-  since.setUTCHours(0, 0, 0, 0);
-  return `repo:${owner}/${repo} is:pr is:merged merged:>=${since.toISOString().slice(0, 10)}`;
+export function searchQueryForMergedPRs(owner, repo, optionsOrNow = new Date()) {
+  const options = optionsOrNow instanceof Date || typeof optionsOrNow === "string" || typeof optionsOrNow === "number"
+    ? { now: optionsOrNow }
+    : (optionsOrNow || {});
+  const mergedSince = normalizeMergedSinceValue(options.mergedSince, options.now || new Date());
+  return `repo:${owner}/${repo} is:pr is:merged merged:>=${mergedSince}`;
 }
 
 export async function fetchMergedSearchResults({
   owner,
   repo,
   token = "",
+  mergedSince,
   onRateLimit,
   fetchImpl = fetch,
   searchPages = 3,
   now = new Date(),
 } = {}) {
   const results = [];
-  const query = searchQueryForMergedPRs(owner, repo, now);
+  const query = searchQueryForMergedPRs(owner, repo, { now, mergedSince });
   let totalCount = 0;
   let incompleteResults = false;
 

@@ -9,6 +9,7 @@
     "preview": "vite preview --host localhost --port 4173",
     "test": "vitest run",
     "test:watch": "vitest",
+    "scan:scheduled": "node scripts/run-scheduled-scan.mjs",
     "check": "npm run test && npm run build"
   },
   "dependencies": {

@@ -88,6 +88,7 @@ npm run dev
 npm run test
 npm run build
 npm run preview
+npm run scan:scheduled
 npm run check
 ```
 
@@ -168,6 +169,7 @@ Included workflows:
 
 - `.github/workflows/ci.yml`
 - `.github/workflows/deploy-pages.yml`
+- `.github/workflows/scheduled-scan.yml`
 
 ### Important Pages limitation
 
@@ -190,6 +192,26 @@ Use `brave-core` as the source of truth for:
 - technical evidence for what actually shipped
 
 The GitHub Pulse page is useful as a human review surface, but the app should keep using GitHub’s API as the machine-readable source.
+
+## Scheduled scans
+
+The repo now includes a scheduled GitHub Actions job that runs once per day and can also be triggered manually.
+
+What it does:
+
+- loads the last successful scheduled scan checkpoint from a dedicated `scan-data` branch
+- fetches merged PRs since that checkpoint instead of always using a fixed rolling window
+- reuses the same heuristic scan pipeline as the UI
+- writes updated durable state to `data/scheduled-scan-state.json`
+- writes the latest scheduled scan artifact to `data/latest-scheduled-scan.json`
+- uploads those JSON files as a workflow artifact and pushes them back to `scan-data`
+- keeps the previous successful checkpoint if GitHub search results are truncated or incomplete
+
+Notes:
+
+- the Action uses `secrets.BRAVE_SCAN_GITHUB_TOKEN` if provided, otherwise it falls back to the workflow `GITHUB_TOKEN`
+- using a real GitHub token is recommended for higher rate limits and more reliable daily scans
+- the scheduled state lives on `scan-data` so daily updates do not touch `main`
 
 ## Testing
 
@@ -222,7 +244,7 @@ npm run check
 
 If you later want one-click fully automated summaries instead of a manual Leo step, the best next architecture is:
 
-- scheduled GitHub Actions to fetch and classify PRs
+- keep the scheduled GitHub Actions scan as the durable data collection layer
 - static JSON artifacts for the UI
 - optional server-side model integration with secrets stored in GitHub or a backend
 

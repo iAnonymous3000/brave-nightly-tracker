@@ -166,6 +166,15 @@ describe("searchQueryForMergedPRs", () => {
     expectedDate.setUTCHours(0, 0, 0, 0);
     expect(query).toContain(`merged:>=${expectedDate.toISOString().slice(0, 10)}`);
   });
+
+  test("prefers an explicit mergedSince checkpoint when provided", () => {
+    const query = searchQueryForMergedPRs("brave", "brave-core", {
+      now: new Date("2026-03-25T12:00:00Z"),
+      mergedSince: "2026-03-24T07:08:00Z",
+    });
+
+    expect(query).toContain("merged:>=2026-03-24T07:08:00.000Z");
+  });
 });
 
 describe("fetchMergedSearchResults", () => {
