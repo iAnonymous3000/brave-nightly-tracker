@@ -10,6 +10,26 @@ import {
 export const GITHUB_API_BASE = "https://api.github.com";
 export const GITHUB_API_VERSION = "2022-11-28";
 
+function decodeBase64Utf8(encoded) {
+  const normalized = String(encoded || "").replace(/\n/g, "");
+
+  if (typeof globalThis.Buffer !== "undefined") {
+    return globalThis.Buffer.from(normalized, "base64").toString("utf8");
+  }
+
+  if (typeof globalThis.atob !== "function") {
+    throw new Error("No base64 decoder available.");
+  }
+
+  const binary = globalThis.atob(normalized);
+  if (typeof TextDecoder !== "undefined") {
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  return binary;
+}
+
 function normalizeMergedSinceValue(mergedSince, now = new Date()) {
   if (mergedSince) {
     const explicit = isoDate(mergedSince);
@@ -89,6 +109,43 @@ export async function fetchGitHubJson(path, {
   if (bucket) onRateLimit?.(bucket);
   if (!response.ok) throw await buildGitHubError(response, explicitResource);
   return response.json();
+}
+
+export async function fetchRepoJsonFile({
+  owner,
+  repo,
+  path,
+  ref = "main",
+  token = "",
+  onRateLimit,
+  fetchImpl = fetch,
+} = {}) {
+  const normalizedPath = String(path || "")
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+
+  if (!owner || !repo || !normalizedPath) {
+    throw new Error("owner, repo, and path are required to fetch a repo JSON file.");
+  }
+
+  const params = new URLSearchParams({ ref: String(ref || "main") });
+  const payload = await fetchGitHubJson(`/repos/${owner}/${repo}/contents/${normalizedPath}?${params.toString()}`, {
+    token,
+    onRateLimit,
+    explicitResource: "core",
+    fetchImpl,
+  });
+
+  if (payload?.type !== "file") {
+    throw new Error(`GitHub contents response for "${path}" was not a file.`);
+  }
+  if (payload?.encoding !== "base64") {
+    throw new Error(`GitHub contents response for "${path}" was not base64 encoded.`);
+  }
+
+  return JSON.parse(decodeBase64Utf8(payload.content));
 }
 
 export async function mapWithConcurrency(items, limit, mapper) {

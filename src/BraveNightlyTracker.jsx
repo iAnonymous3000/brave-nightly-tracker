@@ -14,12 +14,15 @@ import {
   isLowConfidence,
   shortDate,
 } from "./lib/tracker-core.js";
+import { sanitizeScheduledScanArtifact } from "./lib/scheduled-scan.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
-import { fetchGitHubJson } from "./lib/github-client.js";
+import { fetchGitHubJson, fetchRepoJsonFile } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
 
 const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
+const SCHEDULED_SCAN_BRANCH = "scan-data";
+const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
 const VALID_CATEGORY_NAMES = new Set(Object.keys(CATEGORY_META));
 const VALID_IMPACT_NAMES = new Set(Object.keys(IMPACT_META));
 
@@ -139,6 +142,184 @@ function parseStoredDate(value) {
   if (typeof value !== "string") return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatDateTime(dateLike) {
+  const date = new Date(dateLike || "");
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
+}
+
+function buildScheduledArtifactErrorMessage(message, hasToken) {
+  const detail = String(message || "");
+
+  if (/not found/i.test(detail)) {
+    return hasToken
+      ? "Scheduled scan artifact was not found on the scan-data branch yet."
+      : "Scheduled scan artifact is unavailable. Add a GitHub token if this repo is private or if scan-data has not been initialized yet.";
+  }
+
+  if (/rate limit/i.test(detail)) {
+    return `Scheduled scan artifact could not be loaded because ${detail}`;
+  }
+
+  return `Scheduled scan artifact could not be loaded: ${detail || "unknown error"}`;
+}
+
+function ScheduledScanCard({
+  artifact,
+  status,
+  errorMessage,
+}) {
+  const latestRun = artifact?.generated_at || artifact?.latest_scan?.scan_at;
+  const latestRunText = formatDateTime(latestRun);
+  const mergedSinceText = formatDateTime(artifact?.merged_since);
+  const newCount = artifact?.latest_scan?.new_pr_numbers?.length || 0;
+  const updatedCount = artifact?.latest_scan?.updated_pr_numbers?.length || 0;
+  const warningMessages = uniqMessages([
+    ...(artifact?.checkpoint_blocked_reasons || []),
+    ...(artifact?.warnings || []),
+  ]);
+
+  let body = null;
+  if (status === "loading") {
+    body = (
+      <div style={{ fontSize: 12, color: "#8a8b96", lineHeight: 1.6 }}>
+        Loading the latest scheduled scan artifact from <code>{SCHEDULED_SCAN_BRANCH}</code>...
+      </div>
+    );
+  } else if (status === "error") {
+    body = (
+      <div style={{ fontSize: 12, color: "#ffcf9e", lineHeight: 1.6 }}>
+        {errorMessage}
+      </div>
+    );
+  } else if (artifact) {
+    body = (
+      <>
+        <div style={{
+          display: "flex",
+          gap: 14,
+          flexWrap: "wrap",
+          marginBottom: 10,
+        }}>
+          {[
+            { label: "Latest scheduled run", value: latestRunText || "unknown" },
+            { label: "New since last successful scan", value: String(newCount) },
+            { label: "Updated PRs", value: String(updatedCount) },
+            { label: "Warnings", value: String(warningMessages.length) },
+          ].map((stat) => (
+            <div key={stat.label} style={{ minWidth: 120 }}>
+              <div style={{
+                fontSize: 10,
+                color: "#5f748e",
+                textTransform: "uppercase",
+                letterSpacing: "0.08em",
+                fontFamily: "'JetBrains Mono', monospace",
+                marginBottom: 4,
+              }}>
+                {stat.label}
+              </div>
+              <div style={{
+                color: "#d3e5ff",
+                fontSize: 13,
+                fontWeight: 600,
+              }}>
+                {stat.value}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: warningMessages.length ? 10 : 0 }}>
+          <span style={{
+            fontSize: 10,
+            color: artifact.checkpoint_advanced ? "#bff2cb" : "#ffd8a8",
+            background: artifact.checkpoint_advanced ? "#16311f" : "#2a170e",
+            border: `1px solid ${artifact.checkpoint_advanced ? "#21432f" : "#4b2f12"}`,
+            padding: "4px 8px",
+            borderRadius: 999,
+            fontFamily: "'JetBrains Mono', monospace",
+          }}>
+            {artifact.checkpoint_advanced ? "checkpoint advanced" : "checkpoint held"}
+          </span>
+          {mergedSinceText && (
+            <span style={{
+              fontSize: 10,
+              color: "#7e93ae",
+              fontFamily: "'JetBrains Mono', monospace",
+            }}>
+              merged since {mergedSinceText}
+            </span>
+          )}
+        </div>
+
+        {warningMessages.length > 0 && (
+          <div style={{
+            display: "grid",
+            gap: 8,
+          }}>
+            {warningMessages.map((warning) => (
+              <div
+                key={warning}
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: 10,
+                  border: "1px solid #4b2f12",
+                  background: "#191108",
+                  color: "#ffcf9e",
+                  fontSize: 11,
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}
+              >
+                {warning}
+              </div>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  } else {
+    body = (
+      <div style={{ fontSize: 12, color: "#8a8b96", lineHeight: 1.6 }}>
+        No scheduled scan artifact is available yet.
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      marginTop: 14,
+      padding: "12px 14px",
+      borderRadius: 12,
+      border: "1px solid #1c3148",
+      background: "linear-gradient(180deg, #0d1420 0%, #0a0d12 100%)",
+    }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        gap: 12,
+        alignItems: "center",
+        flexWrap: "wrap",
+        marginBottom: 8,
+      }}>
+        <div style={{
+          fontSize: 11,
+          color: "#9db5d9",
+          fontFamily: "'JetBrains Mono', monospace",
+        }}>
+          Scheduled Scan Artifact
+        </div>
+        <div style={{
+          fontSize: 10,
+          color: "#5f748e",
+          fontFamily: "'JetBrains Mono', monospace",
+        }}>
+          {SCHEDULED_SCAN_BRANCH}/{SCHEDULED_SCAN_ARTIFACT_PATH}
+        </div>
+      </div>
+      {body}
+    </div>
+  );
 }
 
 function RatePill({ label, bucket }) {
@@ -312,7 +493,7 @@ function SettingsPanel({
           lineHeight: 1.5,
           fontFamily: "'JetBrains Mono', monospace",
         }}>
-          Kept only in this tab and sent only to GitHub API requests. It is cleared on reload so tokens are not left behind in browser storage.
+          Kept only in this tab and sent only to GitHub API requests. It is cleared on reload so tokens are not left behind in browser storage. The same token also lets the app read scheduled scan artifacts from the <code>{SCHEDULED_SCAN_BRANCH}</code> branch when the repo is private.
         </p>
       </div>
 
@@ -748,6 +929,9 @@ export default function BraveNightlyTracker() {
   const [warnings, setWarnings] = useState([]);
   const [clipboardMessage, setClipboardMessage] = useState("");
   const [lastFetch, setLastFetch] = useState(null);
+  const [scheduledArtifact, setScheduledArtifact] = useState(null);
+  const [scheduledArtifactStatus, setScheduledArtifactStatus] = useState("idle");
+  const [scheduledArtifactError, setScheduledArtifactError] = useState("");
   const [filter, setFilter] = useState("all");
   const [hideNoise, setHideNoise] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
@@ -896,6 +1080,48 @@ export default function BraveNightlyTracker() {
     if (!init) return;
     void refreshRateLimits(tokenRef.current, settings.useFixtures);
   }, [init, settings.useFixtures, token, refreshRateLimits]);
+
+  useEffect(() => {
+    if (!init) return undefined;
+
+    let cancelled = false;
+    setScheduledArtifactStatus("loading");
+    setScheduledArtifactError("");
+
+    (async () => {
+      try {
+        const nextArtifact = settings.useFixtures
+          ? await (async () => {
+            const { loadMockScheduledScanArtifact } = await import("./lib/mock-data.js");
+            return loadMockScheduledScanArtifact();
+          })()
+          : await fetchRepoJsonFile({
+            owner: GITHUB_OWNER,
+            repo: GITHUB_REPO,
+            path: SCHEDULED_SCAN_ARTIFACT_PATH,
+            ref: SCHEDULED_SCAN_BRANCH,
+            token,
+            onRateLimit: updateRateLimitBucket,
+          });
+
+        if (cancelled || !mountRef.current) return;
+        setScheduledArtifact(sanitizeScheduledScanArtifact(nextArtifact, {
+          owner: GITHUB_OWNER,
+          repo: GITHUB_REPO,
+        }));
+        setScheduledArtifactStatus("ready");
+      } catch (artifactError) {
+        if (cancelled || !mountRef.current) return;
+        setScheduledArtifact(null);
+        setScheduledArtifactStatus("error");
+        setScheduledArtifactError(buildScheduledArtifactErrorMessage(artifactError?.message, Boolean(token)));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [init, settings.useFixtures, token, updateRateLimitBucket]);
 
   useEffect(() => {
     if (!clipboardMessage) return undefined;
@@ -1387,6 +1613,14 @@ export default function BraveNightlyTracker() {
               </div>
             )}
           </div>
+        )}
+
+        {init && (
+          <ScheduledScanCard
+            artifact={scheduledArtifact}
+            status={scheduledArtifactStatus}
+            errorMessage={scheduledArtifactError}
+          />
         )}
 
         {effectivePRs.length > 0 && (

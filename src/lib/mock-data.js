@@ -1,5 +1,6 @@
 import mockScan from "../fixtures/mock-scan.json";
 import { normalizeSearchItem, normalizeClassification, pickKeyPaths, shortDate, isoDate } from "./tracker-core.js";
+import { SCHEDULED_SCAN_STATE_VERSION } from "./scheduled-scan.js";
 
 export async function loadMockScanResults() {
   const searchItems = mockScan.search.items.map(normalizeSearchItem);
@@ -24,4 +25,28 @@ export async function loadMockScanResults() {
       classifier_source: "fixture",
     };
   });
+}
+
+export async function loadMockScheduledScanArtifact() {
+  const prs = await loadMockScanResults();
+  return {
+    schema_version: SCHEDULED_SCAN_STATE_VERSION,
+    owner: "brave",
+    repo: "brave-core",
+    generated_at: "2026-03-27T16:00:00.000Z",
+    merged_since: "2026-03-20T00:00:00.000Z",
+    incoming_count: prs.length,
+    total_cached_records: prs.length,
+    latest_scan: {
+      scan_at: "2026-03-27T16:00:00.000Z",
+      total_results: prs.length,
+      new_pr_numbers: prs.map((pr) => pr.pr_number),
+      updated_pr_numbers: [],
+    },
+    checkpoint_safe: true,
+    checkpoint_advanced: true,
+    checkpoint_blocked_reasons: [],
+    warnings: [],
+    prs,
+  };
 }

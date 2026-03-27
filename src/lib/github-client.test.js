@@ -2,6 +2,7 @@ import {
   buildGitHubHeaders,
   bucketFromHeaders,
   buildGitHubError,
+  fetchRepoJsonFile,
   mapWithConcurrency,
   searchQueryForMergedPRs,
   fetchMergedSearchResults,
@@ -252,6 +253,43 @@ describe("fetchMergedSearchResults", () => {
 
     const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
     expect(result.prs).toHaveLength(100); // deduplicated
+  });
+});
+
+describe("fetchRepoJsonFile", () => {
+  test("decodes a base64 JSON blob from the GitHub contents API", async () => {
+    const content = Buffer.from(JSON.stringify({ latest_scan: { total_results: 4 } }), "utf8").toString("base64");
+    const fetchImpl = vi.fn(async () => makeResponse({
+      type: "file",
+      encoding: "base64",
+      content,
+    }, { headers: rateLimitHeaders("core") }));
+
+    const payload = await fetchRepoJsonFile({
+      owner: "brave",
+      repo: "brave-core",
+      path: "data/latest-scheduled-scan.json",
+      ref: "scan-data",
+      fetchImpl,
+    });
+
+    expect(payload.latest_scan.total_results).toBe(4);
+    expect(fetchImpl.mock.calls[0][0]).toContain("/contents/data/latest-scheduled-scan.json?ref=scan-data");
+  });
+
+  test("throws when GitHub contents returns a non-file payload", async () => {
+    const fetchImpl = vi.fn(async () => makeResponse({
+      type: "dir",
+      encoding: "base64",
+      content: "",
+    }, { headers: rateLimitHeaders("core") }));
+
+    await expect(fetchRepoJsonFile({
+      owner: "brave",
+      repo: "brave-core",
+      path: "data/latest-scheduled-scan.json",
+      fetchImpl,
+    })).rejects.toThrow("was not a file");
   });
 });
 

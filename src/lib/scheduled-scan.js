@@ -182,3 +182,31 @@ export function buildScheduledScanArtifact({
     prs: pickTouchedPRs(result),
   };
 }
+
+export function sanitizeScheduledScanArtifact(value, { owner = "brave", repo = "brave-core" } = {}) {
+  const safe = isPlainObject(value) ? value : {};
+  const latestScan = isPlainObject(safe.latest_scan) ? safe.latest_scan : {};
+
+  return {
+    schema_version: Number.isInteger(safe.schema_version) ? safe.schema_version : SCHEDULED_SCAN_STATE_VERSION,
+    owner: typeof safe.owner === "string" && safe.owner.trim() ? safe.owner : owner,
+    repo: typeof safe.repo === "string" && safe.repo.trim() ? safe.repo : repo,
+    generated_at: isoDate(safe.generated_at),
+    merged_since: isoDate(safe.merged_since),
+    incoming_count: Number.isInteger(safe.incoming_count) ? safe.incoming_count : 0,
+    total_cached_records: Number.isInteger(safe.total_cached_records) ? safe.total_cached_records : 0,
+    latest_scan: {
+      scan_at: isoDate(latestScan.scan_at),
+      total_results: Number.isInteger(latestScan.total_results) ? latestScan.total_results : 0,
+      new_pr_numbers: sanitizeStoredNumberArray(latestScan.new_pr_numbers),
+      updated_pr_numbers: sanitizeStoredNumberArray(latestScan.updated_pr_numbers),
+    },
+    checkpoint_safe: safe.checkpoint_safe !== false,
+    checkpoint_advanced: safe.checkpoint_advanced !== false,
+    checkpoint_blocked_reasons: Array.isArray(safe.checkpoint_blocked_reasons)
+      ? safe.checkpoint_blocked_reasons.filter((reason) => typeof reason === "string" && reason)
+      : [],
+    warnings: Array.isArray(safe.warnings) ? safe.warnings.filter((warning) => typeof warning === "string" && warning) : [],
+    prs: sanitizeStoredRecords(safe.prs),
+  };
+}

@@ -2,6 +2,7 @@ import React from "react";
 import { act } from "react";
 import ReactDOM from "react-dom/client";
 import BraveNightlyTracker from "./BraveNightlyTracker.jsx";
+import { fetchRepoJsonFile } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
 
@@ -15,6 +16,21 @@ vi.mock("./lib/storage.js", () => ({
 
 vi.mock("./lib/github-client.js", () => ({
   fetchGitHubJson: vi.fn(async () => ({ resources: {} })),
+  fetchRepoJsonFile: vi.fn(async () => ({
+    generated_at: "2026-03-27T16:00:00.000Z",
+    merged_since: "2026-03-20T00:00:00.000Z",
+    latest_scan: {
+      scan_at: "2026-03-27T16:00:00.000Z",
+      total_results: 0,
+      new_pr_numbers: [],
+      updated_pr_numbers: [],
+    },
+    checkpoint_safe: true,
+    checkpoint_advanced: true,
+    checkpoint_blocked_reasons: [],
+    warnings: [],
+    prs: [],
+  })),
 }));
 
 vi.mock("./lib/scan-service.js", () => ({
@@ -72,6 +88,22 @@ const MOCK_NOISE_PR = {
   classification_input_hash: "hash2",
 };
 
+const MOCK_SCHEDULED_ARTIFACT = {
+  generated_at: "2026-03-27T16:00:00.000Z",
+  merged_since: "2026-03-20T00:00:00.000Z",
+  latest_scan: {
+    scan_at: "2026-03-27T16:00:00.000Z",
+    total_results: 4,
+    new_pr_numbers: [86123, 86111],
+    updated_pr_numbers: [86088],
+  },
+  checkpoint_safe: true,
+  checkpoint_advanced: true,
+  checkpoint_blocked_reasons: [],
+  warnings: [],
+  prs: [MOCK_FEATURE_PR],
+};
+
 function findButton(container, textMatch) {
   return [...container.querySelectorAll("button")].find((btn) =>
     btn.textContent.includes(textMatch)
@@ -80,7 +112,10 @@ function findButton(container, textMatch) {
 
 async function renderAndInit(root) {
   await act(async () => { root.render(<BraveNightlyTracker />); });
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
 }
 
 describe("BraveNightlyTracker", () => {
@@ -205,6 +240,33 @@ describe("BraveNightlyTracker", () => {
 
     expect(container.textContent).toContain("Leo assisted");
     expect(container.textContent).not.toContain("LLM + heuristics");
+  });
+
+  test("shows the latest scheduled scan artifact summary in the app shell", async () => {
+    fetchRepoJsonFile.mockResolvedValue(MOCK_SCHEDULED_ARTIFACT);
+
+    await renderAndInit(root);
+
+    expect(container.textContent).toContain("Scheduled Scan Artifact");
+    expect(container.textContent).toContain("Latest scheduled run");
+    expect(container.textContent).toContain("New since last successful scan");
+    expect(container.textContent).toContain("checkpoint advanced");
+    expect(container.textContent).toContain("2");
+  });
+
+  test("renders scheduled artifact warnings when the checkpoint is held", async () => {
+    fetchRepoJsonFile.mockResolvedValue({
+      ...MOCK_SCHEDULED_ARTIFACT,
+      checkpoint_advanced: false,
+      checkpoint_blocked_reasons: ["GitHub search results were truncated."],
+      warnings: ["Used cached or partial file signals for 2 PRs because GitHub enrichment failed mid-scan."],
+    });
+
+    await renderAndInit(root);
+
+    expect(container.textContent).toContain("checkpoint held");
+    expect(container.textContent).toContain("GitHub search results were truncated");
+    expect(container.textContent).toContain("cached or partial file signals");
   });
 
   test("can copy a Leo review prompt for selected PRs", async () => {

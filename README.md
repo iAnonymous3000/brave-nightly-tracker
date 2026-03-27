@@ -100,6 +100,7 @@ Why you may want it:
 
 - raises GitHub rate limits
 - makes repeated daily scans more reliable
+- lets the app load scheduled scan artifacts from the `scan-data` branch when the repo is private
 - is kept only in current tab memory and cleared on reload
 - is sent only to GitHub API requests
 
@@ -206,12 +207,14 @@ What it does:
 - writes the latest scheduled scan artifact to `data/latest-scheduled-scan.json`
 - uploads those JSON files as a workflow artifact and pushes them back to `scan-data`
 - keeps the previous successful checkpoint if GitHub search results are truncated or incomplete
+- lets the app read `latest-scheduled-scan.json` and show the latest scheduled run, new-count, and warnings directly in the UI
 
 Notes:
 
 - the Action uses `secrets.BRAVE_SCAN_GITHUB_TOKEN` if provided, otherwise it falls back to the workflow `GITHUB_TOKEN`
 - using a real GitHub token is recommended for higher rate limits and more reliable daily scans
 - the scheduled state lives on `scan-data` so daily updates do not touch `main`
+- the app loads the scheduled artifact from the `scan-data` branch through the GitHub API, so a token may be required to view it when the repo is private
 
 ## Testing
 
