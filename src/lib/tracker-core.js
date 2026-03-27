@@ -586,8 +586,11 @@ function bulletList(values, fallback = "none") {
   return values && values.length ? values.map((value) => `- ${value}`).join("\n") : `- ${fallback}`;
 }
 
-function formatPromptPR(pr) {
-  return [
+function formatPromptPR(pr, {
+  includeBodyExcerpt = false,
+  includeChangedFilesCount = false,
+} = {}) {
+  const lines = [
     `PR #${pr.pr_number}: ${pr.title}`,
     `URL: ${pr.url}`,
     `Author: @${pr.author}`,
@@ -600,7 +603,17 @@ function formatPromptPR(pr) {
     `Summary: ${pr.summary || "none"}`,
     `Labels:\n${bulletList(pr.labels || [])}`,
     `Key paths:\n${bulletList(pr.key_paths || [])}`,
-  ].join("\n");
+  ];
+
+  if (includeChangedFilesCount) {
+    lines.splice(8, 0, `Changed files: ${Number.isFinite(pr.changed_files_count) ? pr.changed_files_count : "unknown"}`);
+  }
+
+  if (includeBodyExcerpt) {
+    lines.push(`Body excerpt: ${pr.body_excerpt || "none"}`);
+  }
+
+  return lines.join("\n");
 }
 
 export function buildLeoReviewPrompt(prs) {
@@ -629,32 +642,56 @@ Return your answer in this format:
 
 PRs:
 
-${records.map(formatPromptPR).join("\n\n")}`;
+${records.map((pr) => formatPromptPR(pr)).join("\n\n")}`;
 }
 
 export function buildLeoPostPrompt(prs) {
   const records = sortPRs(prs || []);
-  return `You are drafting Brave Nightly coverage for X based on merged brave/brave-core pull requests.
+  return `You are drafting final-ready Brave Nightly coverage for X based on merged brave/brave-core pull requests.
 
 Goal:
-- turn these PRs into accurate, concise post ideas
-- emphasize what users would notice
-- avoid hype and avoid claims beyond the evidence
+- turn these PRs into accurate, specific post ideas
+- emphasize what users would notice or why the change matters
+- avoid hype, filler, and claims beyond the evidence
+
+Editorial bar:
+- write like a sharp product editor, not a release note generator
+- lead with the concrete user-visible change, not the PR mechanics
+- prefer plain English over internal jargon
+- if the evidence is too thin for a good post, say so plainly
 
 Instructions:
 - use only the evidence below
 - if a PR looks like maintenance noise, say so instead of forcing a post
 - prefer shipping signals, new settings, UI changes, privacy improvements, wallet/search/leo/origin features
+- do not claim general release availability unless the evidence clearly supports it; Nightly is the safe default when the milestone points there
+- do not mention PR numbers, file paths, labels, or internal implementation details in the draft itself
+- avoid emojis, hashtags, rhetorical questions, all caps, and vague phrasing like "more improvements"
+- do not write three near-duplicate drafts; each draft should take a meaningfully different angle
+- use stronger verbs like "adds", "shows", "clarifies", or "improves" only when the evidence supports them
+- if a change looks more like a refactor, prep step, or maintenance task, say "not post-worthy yet"
 
 Return:
-1. A one-sentence headline for the strongest update
-2. Three candidate X posts under 280 characters each
-3. One short thread outline if more than one PR should be grouped
-4. A caution list of any claims that should be verified before posting
+1. Best angle
+   - a one-sentence headline for the strongest update
+   - one sentence on why it matters to users
+   - whether it is strong enough for a standalone X post: yes or no
+2. Candidate X posts
+   - provide 1 to 3 posts under 240 characters each
+   - make each one materially different in angle or framing
+   - if nothing here is strong enough, write "No post recommended"
+3. Optional thread outline
+   - only include this if 2 or more PRs clearly belong together
+   - opener plus 2 to 4 follow-up bullets
+4. Claims to verify before posting
+   - list any claims that are uncertain, inferred, or should be checked in product before posting
 
 PRs:
 
-${records.map(formatPromptPR).join("\n\n")}`;
+${records.map((pr) => formatPromptPR(pr, {
+    includeBodyExcerpt: true,
+    includeChangedFilesCount: true,
+  })).join("\n\n")}`;
 }
 
 export function buildClassificationPrompt(prs) {

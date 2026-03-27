@@ -225,8 +225,10 @@ describe("classification normalization", () => {
 
   test("buildLeoPostPrompt asks for X-ready outputs", () => {
     const prompt = buildLeoPostPrompt([buildMockPR(0)]);
-    expect(prompt).toContain("candidate X posts");
-    expect(prompt).toContain("thread outline");
+    expect(prompt).toContain("Best angle");
+    expect(prompt).toContain("under 240 characters each");
+    expect(prompt).toContain("do not mention PR numbers");
+    expect(prompt).toContain("Body excerpt:");
     expect(prompt).toContain("PR #86123");
   });
 });
