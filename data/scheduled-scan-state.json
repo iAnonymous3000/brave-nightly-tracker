@@ -2,8 +2,8 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-04-05T16:45:01.493Z",
-  "last_successful_scan_at": "2026-04-05T16:45:01.493Z",
+  "last_attempted_scan_at": "2026-04-06T16:58:01.023Z",
+  "last_successful_scan_at": "2026-04-06T16:58:01.023Z",
   "records": [
     {
       "pr_number": 35039,
@@ -12376,6 +12376,247 @@
       "classification_input_hash": "[ads] Fixes new tab page ads are not served across multiple profiles|1.91.x - Nightly|country_resource_component_registrar_ is a singleton in ResourceComponent, shared across all profiles. When Profile A launches and downloads the NTT component, OnComponentReady fires and last_install_dir_ is cached. Later, when Profile B launches and its AdsServiceImpl calls RegisterResourceComponentsForCurrentCount...|6|components/ntp_background_images/browser/ntp_background_images_service.cc|components/brave_ads/browser/component_updater/resource_component_registrar_unittest.cc|components/brave_ads/browser/component_updater/resource_component_registrar.cc|components/brave_ads/browser/component_updater/resource_component_registrar.h|components/brave_ads/browser/BUILD.gn|components/brave_component_updater/browser/BUILD.gn",
       "first_seen_at": "2026-04-05T16:45:01.493Z",
       "last_scanned_at": "2026-04-05T16:45:01.493Z"
+    },
+    {
+      "pr_number": 34715,
+      "title": "Rm \"completely\" from P3A text",
+      "author": "ShivanKaul",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T16:10:30.000Z",
+      "updated_at": "2026-04-06T16:10:49.000Z",
+      "url": "https://github.com/brave/brave-core/pull/34715",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/53621",
+      "body": "Resolves https://github.com/brave/brave-browser/issues/53621",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/34715",
+      "changed_files_count": 1,
+      "key_paths": [
+        "app/brave_generated_resources.grd"
+      ],
+      "file_paths": [
+        "app/brave_generated_resources.grd"
+      ],
+      "category": "Other",
+      "impact": "noise",
+      "summary": "Rm \"completely\" from P3A text.",
+      "is_feature": false,
+      "confidence": 0.54,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Rm \"completely\" from P3A text|1.91.x - Nightly|Resolves https://github.com/brave/brave-browser/issues/53621|1|app/brave_generated_resources.grd",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35025,
+      "title": "[Wallet]: Handle UTXO Transaction Errors in UI",
+      "author": "Douglashdaniel",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T13:53:39.000Z",
+      "updated_at": "2026-04-06T16:04:23.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35025",
+      "labels": [
+        "feature/web3/wallet",
+        "feature/web3/wallet/core"
+      ],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "## Description Will now handle failed to process transaction errors in the UI when attempting to send a UTXO with not enough balance for fees. Resolves <https://github.com/brave/brave-browser/issues/53355> <img width=\"791\" height=\"528\" alt=\"Screenshot 55\" src=\"https://github.com/user-attachments/assets/932c6ec1-4523...",
+      "body": "## Description \n\nWill now handle failed to process transaction errors in the UI when attempting to send a UTXO with not enough balance for fees.\n\n \nResolves <https://github.com/brave/brave-browser/issues/53355>\n\n<img width=\"791\" height=\"528\" alt=\"Screenshot 55\" src=\"https://github.com/user-attachments/assets/932c6ec1-4523-4569-b816-d4260a563748\" /> | <img width=\"789\" height=\"503\" alt=\"Screenshot 56\" src=\"https://github.com/user-attachments/assets/317bfef5-403f-472f-8497-e922d60f2ef3\" /> | <img width=\"787\" height=\"590\" alt=\"Screenshot 57\" src=\"https://github.com/user-attachments/assets/d39c3d38-f9ac-4ff5-9718-66d923d8d08b\" />\n--|--|--\n\n \n\n \n\n## Test Plan:\n1. Open the   and navigate to the   screen\n2. Select a   token like  \n3. Attempt to send almost the max amount of your balance\n4. Click   and if the transaction fails, you should see the warning.\n\nhttps://github.com/user-attachments/assets/ab14ec88-651b-465a-8c68-bfb1113da853",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35025",
+      "changed_files_count": 5,
+      "key_paths": [
+        "components/brave_wallet_ui/page/screens/send/send_screen/send_screen.tsx",
+        "components/brave_wallet_ui/page/screens/send/send_screen/send.style.ts",
+        "components/brave_wallet_ui/stories/locale.ts",
+        "components/brave_wallet/browser/brave_wallet_constants.h",
+        "components/resources/wallet_strings.grdp"
+      ],
+      "file_paths": [
+        "components/brave_wallet/browser/brave_wallet_constants.h",
+        "components/brave_wallet_ui/page/screens/send/send_screen/send.style.ts",
+        "components/brave_wallet_ui/page/screens/send/send_screen/send_screen.tsx",
+        "components/brave_wallet_ui/stories/locale.ts",
+        "components/resources/wallet_strings.grdp"
+      ],
+      "category": "Brave Wallet",
+      "impact": "medium",
+      "summary": ": Handle UTXO Transaction Errors in UI.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[Wallet]: Handle UTXO Transaction Errors in UI|feature/web3/wallet|feature/web3/wallet/core|1.91.x - Nightly|## Description Will now handle failed to process transaction errors in the UI when attempting to send a UTXO with not enough balance for fees. Resolves <https://github.com/brave/brave-browser/issues/53355> <img width=\"791\" height=\"528\" alt=\"Screenshot 55\" src=\"https://github.com/user-attachments/assets/932c6ec1-4523...|5|components/brave_wallet_ui/page/screens/send/send_screen/send_screen.tsx|components/brave_wallet_ui/page/screens/send/send_screen/send.style.ts|components/brave_wallet_ui/stories/locale.ts|components/brave_wallet/browser/brave_wallet_constants.h|components/resources/wallet_strings.grdp",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35226,
+      "title": "[NTP] Don't show the chat input if users have disabled search",
+      "author": "zenparsing",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T13:28:24.000Z",
+      "updated_at": "2026-04-06T16:03:56.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35226",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Users who had hidden the search input before the chat input feature was added would unexpectedly see the chat input on upgrade. Default the chat input pref to match the search input pref on first access. Resolves https://github.com/brave/brave-browser/issues/54177",
+      "body": "Users who had hidden the search input before the chat input feature was added would unexpectedly see the chat input on upgrade. Default the chat input pref to match the search input pref on first access.\n\n \nResolves https://github.com/brave/brave-browser/issues/54177",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35226",
+      "changed_files_count": 5,
+      "key_paths": [
+        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc",
+        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.h",
+        "components/brave_search_conversion/pref_names.h",
+        "components/brave_search_conversion/utils.cc",
+        "chromium_src/chrome/browser/prefs/browser_prefs.cc"
+      ],
+      "file_paths": [
+        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc",
+        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.h",
+        "chromium_src/chrome/browser/prefs/browser_prefs.cc",
+        "components/brave_search_conversion/pref_names.h",
+        "components/brave_search_conversion/utils.cc"
+      ],
+      "category": "Brave Search",
+      "impact": "high",
+      "summary": "Don't show the chat input if users have disabled search.",
+      "is_feature": true,
+      "confidence": 0.85,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[NTP] Don't show the chat input if users have disabled search|1.91.x - Nightly|Users who had hidden the search input before the chat input feature was added would unexpectedly see the chat input on upgrade. Default the chat input pref to match the search input pref on first access. Resolves https://github.com/brave/brave-browser/issues/54177|5|browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc|browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.h|components/brave_search_conversion/pref_names.h|components/brave_search_conversion/utils.cc|chromium_src/chrome/browser/prefs/browser_prefs.cc",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35195,
+      "title": "[Containers] Update tab accent color palette",
+      "author": "sangwoo108",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T03:52:35.000Z",
+      "updated_at": "2026-04-06T12:04:23.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35195",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/54157",
+      "body": "Resolves https://github.com/brave/brave-browser/issues/54157",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35195",
+      "changed_files_count": 1,
+      "key_paths": [
+        "browser/ui/views/tabs/accent_color/brave_tab_accent_color_palette.cc"
+      ],
+      "file_paths": [
+        "browser/ui/views/tabs/accent_color/brave_tab_accent_color_palette.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "medium",
+      "summary": "Update tab accent color palette.",
+      "is_feature": false,
+      "confidence": 0.69,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[Containers] Update tab accent color palette|1.91.x - Nightly|Resolves https://github.com/brave/brave-browser/issues/54157|1|browser/ui/views/tabs/accent_color/brave_tab_accent_color_palette.cc",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35241,
+      "title": "Hide TabSearchContainer in horizontal tab strip region",
+      "author": "sangwoo108",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T03:53:08.000Z",
+      "updated_at": "2026-04-06T12:04:08.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35241",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "When we have tab search button on toolbar, we should not show the the tab search container in horizontal tab strip region view. It's duplicated UI and it's not working - clicking it leads to crash. Resolves https://github.com/brave/brave-browser/issues/54196",
+      "body": "When we have tab search button on toolbar, we should not show the the tab search container in horizontal tab strip region view. It's duplicated UI and it's not working - clicking it leads to crash.\n\n \nResolves https://github.com/brave/brave-browser/issues/54196",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35241",
+      "changed_files_count": 2,
+      "key_paths": [
+        "browser/ui/views/frame/brave_tab_strip_region_view.cc",
+        "browser/ui/views/frame/brave_tabs_search_button_browsertest.cc"
+      ],
+      "file_paths": [
+        "browser/ui/views/frame/brave_tab_strip_region_view.cc",
+        "browser/ui/views/frame/brave_tabs_search_button_browsertest.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "medium",
+      "summary": "Hide TabSearchContainer in horizontal tab strip region.",
+      "is_feature": false,
+      "confidence": 0.9299999999999999,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Hide TabSearchContainer in horizontal tab strip region|1.91.x - Nightly|When we have tab search button on toolbar, we should not show the the tab search container in horizontal tab strip region view. It's duplicated UI and it's not working - clicking it leads to crash. Resolves https://github.com/brave/brave-browser/issues/54196|2|browser/ui/views/frame/brave_tab_strip_region_view.cc|browser/ui/views/frame/brave_tabs_search_button_browsertest.cc",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35246,
+      "title": "Fix tab hover card position in vertical tabs",
+      "author": "simonhong",
+      "merged_at": "2026-04-06",
+      "merged_at_full": "2026-04-06T00:27:17.000Z",
+      "updated_at": "2026-04-06T12:03:57.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35246",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/54199 The hover card should sit to the right of the strip in vertical-tab mode (LEFT_TOP). Brave only set the bubble arrow in BraveTabHoverCardController when the card was created or when orientation changed. Chromium keeps the arrow in sync from anchor_target->...",
+      "body": "Resolves https://github.com/brave/brave-browser/issues/54199\n\nThe hover card should sit to the right of the strip in vertical-tab mode (LEFT_TOP).\nBrave only set the bubble arrow in BraveTabHoverCardController when the card\nwas created or when orientation changed.\nChromium keeps the arrow in sync from anchor_target->GetAnchorPosition() on every update,\nso BraveTab still reporting TOP_LEFT could overwrite the correct arrow.\n\nOverride BraveTab::GetAnchorPosition() to return LEFT_TOP when vertical tabs are enabled,\notherwise use Tab::GetAnchorPosition().\nRemove the controller’s SetIsVerticalTabs / UpdateHoverCardArrow path and the BraveTabStrip call.\n\nTEST=BraveTabTest.GetAnchorPositionReflectsTabOrientation",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35246",
+      "changed_files_count": 6,
+      "key_paths": [
+        "browser/ui/views/tabs/brave_tab_hover_card_controller.cc",
+        "browser/ui/views/tabs/brave_tab_hover_card_controller.h",
+        "browser/ui/views/tabs/brave_tab.cc",
+        "browser/ui/views/tabs/brave_tab_unittest.cc",
+        "browser/ui/views/tabs/brave_tab_strip.cc",
+        "browser/ui/views/tabs/brave_tab.h"
+      ],
+      "file_paths": [
+        "browser/ui/views/tabs/brave_tab.cc",
+        "browser/ui/views/tabs/brave_tab.h",
+        "browser/ui/views/tabs/brave_tab_hover_card_controller.cc",
+        "browser/ui/views/tabs/brave_tab_hover_card_controller.h",
+        "browser/ui/views/tabs/brave_tab_strip.cc",
+        "browser/ui/views/tabs/brave_tab_unittest.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "medium",
+      "summary": "Fix tab hover card position in vertical tabs.",
+      "is_feature": false,
+      "confidence": 0.5,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Fix tab hover card position in vertical tabs|1.91.x - Nightly|Resolves https://github.com/brave/brave-browser/issues/54199 The hover card should sit to the right of the strip in vertical-tab mode (LEFT_TOP). Brave only set the bubble arrow in BraveTabHoverCardController when the card was created or when orientation changed. Chromium keeps the arrow in sync from anchor_target->...|6|browser/ui/views/tabs/brave_tab_hover_card_controller.cc|browser/ui/views/tabs/brave_tab_hover_card_controller.h|browser/ui/views/tabs/brave_tab.cc|browser/ui/views/tabs/brave_tab_unittest.cc|browser/ui/views/tabs/brave_tab_strip.cc|browser/ui/views/tabs/brave_tab.h",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
+    },
+    {
+      "pr_number": 35278,
+      "title": "Disable flaky Chromium test SaveToDriveEventDispatcherBrowserTest",
+      "author": "netzenbot",
+      "merged_at": "2026-04-05",
+      "merged_at_full": "2026-04-05T22:09:07.000Z",
+      "updated_at": "2026-04-06T00:03:24.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35278",
+      "labels": [],
+      "milestone": null,
+      "body_excerpt": "## Summary Disable intermittent Chromium test which times out during PDF extension host loading in . **Note: This is a Chromium test** (located in , not ). ## Root Cause The test is a known upstream flake with a 3.4% flake rate (112k+ verdicts over 30 days per Chromium LUCI Analysis). The test parameter variant (OOP...",
+      "body": "## Summary\nDisable intermittent Chromium test   which times out during PDF extension host loading in  .\n\n**Note: This is a Chromium test** (located in  , not  ).\n\n## Root Cause\nThe test is a known upstream flake with a 3.4% flake rate (112k+ verdicts over 30 days per Chromium LUCI Analysis). The   test parameter variant (OOPIF disabled) times out during PDF extension host loading. The   variant (OOPIF enabled) is stable upstream at 0.3%.\n\n- **Chromium upstream status**: Known upstream flake — 3.4% flake rate over 30 days. Chromium has not explicitly disabled this test in their filter files.\n- **Brave modifications**: Brave does not modify   — no   overrides exist for this code area.\n\n## Fix\nAdded the flaky test to   with documentation of the upstream flake rate, absent Brave modifications, and the issue link.\n\n## Test Plan\nRan npm run format - passed (no changes)\nRan npm run presubmit - passed\nFilter-file-only change — build, gn_check, and test runs not required\nCI passes cleanly\n\nResolves https://github.com/brave/brave-browser/issues/54219",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35278",
+      "changed_files_count": 1,
+      "key_paths": [
+        "test/filters/browser_tests.filter"
+      ],
+      "file_paths": [
+        "test/filters/browser_tests.filter"
+      ],
+      "category": "Infrastructure",
+      "impact": "noise",
+      "summary": "Disable flaky Chromium test SaveToDriveEventDispatcherBrowserTest.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Disable flaky Chromium test SaveToDriveEventDispatcherBrowserTest|## Summary Disable intermittent Chromium test which times out during PDF extension host loading in . **Note: This is a Chromium test** (located in , not ). ## Root Cause The test is a known upstream flake with a 3.4% flake rate (112k+ verdicts over 30 days per Chromium LUCI Analysis). The test parameter variant (OOP...|1|test/filters/browser_tests.filter",
+      "first_seen_at": "2026-04-06T16:58:01.023Z",
+      "last_scanned_at": "2026-04-06T16:58:01.023Z"
     }
   ],
   "scan_history": [
@@ -12828,28 +13069,37 @@
         35065
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-04-06T16:58:01.023Z",
+      "scanned_at": "2026-04-06T16:58:01.023Z",
+      "total_results": 7,
+      "new_pr_numbers": [
+        34715,
+        35025,
+        35226,
+        35195,
+        35241,
+        35246,
+        35278
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-04-05T16:45:01.493Z",
-    "merged_since": "2026-04-04T16:43:52.993Z",
-    "incoming_count": 13,
-    "total_cached_records": 370,
-    "total_results": 13,
+    "scan_at": "2026-04-06T16:58:01.023Z",
+    "merged_since": "2026-04-05T16:45:01.493Z",
+    "incoming_count": 7,
+    "total_cached_records": 377,
+    "total_results": 7,
     "new_pr_numbers": [
-      35259,
-      35266,
-      35267,
-      35263,
-      35260,
-      35262,
-      35258,
-      35271,
-      35254,
-      35275,
-      35274,
-      35223,
-      35065
+      34715,
+      35025,
+      35226,
+      35195,
+      35241,
+      35246,
+      35278
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
