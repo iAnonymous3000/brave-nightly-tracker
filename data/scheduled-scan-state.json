@@ -2,9 +2,111 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-04-10T16:57:10.776Z",
-  "last_successful_scan_at": "2026-04-10T16:57:10.776Z",
+  "last_attempted_scan_at": "2026-04-11T16:46:09.075Z",
+  "last_successful_scan_at": "2026-04-11T16:46:09.075Z",
   "records": [
+    {
+      "pr_number": 35423,
+      "title": "fix: add wdp_ref and leo_ref inputs to socket-fix.yml",
+      "author": "kdenhartog",
+      "merged_at": "2026-04-11",
+      "merged_at_full": "2026-04-11T07:32:17.000Z",
+      "updated_at": "2026-04-11T07:33:04.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35423",
+      "labels": [
+        "no-browser-changes"
+      ],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "## Summary - Adds optional and inputs to the brave-core workflow - When provided, updates DEPS (WDP) and package.json (Leo) with the given commit hashes before running - Makes required so brave-core PRs always close the tracking issue (e.g. brave/brave-browser#54048) - Enables to trigger a single CI-driven PR that b...",
+      "body": "## Summary\n- Adds optional   and   inputs to the brave-core   workflow\n- When provided, updates DEPS (WDP) and package.json (Leo) with the given commit hashes before running  \n- Makes   required so brave-core PRs always close the tracking issue (e.g. brave/brave-browser#54048)\n- Enables   to trigger a single CI-driven PR that bumps upstream hashes + fixes remaining transitive deps\n\n## Test plan\nTrigger workflow manually with just   +   (backwards compat — no  / )\nTrigger with   pointing to a real WDP merge commit — verify DEPS is updated\nTrigger with   pointing to a real Leo merge commit — verify package.json is updated\nVerify invalid SHA (non-40-char hex) is rejected\nVerify PR body includes",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35423",
+      "changed_files_count": 1,
+      "key_paths": [
+        ".github/workflows/socket-fix.yml"
+      ],
+      "file_paths": [
+        ".github/workflows/socket-fix.yml"
+      ],
+      "category": "Infrastructure",
+      "impact": "high",
+      "summary": "Fix: add wdp_ref and leo_ref inputs to socket-fix.yml.",
+      "is_feature": true,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "fix: add wdp_ref and leo_ref inputs to socket-fix.yml|no-browser-changes|1.91.x - Nightly|## Summary - Adds optional and inputs to the brave-core workflow - When provided, updates DEPS (WDP) and package.json (Leo) with the given commit hashes before running - Makes required so brave-core PRs always close the tracking issue (e.g. brave/brave-browser#54048) - Enables to trigger a single CI-driven PR that b...|1|.github/workflows/socket-fix.yml",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
+    },
+    {
+      "pr_number": 35397,
+      "title": "[brockit] Authorship reassingment",
+      "author": "cdesouza-chromium",
+      "merged_at": "2026-04-10",
+      "merged_at_full": "2026-04-10T20:45:58.000Z",
+      "updated_at": "2026-04-10T20:46:44.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35397",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "This PR adds authorship reassingment to brockit. This feature will allow anyone to reassing the author of any given commit in a branch. This is important to maintain our git history closer to the reality of who should have attribution for each change. The basics are: The command creates an empty commit with a prefix...",
+      "body": "This PR adds authorship reassingment to brockit. This feature will allow\nanyone to reassing the author of any given commit in a   branch. This\nis important to maintain our git history closer to the reality of who\nshould have attribution for each change.\n\nThe basics are:\n\n \n\nThe   command creates an empty commit with a  \nprefix, similar to a simple   change. However, this is only then\npicked up when running   with  .\n\n \n\nAt this point the reassign change is moved above the original change,\nand the original change is then squashed into the reassign change,\nresulting on a natural change of authors as the original commit is\ncollapsed into the reassignment one.\n\nNotes on discussions relating to this feature design:\n\nIn this particular implementation for this PR, it is necessary to call\nrebase   to have the necessary\nreordering/squashing dance to take place that results in the authorship\nbeing swapped (it is perfectly possible to drop  \nas a requirement, and make reassignment handling integral to regular\nbrockit rebase but I kept it behind that flag for now for the sake of\nexpediency).\n\n - Pros: with this method, one can flag a commit for reassignment, but\n   doesn't need to immediately force push the branch, as the\n   reassignment only takes place once the daily rebase occurs.\n\n - Cons: Brockit handles the commit message readjustment that is\n   necessary when squashing the original commit into the reassignment\n   commit, however if brockit rebase   runs into\n   rebase conflicts, this breaks the editing chain, and requires the\n   user to manually call   and manually fix the\n   commit message for the squash. This is not a big deal as we already\n   do this for the minor bumps messages whenever conflicts occur, but\n   it is a break on automation flow. There could be room for something\n   like   to be honest. The other issue is\n   that we are adding extra tasks to the whole rebase thing, and\n   unknown bugs could end up interacting with each other (hopefully\n   won't ever be the case). Of less importance, but still of notice,\n   there are particular cases I have not completely tested, like\n   reassigning a bump commit (e.g. Conflict-resolved patches from\n   Chromium, etc) that is supposed to be squashed when squashing bumps,\n   so there could be concerns about both types of squash interacting,\n   which would either require better rebase checks for these corner\n   cases, or preventing users from reassigning authorship for brockit\n   generated commits (both options a no biggie).\n\nThere is a different way of going about this that this PR has not\npursued:   immediately rebases doing the whole\nreordering/squashing. This means each call to reassign does create a\n  commit but it immediately runs an interactive rebase to\nsquash it with the change it is targeting.\n\n - Pros: no chance for conflicts during this process, which means that\n   the user would never have to deal with occasionally having to edit\n   the the commit message due to rebase conflicts. It also removes any\n   of these concerns from brockit's rebasing code, leaving less room\n   for bugs, as no squashing of fixups would be taking place.\n\n - Cons: An imediate   would mean partial\n   rewrites of the tree, which requires force pushes to origin.\n\nThis alternative approach seemed a bit more work to implement. Later,\nif preferred, we could also provide this second option with a flag\n(e.g.  ) and reuse most of the implementation\ndetails for the rebase case.\n\nResolves https://github.com/brave/brave-browser/issues/54151",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35397",
+      "changed_files_count": 3,
+      "key_paths": [
+        "tools/cr/brockit.py",
+        "tools/cr/repository.py",
+        "tools/cr/repository_test.py"
+      ],
+      "file_paths": [
+        "tools/cr/brockit.py",
+        "tools/cr/repository.py",
+        "tools/cr/repository_test.py"
+      ],
+      "category": "Other",
+      "impact": "high",
+      "summary": "Authorship reassingment.",
+      "is_feature": true,
+      "confidence": 0.5,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[brockit] Authorship reassingment|1.91.x - Nightly|This PR adds authorship reassingment to brockit. This feature will allow anyone to reassing the author of any given commit in a branch. This is important to maintain our git history closer to the reality of who should have attribution for each change. The basics are: The command creates an empty commit with a prefix...|3|tools/cr/brockit.py|tools/cr/repository.py|tools/cr/repository_test.py",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
+    },
+    {
+      "pr_number": 35130,
+      "title": "Add page content extraction for history embeddings after Cr147",
+      "author": "darkdh",
+      "merged_at": "2026-04-10",
+      "merged_at_full": "2026-04-10T17:45:00.000Z",
+      "updated_at": "2026-04-10T17:45:18.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35130",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "https://chromium-review.googlesource.com/c/chromium/src/+/7549570 Cr147 moved content extraction from into , which receives content from . That observer requires which Brave doesn't use. This enables the upstream by: - Overriding to return the service when is enabled (even with disabled). The service is safe to enab...",
+      "body": "https://chromium-review.googlesource.com/c/chromium/src/+/7549570 Cr147 moved content extraction from   into  , which receives content from  . That observer requires   which Brave doesn't use.\n\nThis enables the upstream   by:\n- Overriding   to return the service when   is enabled (even with   disabled). The service is safe to enable because Brave blocks remote fetching via   returning false.\n- Overriding   and   to check   instead of upstream  \n- Override   to use upstream embedder (TODO to replace with   in brave-core#32689)\n\nResolves https://github.com/brave/brave-browser/issues/54099",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35130",
+      "changed_files_count": 4,
+      "key_paths": [
+        "chromium_src/chrome/browser/page_content_annotations/page_embeddings_service_factory.cc",
+        "chromium_src/chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.cc",
+        "chromium_src/chrome/browser/page_content_annotations/page_content_annotations_service_factory.cc",
+        "chromium_src/chrome/browser/page_content_annotations/page_content_extraction_service_factory.cc"
+      ],
+      "file_paths": [
+        "chromium_src/chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.cc",
+        "chromium_src/chrome/browser/page_content_annotations/page_content_annotations_service_factory.cc",
+        "chromium_src/chrome/browser/page_content_annotations/page_content_extraction_service_factory.cc",
+        "chromium_src/chrome/browser/page_content_annotations/page_embeddings_service_factory.cc"
+      ],
+      "category": "Infrastructure",
+      "impact": "high",
+      "summary": "Add page content extraction for history embeddings after Cr147.",
+      "is_feature": true,
+      "confidence": 0.7699999999999999,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Add page content extraction for history embeddings after Cr147|1.91.x - Nightly|https://chromium-review.googlesource.com/c/chromium/src/+/7549570 Cr147 moved content extraction from into , which receives content from . That observer requires which Brave doesn't use. This enables the upstream by: - Overriding to return the service when is enabled (even with disabled). The service is safe to enab...|4|chromium_src/chrome/browser/page_content_annotations/page_embeddings_service_factory.cc|chromium_src/chrome/browser/optimization_guide/optimization_guide_keyed_service_factory.cc|chromium_src/chrome/browser/page_content_annotations/page_content_annotations_service_factory.cc|chromium_src/chrome/browser/page_content_annotations/page_content_extraction_service_factory.cc",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
+    },
     {
       "pr_number": 35427,
       "title": "[Brave Origin] Set window icon on startup dialog",
@@ -4384,6 +4486,50 @@
       "classification_input_hash": "Add `regex-path-template` debounce action type|1.90.x - Nightly|The existing debounce action can only concatenate capture groups, which cannot express some complicated URL transformations. This change adds a new debounce action type that constructs redirect URLs by substituting regex capture groups into a template URL specified by new field . The URL template accepts $1..$9 plac...|0",
       "first_seen_at": "2026-03-27T17:01:35.973Z",
       "last_scanned_at": "2026-03-27T17:01:35.973Z"
+    },
+    {
+      "pr_number": 35301,
+      "title": "Allow users to disable extension updates via brave://flags",
+      "author": "bsclifton",
+      "merged_at": "2026-04-10",
+      "merged_at_full": "2026-04-10T20:40:20.000Z",
+      "updated_at": "2026-04-11T10:22:20.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35301",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "## Test plan Uses a sample extension I created which you can find here: [test-extension.zip](https://github.com/user-attachments/files/26521039/test-extension.zip) ### Prework 1. Unzip the to somewhere - like if on Windows. 2. Open a command line and navigate to that directory 3. Run ### Verify extension updating wo...",
+      "body": "## Test plan\nUses a sample extension I created which you can find here:\n[test-extension.zip](https://github.com/user-attachments/files/26521039/test-extension.zip)\n\n### Prework\n1. Unzip the   to somewhere - like   if on Windows.\n2. Open a command line and navigate to that directory\n3. Run  \n\n### Verify extension updating works by default\nGoal here is to make sure this pull request doesn't break happy path for extension updating.\n1. Fresh profile\n4. Launch Brave and visit brave://extensions/\n5. In the top right, enable  \n6. Drag   (unzipped from prework) onto the brave://extensions screen\n7. You'll be presented with a message  . Click  \n8. You should see the an extension   added with version  \n9. Close Brave\n10. Re-open Brave and visit brave://extensions/\n11. Within 30 seconds, the browser should update the extension and it should now be version 2.0.0.\n\n### Verify you can disable extension updates\nGoal here is to ensure extensions you install don't update.\n1. Fresh profile\n2. Launch Brave and visit brave://flags/#brave-user-extension-auto-update\n3. Set the flag to  . You should be prompted to restart. Accept this and restart Brave\n4. Visit brave://extensions/\n5. In the top right, enable  \n6. Drag   (unzipped from prework) onto the brave://extensions screen\n7. You'll be presented with a message  . Click  \n8. You should see the an extension   added with version  \n9. Close Brave\n10. Re-open Brave and visit brave://extensions/\n11. Give the browser some time. It should NOT update to version  . It should remain as version  .\n\n### Verify a person can manually update extensions\nGoal here is to ensure extension doesn't update unless you click the   button.\n1. Follow all the steps under  \n2. Visit brave://extensions/\n3. Click the   button on the top of the page (part of Developer mode)\n    <kbd><img width=\"384\" height=\"180\" alt=\"image\" src=\"https://github.com/user-attachments/assets/ac818070-949c-4a00-a3dc-03ac6be7e534\" /></kbd>\n4. The extension should update to version  .\n\n### brave://components test\nGoal here is to make sure critical components get updated but not extensions.\n1. Fresh profile\n2. Launch brave with   argument\n3. Visit brave://flags/#brave-user-extension-auto-update and set the flag to  . You should be prompted to restart. Accept this and restart Brave\n4. Exit Brave and re-launch without the extra   param\n5. Follow steps 4 - 11 under  . The extension should remain as version  .\n6. Go to brave://components\n7. Verify important Brave components have updated versions:\n    -   (  or higher)\n    -   (  or higher)\n    -   (  or higher)\n    -   (  or higher)\n    -   (  or higher)\n    - Check others you know should have a version.\n\n## Description\nGives advanced users the capability to disable extension updates.\nDoes not affect components (adblock, items on brave://components).\n\nFixes https://github.com/brave/brave-browser/issues/7200\n\nEmployees can view the security / privacy review here:\nhttps://github.com/brave/reviews/issues/2202",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35301",
+      "changed_files_count": 8,
+      "key_paths": [
+        "browser/extensions/updater/features.cc",
+        "browser/extensions/updater/features.h",
+        "browser/about_flags.cc",
+        "browser/extensions/BUILD.gn",
+        "chromium_src/chrome/browser/extensions/updater/extension_updater.cc",
+        "chromium_src/chrome/browser/extensions/updater/extension_updater_unittest.cc",
+        "patches/chrome-browser-extensions-updater-extension_updater.cc.patch",
+        "test/filters/unit_tests.filter"
+      ],
+      "file_paths": [
+        "browser/about_flags.cc",
+        "browser/extensions/BUILD.gn",
+        "browser/extensions/updater/features.cc",
+        "browser/extensions/updater/features.h",
+        "chromium_src/chrome/browser/extensions/updater/extension_updater.cc",
+        "chromium_src/chrome/browser/extensions/updater/extension_updater_unittest.cc",
+        "patches/chrome-browser-extensions-updater-extension_updater.cc.patch",
+        "test/filters/unit_tests.filter"
+      ],
+      "category": "Infrastructure",
+      "impact": "medium",
+      "summary": "Allow users to disable extension updates via brave://flags.",
+      "is_feature": false,
+      "confidence": 0.69,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Allow users to disable extension updates via brave://flags|1.91.x - Nightly|## Test plan Uses a sample extension I created which you can find here: [test-extension.zip](https://github.com/user-attachments/files/26521039/test-extension.zip) ### Prework 1. Unzip the to somewhere - like if on Windows. 2. Open a command line and navigate to that directory 3. Run ### Verify extension updating wo...|8|browser/extensions/updater/features.cc|browser/extensions/updater/features.h|browser/about_flags.cc|browser/extensions/BUILD.gn|chromium_src/chrome/browser/extensions/updater/extension_updater.cc|chromium_src/chrome/browser/extensions/updater/extension_updater_unittest.cc|patches/chrome-browser-extensions-updater-extension_updater.cc.patch|test/filters/unit_tests.filter",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
     },
     {
       "pr_number": 35430,
@@ -13058,6 +13204,66 @@
       "last_scanned_at": "2026-03-27T17:01:35.973Z"
     },
     {
+      "pr_number": 35443,
+      "title": "Bump up version in package.json",
+      "author": "r0hit0303",
+      "merged_at": "2026-04-11",
+      "merged_at_full": "2026-04-11T16:44:48.000Z",
+      "updated_at": "2026-04-11T16:45:06.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35443",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Update a package dependency to stable. Resolves https://github.com/brave/brave-browser/issues/54412",
+      "body": "Update a package dependency to stable. \n\n \nResolves https://github.com/brave/brave-browser/issues/54412",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35443",
+      "changed_files_count": 1,
+      "key_paths": [
+        "package.json"
+      ],
+      "file_paths": [
+        "package.json"
+      ],
+      "category": "Infrastructure",
+      "impact": "noise",
+      "summary": "Bump up version in package.json.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Bump up version in package.json|1.91.x - Nightly|Update a package dependency to stable. Resolves https://github.com/brave/brave-browser/issues/54412|1|package.json",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
+    },
+    {
+      "pr_number": 35436,
+      "title": "Fix use-after-free crash in BraveAppMenu::OnMenuClosed",
+      "author": "aseren",
+      "merged_at": "2026-04-11",
+      "merged_at_full": "2026-04-11T04:08:20.000Z",
+      "updated_at": "2026-04-11T15:02:00.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35436",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Prior to the current fix was called before . On macOS, entering full screen while the menu is open causes call to trigger destruction of , leaving dangling by the time executes. Reordering ensures is accessed before is destructed. ### Test plan * Make sure that Desktop browser doesn't crash when entering Fullscreen...",
+      "body": "Prior to the current fix   was called before  .\nOn macOS, entering full screen while the menu is open causes   call to trigger destruction of  , leaving   dangling by the time   executes. Reordering ensures   is accessed before   is destructed.\n\n### Test plan\n\n* Make sure that Desktop browser doesn't crash when entering Fullscreen from settings menu.\n\n* Make sure that Desktop menu dismiss rate P3A metric works as expected. Testing steps for this can be found in https://github.com/brave/brave-core/pull/16049.\n\n \nResolves https://github.com/brave/brave-browser/issues/54403",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35436",
+      "changed_files_count": 1,
+      "key_paths": [
+        "browser/ui/views/toolbar/brave_app_menu.cc"
+      ],
+      "file_paths": [
+        "browser/ui/views/toolbar/brave_app_menu.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "noise",
+      "summary": "Fix use-after-free crash in BraveAppMenu::OnMenuClosed.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Fix use-after-free crash in BraveAppMenu::OnMenuClosed|1.91.x - Nightly|Prior to the current fix was called before . On macOS, entering full screen while the menu is open causes call to trigger destruction of , leaving dangling by the time executes. Reordering ensures is accessed before is destructed. ### Test plan * Make sure that Desktop browser doesn't crash when entering Fullscreen...|1|browser/ui/views/toolbar/brave_app_menu.cc",
+      "first_seen_at": "2026-04-11T16:46:09.075Z",
+      "last_scanned_at": "2026-04-11T16:46:09.075Z"
+    },
+    {
       "pr_number": 35419,
       "title": "Revert \"[AI Chat]: Scroll to most recent user message (#34463)\"",
       "author": "yrliou",
@@ -17934,40 +18140,35 @@
         35392
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-04-11T16:46:09.075Z",
+      "scanned_at": "2026-04-11T16:46:09.075Z",
+      "total_results": 6,
+      "new_pr_numbers": [
+        35443,
+        35436,
+        35301,
+        35423,
+        35397,
+        35130
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-04-10T16:57:10.776Z",
-    "merged_since": "2026-04-09T17:15:09.456Z",
-    "incoming_count": 25,
-    "total_cached_records": 507,
-    "total_results": 25,
+    "scan_at": "2026-04-11T16:46:09.075Z",
+    "merged_since": "2026-04-10T16:57:10.776Z",
+    "incoming_count": 6,
+    "total_cached_records": 513,
+    "total_results": 6,
     "new_pr_numbers": [
-      35427,
-      35430,
-      35429,
-      35294,
-      35128,
-      34665,
-      35307,
-      35321,
-      35401,
-      35406,
-      35419,
-      35391,
-      35402,
-      35410,
-      35413,
-      35411,
-      35414,
-      35403,
-      35399,
-      35387,
-      35398,
-      35400,
-      35409,
-      35404,
-      35392
+      35443,
+      35436,
+      35301,
+      35423,
+      35397,
+      35130
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
