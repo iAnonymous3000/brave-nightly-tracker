@@ -2,9 +2,39 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-04-11T16:46:09.075Z",
-  "last_successful_scan_at": "2026-04-11T16:46:09.075Z",
+  "last_attempted_scan_at": "2026-04-12T16:49:38.048Z",
+  "last_successful_scan_at": "2026-04-12T16:49:38.048Z",
   "records": [
+    {
+      "pr_number": 35442,
+      "title": "Added comment to BraveAppMenu::OnMenuClosed()",
+      "author": "simonhong",
+      "merged_at": "2026-04-12",
+      "merged_at_full": "2026-04-12T00:03:18.000Z",
+      "updated_at": "2026-04-12T00:03:34.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35442",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Resolves - no issue as this PR only added comments. f/u PR for https://github.com/brave/brave-core/pull/35436",
+      "body": "Resolves - no issue as this PR only added comments.\n\nf/u PR for https://github.com/brave/brave-core/pull/35436",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35442",
+      "changed_files_count": 1,
+      "key_paths": [
+        "browser/ui/views/toolbar/brave_app_menu.cc"
+      ],
+      "file_paths": [
+        "browser/ui/views/toolbar/brave_app_menu.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "high",
+      "summary": "Added comment to BraveAppMenu::OnMenuClosed().",
+      "is_feature": true,
+      "confidence": 0.7699999999999999,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Added comment to BraveAppMenu::OnMenuClosed()|1.91.x - Nightly|Resolves - no issue as this PR only added comments. f/u PR for https://github.com/brave/brave-core/pull/35436|1|browser/ui/views/toolbar/brave_app_menu.cc",
+      "first_seen_at": "2026-04-12T16:49:38.048Z",
+      "last_scanned_at": "2026-04-12T16:49:38.048Z"
+    },
     {
       "pr_number": 35423,
       "title": "fix: add wdp_ref and leo_ref inputs to socket-fix.yml",
@@ -18154,21 +18184,25 @@
         35130
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-04-12T16:49:38.048Z",
+      "scanned_at": "2026-04-12T16:49:38.048Z",
+      "total_results": 1,
+      "new_pr_numbers": [
+        35442
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-04-11T16:46:09.075Z",
-    "merged_since": "2026-04-10T16:57:10.776Z",
-    "incoming_count": 6,
-    "total_cached_records": 513,
-    "total_results": 6,
+    "scan_at": "2026-04-12T16:49:38.048Z",
+    "merged_since": "2026-04-11T16:46:09.075Z",
+    "incoming_count": 1,
+    "total_cached_records": 514,
+    "total_results": 1,
     "new_pr_numbers": [
-      35443,
-      35436,
-      35301,
-      35423,
-      35397,
-      35130
+      35442
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
