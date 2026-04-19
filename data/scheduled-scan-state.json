@@ -2,9 +2,47 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-04-18T16:51:24.051Z",
-  "last_successful_scan_at": "2026-04-18T16:51:24.051Z",
+  "last_attempted_scan_at": "2026-04-19T16:51:27.119Z",
+  "last_successful_scan_at": "2026-04-19T16:51:27.119Z",
   "records": [
+    {
+      "pr_number": 35660,
+      "title": "Revert \"Hide Survey Panelist in settings for Origin builds\"",
+      "author": "bbondy",
+      "merged_at": "2026-04-19",
+      "merged_at_full": "2026-04-19T13:22:56.000Z",
+      "updated_at": "2026-04-19T13:23:05.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35660",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Reverts brave/brave-core#35600",
+      "body": "Reverts brave/brave-core#35600",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35660",
+      "changed_files_count": 5,
+      "key_paths": [
+        "browser/ui/webui/brave_settings_ui.cc",
+        "components/brave_ads/core/internal/settings/settings.cc",
+        "components/brave_ads/core/browser/virtual_pref/virtual_pref_provider.cc",
+        "components/brave_ads/core/browser/virtual_pref/BUILD.gn",
+        "components/brave_ads/core/internal/BUILD.gn"
+      ],
+      "file_paths": [
+        "browser/ui/webui/brave_settings_ui.cc",
+        "components/brave_ads/core/browser/virtual_pref/BUILD.gn",
+        "components/brave_ads/core/browser/virtual_pref/virtual_pref_provider.cc",
+        "components/brave_ads/core/internal/BUILD.gn",
+        "components/brave_ads/core/internal/settings/settings.cc"
+      ],
+      "category": "UI/UX",
+      "impact": "high",
+      "summary": "Revert \"Hide Survey Panelist in settings for Origin builds\".",
+      "is_feature": true,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Revert \"Hide Survey Panelist in settings for Origin builds\"|1.91.x - Nightly|Reverts brave/brave-core#35600|5|browser/ui/webui/brave_settings_ui.cc|components/brave_ads/core/internal/settings/settings.cc|components/brave_ads/core/browser/virtual_pref/virtual_pref_provider.cc|components/brave_ads/core/browser/virtual_pref/BUILD.gn|components/brave_ads/core/internal/BUILD.gn",
+      "first_seen_at": "2026-04-19T16:51:27.119Z",
+      "last_scanned_at": "2026-04-19T16:51:27.119Z"
+    },
     {
       "pr_number": 35625,
       "title": "[ABOM] Add support for supplemental filter list (uplift to 1.89.x)",
@@ -25763,36 +25801,25 @@
         35421
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-04-19T16:51:27.119Z",
+      "scanned_at": "2026-04-19T16:51:27.119Z",
+      "total_results": 1,
+      "new_pr_numbers": [
+        35660
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-04-18T16:51:24.051Z",
-    "merged_since": "2026-04-17T16:59:33.755Z",
-    "incoming_count": 21,
-    "total_cached_records": 714,
-    "total_results": 21,
+    "scan_at": "2026-04-19T16:51:27.119Z",
+    "merged_since": "2026-04-18T16:51:24.051Z",
+    "incoming_count": 1,
+    "total_cached_records": 715,
+    "total_results": 1,
     "new_pr_numbers": [
-      35640,
-      35627,
-      35634,
-      35492,
-      35519,
-      35600,
-      35613,
-      35617,
-      35618,
-      35626,
-      35630,
-      35632,
-      35635,
-      35637,
-      35639,
-      35650,
-      35625,
-      35628,
-      35633,
-      35624,
-      35421
+      35660
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
