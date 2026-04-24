@@ -19,11 +19,15 @@ export default defineConfig({
   projects: [
     {
       name: "iphone-13",
-      use: { ...devices["iPhone 13"] },
+      use: {
+        ...devices["iPhone 13"],
+        browserName: "chromium",
+      },
     },
     {
       name: "narrow-mobile",
       use: {
+        browserName: "chromium",
         viewport: { width: 320, height: 568 },
         isMobile: true,
         hasTouch: true,
