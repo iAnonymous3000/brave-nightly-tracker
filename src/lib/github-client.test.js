@@ -291,6 +291,22 @@ describe("fetchRepoJsonFile", () => {
       fetchImpl,
     })).rejects.toThrow("was not a file");
   });
+
+  test("adds path context when repo JSON is malformed", async () => {
+    const content = Buffer.from("{not json", "utf8").toString("base64");
+    const fetchImpl = vi.fn(async () => makeResponse({
+      type: "file",
+      encoding: "base64",
+      content,
+    }, { headers: rateLimitHeaders("core") }));
+
+    await expect(fetchRepoJsonFile({
+      owner: "brave",
+      repo: "brave-core",
+      path: "data/latest-scheduled-scan.json",
+      fetchImpl,
+    })).rejects.toThrow("data/latest-scheduled-scan.json");
+  });
 });
 
 describe("fetchPullFiles", () => {
@@ -371,6 +387,31 @@ describe("enrichPRDetails", () => {
     expect(result.prs[0].changed_files_count).toBe(7);
     expect(result.prs[0].key_paths.length).toBeGreaterThan(0);
     expect(result.failedPRNumbers).toHaveLength(0);
+  });
+
+  test("works when direct callers omit existingByNumber", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      if (url.includes("/files")) {
+        return makeResponse(
+          [{ filename: "browser/ui/settings_view.cc", changes: 12 }],
+          { headers: rateLimitHeaders("core") }
+        );
+      }
+      return makeResponse(
+        { merged_at: "2026-03-24T12:00:00Z", changed_files: 2 },
+        { headers: rateLimitHeaders("core") }
+      );
+    });
+
+    const result = await enrichPRDetails({
+      owner: "brave",
+      repo: "brave-core",
+      prs: [makePR()],
+      fetchImpl,
+    });
+
+    expect(result.prs[0].changed_files_count).toBe(2);
+    expect(result.failedPRNumbers).toEqual([]);
   });
 
   test("records PR in failedPRNumbers and falls back to cached data on enrichment failure", async () => {

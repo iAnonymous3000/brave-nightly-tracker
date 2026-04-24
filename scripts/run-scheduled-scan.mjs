@@ -26,7 +26,11 @@ function parseArgs(argv) {
 
     const key = token.slice(2);
     const value = argv[index + 1];
-    if (!value || value.startsWith("--")) {
+    if (value == null || value.startsWith("--")) {
+      if (key === "use-fixtures") {
+        options[key] = "true";
+        continue;
+      }
       throw new Error(`Missing value for --${key}.`);
     }
 
@@ -43,6 +47,11 @@ async function readJsonFile(filePath) {
     return JSON.parse(raw);
   } catch (error) {
     if (error?.code === "ENOENT") return null;
+    if (error instanceof SyntaxError) {
+      throw new Error(`Could not parse JSON file "${filePath}": ${error.message}`, {
+        cause: error,
+      });
+    }
     throw error;
   }
 }

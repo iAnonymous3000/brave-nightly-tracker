@@ -362,7 +362,9 @@ export function extractJsonArray(raw) {
               if (looksLikeStructuredArray) return parsed;
               foundPrimitiveArray = true;
             }
-          } catch {}
+          } catch {
+            // Keep scanning; model responses may contain bracketed prose before JSON.
+          }
           break;
         }
       }
@@ -787,21 +789,30 @@ export function pruneCachedRecords(records, starredValues = [], options = {}) {
   const {
     maxAgeDays = CACHE_PRUNE_MAX_AGE_DAYS,
     targetSize = CACHE_PRUNE_TARGET_SIZE,
+    now = new Date(),
   } = options;
 
   if (!Array.isArray(records) || records.length <= targetSize) return records || [];
 
   const starred = starredValues instanceof Set ? starredValues : new Set(starredValues || []);
-  const cutoff = startOfUtcDayDaysAgo(maxAgeDays).getTime();
+  const cutoff = startOfUtcDayDaysAgo(maxAgeDays, now).getTime();
   const sorted = sortPRs(records);
   const kept = [];
   const overflow = [];
 
   for (const record of sorted) {
-    const ageSource = record.first_seen_at || record.last_scanned_at || record.merged_at_full || record.merged_at;
-    const age = new Date(ageSource || 0).getTime();
+    const age = [
+      record.first_seen_at,
+      record.last_scanned_at,
+      record.updated_at,
+      record.merged_at_full,
+      record.merged_at,
+    ]
+      .map((value) => new Date(value || 0).getTime())
+      .filter(Number.isFinite)
+      .reduce((latest, value) => Math.max(latest, value), 0);
     const isPinned = starred.has(record.pr_number);
-    const isRecent = Number.isFinite(age) && age >= cutoff;
+    const isRecent = age >= cutoff;
     if (isPinned || isRecent) kept.push(record);
     else overflow.push(record);
   }
@@ -841,4 +852,30 @@ export function getPreviousScan(history) {
 
 export function isLowConfidence(pr) {
   return Number(pr.confidence || 0) < LOW_CONFIDENCE_THRESHOLD;
+}
+
+export function prMatchesQuery(pr, query) {
+  const terms = String(query || "")
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!terms.length) return true;
+
+  const searchable = [
+    pr.pr_number,
+    pr.title,
+    pr.author,
+    pr.category,
+    pr.impact,
+    pr.summary,
+    pr.milestone,
+    pr.merged_at,
+    pr.merged_at_full,
+    ...(pr.labels || []),
+    ...(pr.key_paths || []),
+  ].filter(Boolean).join(" ").toLowerCase();
+
+  return terms.every((term) => searchable.includes(term));
 }

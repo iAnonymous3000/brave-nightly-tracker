@@ -49,7 +49,10 @@ This avoids shipping third-party LLM API keys inside the frontend while still gi
 - Merges each new scan into a local running cache instead of replacing history
 - Persists seen, starred, manual override, and reviewed state locally
 - Generates copy-ready prompts for Brave Leo review and X drafting
+- Supports queue search across titles, PR numbers, authors, labels, categories, summaries, and key paths
+- Copies visible queue summaries for quick handoff outside the app
 - Surfaces the latest scheduled scan artifact in the app with latest-run, new-count, updated-count, and warning status
+- Flags stale scheduled scan artifacts so daily automation drift is visible in the UI
 - Uses accessible labeled switches, visible keyboard focus states, larger touch targets, and mobile-friendly horizontal filter rails
 - Supports fixture mode for demos and testing
 
@@ -87,8 +90,11 @@ Useful scripts:
 
 ```bash
 npm run dev
+npm run lint
 npm run test
 npm run build
+npm run security:check
+npm run security:audit
 npm run preview
 npm run scan:scheduled
 npm run check
@@ -223,6 +229,9 @@ Notes:
 
 Automated coverage includes:
 
+- ESLint static analysis
+- security static checks for dangerous DOM and token-persistence patterns
+- npm dependency audit
 - tracker-core heuristics and prompt generation
 - GitHub client behavior
 - scan orchestration

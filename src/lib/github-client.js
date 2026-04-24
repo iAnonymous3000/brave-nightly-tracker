@@ -145,7 +145,13 @@ export async function fetchRepoJsonFile({
     throw new Error(`GitHub contents response for "${path}" was not base64 encoded.`);
   }
 
-  return JSON.parse(decodeBase64Utf8(payload.content));
+  try {
+    return JSON.parse(decodeBase64Utf8(payload.content));
+  } catch (error) {
+    throw new Error(`GitHub contents response for "${path}" was not valid JSON: ${error?.message || error}`, {
+      cause: error,
+    });
+  }
 }
 
 export async function mapWithConcurrency(items, limit, mapper) {
@@ -280,7 +286,7 @@ export async function enrichPRDetails({
   owner,
   repo,
   prs,
-  existingByNumber,
+  existingByNumber = new Map(),
   token = "",
   onRateLimit,
   onProgress,

@@ -14,6 +14,7 @@ import {
   getLatestScan,
   getPreviousScan,
   isLowConfidence,
+  prMatchesQuery,
   shortDate,
 } from "./lib/tracker-core.js";
 import { sanitizeScheduledScanArtifact } from "./lib/scheduled-scan.js";
@@ -157,6 +158,37 @@ const TRACKER_GLOBAL_STYLES = `
     flex-wrap: wrap;
     align-items: center;
   }
+  .tracker-queue-toolbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto;
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #14151b;
+    background: #0b0c11;
+  }
+  .tracker-search-field {
+    min-width: 0;
+  }
+  .tracker-search-input {
+    width: 100%;
+    min-height: 42px;
+    background: #090a0f;
+    border: 1px solid #1d1f28;
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: #d4d4da;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .tracker-queue-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   @media (max-width: 768px) {
     .tracker-header {
       padding: 18px 16px 16px;
@@ -210,6 +242,15 @@ const TRACKER_GLOBAL_STYLES = `
     .tracker-workflow-actions > span {
       width: 100%;
     }
+    .tracker-queue-toolbar {
+      grid-template-columns: 1fr;
+    }
+    .tracker-queue-actions {
+      justify-content: stretch;
+    }
+    .tracker-queue-actions > button {
+      flex: 1 1 140px;
+    }
   }
 `;
 
@@ -220,6 +261,20 @@ function formatConfidence(confidence) {
 
 function formatReviewDate(reviewedAt) {
   return reviewedAt ? shortDate(reviewedAt) || "reviewed" : null;
+}
+
+function buildQueueSnapshot(prs) {
+  return sortPRs(prs || []).map((pr) => [
+    `#${pr.pr_number} ${pr.title}`,
+    `URL: ${pr.url}`,
+    `Category: ${pr.category}`,
+    `Impact: ${pr.impact}`,
+    `Feature: ${pr.is_feature ? "yes" : "no"}`,
+    `Confidence: ${formatConfidence(pr.confidence)}`,
+    `Merged: ${pr.merged_at || "unknown"}`,
+    `Summary: ${pr.summary || "none"}`,
+    `Key paths: ${(pr.key_paths || []).join(", ") || "none"}`,
+  ].join("\n")).join("\n\n");
 }
 
 async function copyToClipboard(text) {
@@ -262,12 +317,35 @@ function isPlainObject(value) {
 }
 
 function sanitizeStoredNumberArray(values) {
-  return Array.isArray(values) ? values.filter((value) => Number.isInteger(value)) : [];
+  return Array.isArray(values)
+    ? values.map((value) => Number(value)).filter((value) => Number.isInteger(value))
+    : [];
 }
 
 function sanitizeStoredRecords(values) {
   return Array.isArray(values)
-    ? values.filter((record) => isPlainObject(record) && Number.isInteger(record.pr_number))
+    ? values
+      .filter((record) => isPlainObject(record) && Number.isInteger(Number(record.pr_number)))
+      .map((record) => ({
+        ...record,
+        pr_number: Number(record.pr_number),
+        title: typeof record.title === "string" && record.title.trim()
+          ? record.title
+          : `PR #${Number(record.pr_number)}`,
+        author: typeof record.author === "string" && record.author.trim() ? record.author : "unknown",
+        labels: Array.isArray(record.labels) ? record.labels.filter((label) => typeof label === "string" && label) : [],
+        key_paths: Array.isArray(record.key_paths) ? record.key_paths.filter((path) => typeof path === "string" && path) : [],
+        file_paths: Array.isArray(record.file_paths) ? record.file_paths.filter((path) => typeof path === "string" && path) : [],
+        category: VALID_CATEGORIES.has(record.category) ? record.category : "Other",
+        impact: VALID_IMPACTS.has(record.impact) ? record.impact : "low",
+        summary: typeof record.summary === "string" && record.summary.trim()
+          ? record.summary
+          : (typeof record.title === "string" && record.title.trim() ? record.title : `PR #${Number(record.pr_number)}`),
+        is_feature: Boolean(record.is_feature),
+        confidence: Number.isFinite(Number(record.confidence))
+          ? Math.min(1, Math.max(0, Number(record.confidence)))
+          : 0.5,
+      }))
     : [];
 }
 
@@ -338,6 +416,19 @@ function formatDateTime(dateLike) {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
 }
 
+function ageInHours(dateLike, now = new Date()) {
+  const date = new Date(dateLike || "");
+  if (Number.isNaN(date.getTime())) return null;
+  return Math.max(0, (now.getTime() - date.getTime()) / 3_600_000);
+}
+
+function formatAge(hours) {
+  if (!Number.isFinite(hours)) return "unknown";
+  if (hours < 1) return "<1h";
+  if (hours < 48) return `${Math.round(hours)}h`;
+  return `${Math.round(hours / 24)}d`;
+}
+
 function buildScheduledArtifactErrorMessage(message, hasToken) {
   const detail = String(message || "");
 
@@ -406,14 +497,17 @@ function ScheduledScanCard({
   const latestRun = artifact?.generated_at || artifact?.latest_scan?.scan_at;
   const latestRunText = formatDateTime(latestRun);
   const mergedSinceText = formatDateTime(artifact?.merged_since);
+  const artifactAgeHours = ageInHours(latestRun);
+  const artifactStale = Number.isFinite(artifactAgeHours) && artifactAgeHours > 36;
   const newCount = artifact?.latest_scan?.new_pr_numbers?.length || 0;
   const updatedCount = artifact?.latest_scan?.updated_pr_numbers?.length || 0;
   const warningMessages = uniqMessages([
+    ...(artifactStale ? [`Scheduled scan artifact is ${formatAge(artifactAgeHours)} old.`] : []),
     ...(artifact?.checkpoint_blocked_reasons || []),
     ...(artifact?.warnings || []),
   ]);
 
-  let body = null;
+  let body;
   if (status === "loading") {
     body = (
       <div role="status" aria-live="polite" style={{ fontSize: 12, color: "#a0acbd", lineHeight: 1.6 }}>
@@ -437,6 +531,7 @@ function ScheduledScanCard({
         }}>
           {[
             { label: "Latest scheduled run", value: latestRunText || "unknown" },
+            { label: "Artifact age", value: formatAge(artifactAgeHours) },
             { label: "New since last successful scan", value: String(newCount) },
             { label: "Updated PRs", value: String(updatedCount) },
             { label: "Warnings", value: String(warningMessages.length) },
@@ -1253,6 +1348,7 @@ export default function BraveNightlyTracker() {
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const [clipboardMessage, setClipboardMessage] = useState("");
+  const [manualCopyText, setManualCopyText] = useState("");
   const [tokenStatusMessage, setTokenStatusMessage] = useState("");
   const [tokenAction, setTokenAction] = useState("");
   const [lastFetch, setLastFetch] = useState(null);
@@ -1260,6 +1356,7 @@ export default function BraveNightlyTracker() {
   const [scheduledArtifactStatus, setScheduledArtifactStatus] = useState("idle");
   const [scheduledArtifactError, setScheduledArtifactError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [hideNoise, setHideNoise] = useState(true);
   const [showSettings, setShowSettings] = useState(false);
   const [editingOverride, setEditingOverride] = useState(null);
@@ -1276,6 +1373,7 @@ export default function BraveNightlyTracker() {
   const scanHistoryRef = useRef(scanHistory);
   const settingsRef = useRef(settings);
   const filteredPRNumbersRef = useRef([]);
+  const manualCopyRef = useRef(null);
 
   const token = settings.githubToken?.trim() || "";
 
@@ -1427,7 +1525,7 @@ export default function BraveNightlyTracker() {
   useEffect(() => {
     if (!init) return;
     void refreshRateLimits(tokenRef.current, settings.useFixtures);
-  }, [init, settings.useFixtures, token, refreshRateLimits]);
+  }, [init, settings.useFixtures, refreshRateLimits]);
 
   useEffect(() => {
     if (!init) return undefined;
@@ -1534,8 +1632,9 @@ export default function BraveNightlyTracker() {
     else if (filter === "low-confidence") next = next.filter((pr) => isLowConfidence(pr));
     else if (filter !== "all") next = next.filter((pr) => pr.category === filter);
     if (hideNoise) next = next.filter((pr) => pr.impact !== "noise");
+    if (searchQuery.trim()) next = next.filter((pr) => prMatchesQuery(pr, searchQuery));
     return next;
-  }, [effectivePRs, filter, hideNoise, latestScanNumbers, reviewed, seen, starred]);
+  }, [effectivePRs, filter, hideNoise, latestScanNumbers, reviewed, searchQuery, seen, starred]);
 
   const visibleUnreadCount = useMemo(
     () => filteredPRs.filter((pr) => !seen.has(pr.pr_number)).length,
@@ -1736,23 +1835,42 @@ export default function BraveNightlyTracker() {
 
   const copySelectedLeoPrompt = useCallback(async () => {
     if (!selectedPRs.length) return;
+    const prompt = buildLeoReviewPrompt(selectedPRs);
     try {
-      await copyToClipboard(buildLeoReviewPrompt(selectedPRs));
+      await copyToClipboard(prompt);
+      setManualCopyText("");
       setClipboardMessage(`Copied Leo review prompt for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
     } catch (error) {
-      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."}`);
+      setManualCopyText(prompt);
+      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
     }
   }, [pushWarnings, selectedPRs]);
 
   const copySelectedXPrompt = useCallback(async () => {
     if (!selectedPRs.length) return;
+    const prompt = buildLeoPostPrompt(selectedPRs);
     try {
-      await copyToClipboard(buildLeoPostPrompt(selectedPRs));
+      await copyToClipboard(prompt);
+      setManualCopyText("");
       setClipboardMessage(`Copied X-draft prompt for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
     } catch (error) {
-      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."}`);
+      setManualCopyText(prompt);
+      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
     }
   }, [pushWarnings, selectedPRs]);
+
+  const copyVisibleQueueSnapshot = useCallback(async () => {
+    if (!filteredPRs.length) return;
+    const snapshot = buildQueueSnapshot(filteredPRs);
+    try {
+      await copyToClipboard(snapshot);
+      setManualCopyText("");
+      setClipboardMessage(`Copied queue snapshot for ${filteredPRs.length} visible PR${filteredPRs.length === 1 ? "" : "s"}.`);
+    } catch (error) {
+      setManualCopyText(snapshot);
+      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
+    }
+  }, [filteredPRs, pushWarnings]);
 
   const startOverride = useCallback((prNumber, field) => {
     setEditingOverride((current) => {
@@ -2229,6 +2347,86 @@ export default function BraveNightlyTracker() {
           </div>
         )}
 
+        {manualCopyText && (
+          <section aria-labelledby="manual-copy-heading" style={{
+            background: "#0d1118",
+            border: "1px solid #1c3148",
+            borderRadius: 10,
+            padding: "12px 14px",
+            marginBottom: 14,
+          }}>
+            <div className="tracker-message" style={{ marginBottom: 10 }}>
+              <h2 id="manual-copy-heading" style={{
+                margin: 0,
+                color: "#9db5d9",
+                fontSize: 12,
+                fontFamily: "'JetBrains Mono', monospace",
+              }}>
+                Manual copy
+              </h2>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    manualCopyRef.current?.focus();
+                    manualCopyRef.current?.select();
+                  }}
+                  style={{
+                    padding: "6px 10px",
+                    minHeight: 32,
+                    borderRadius: CONTROL_RADIUS,
+                    border: "1px solid #294661",
+                    background: "transparent",
+                    color: "#b9d9ff",
+                    cursor: "pointer",
+                    fontSize: 10,
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  select text
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setManualCopyText("")}
+                  style={{
+                    padding: "6px 10px",
+                    minHeight: 32,
+                    borderRadius: CONTROL_RADIUS,
+                    border: "1px solid #294661",
+                    background: "transparent",
+                    color: "#b9d9ff",
+                    cursor: "pointer",
+                    fontSize: 10,
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  dismiss
+                </button>
+              </div>
+            </div>
+            <textarea
+              ref={manualCopyRef}
+              readOnly
+              value={manualCopyText}
+              aria-label="Manual copy text"
+              onFocus={(event) => event.currentTarget.select()}
+              style={{
+                width: "100%",
+                minHeight: 160,
+                resize: "vertical",
+                background: "#080a0f",
+                color: "#d4d4da",
+                border: "1px solid #1d1f28",
+                borderRadius: 8,
+                padding: 10,
+                fontSize: 11,
+                lineHeight: 1.5,
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            />
+          </section>
+        )}
+
         {!init ? (
           <div role="status" style={{ textAlign: "center", padding: 70, color: "#6d7380" }}>Loading...</div>
         ) : effectivePRs.length === 0 && !loading ? (
@@ -2251,6 +2449,78 @@ export default function BraveNightlyTracker() {
           </section>
         ) : (
           <>
+            <section aria-label="Queue tools" className="tracker-queue-toolbar">
+              <div className="tracker-search-field">
+                <label
+                  htmlFor="tracker-queue-search"
+                  style={{
+                    display: "block",
+                    fontSize: 11,
+                    color: "#c8ced8",
+                    fontFamily: "'JetBrains Mono', monospace",
+                    marginBottom: 6,
+                  }}
+                >
+                  Search queue
+                </label>
+                <input
+                  id="tracker-queue-search"
+                  className="tracker-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onInput={(event) => setSearchQuery(event.currentTarget.value)}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Title, PR number, author, label, or path"
+                />
+              </div>
+              <div className="tracker-queue-actions">
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  disabled={!searchQuery}
+                  style={{
+                    padding: CONTROL_PADDING,
+                    minHeight: 40,
+                    borderRadius: CONTROL_RADIUS,
+                    border: "1px solid #1b1c23",
+                    background: "transparent",
+                    color: searchQuery ? "#a6a7b3" : "#4f5059",
+                    cursor: searchQuery ? "pointer" : "not-allowed",
+                    fontSize: 11,
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  clear search
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { void copyVisibleQueueSnapshot(); }}
+                  disabled={filteredPRs.length === 0}
+                  style={{
+                    padding: CONTROL_PADDING,
+                    minHeight: 40,
+                    borderRadius: CONTROL_RADIUS,
+                    border: "1px solid #1c3148",
+                    background: filteredPRs.length === 0 ? "#0d1118" : "#0e1420",
+                    color: filteredPRs.length === 0 ? "#4f5f73" : "#9db5d9",
+                    cursor: filteredPRs.length === 0 ? "not-allowed" : "pointer",
+                    fontSize: 11,
+                    fontFamily: "'JetBrains Mono', monospace",
+                  }}
+                >
+                  copy visible summary
+                </button>
+                <span style={{
+                  alignSelf: "center",
+                  fontSize: 11,
+                  color: "#7d8390",
+                  fontFamily: "'JetBrains Mono', monospace",
+                }}>
+                  {filteredPRs.length} shown
+                </span>
+              </div>
+            </section>
+
             <nav aria-label="PR filters" className="tracker-filters-scroll" style={{ marginBottom: 12 }}>
               <div className="tracker-filters-row">
                 <FilterPill label="All" active={filter === "all"} color="#8f909b" count={effectivePRs.length} onClick={() => setFilter("all")} />

@@ -13,12 +13,16 @@ function isPlainObject(value) {
 }
 
 function sanitizeStoredNumberArray(values) {
-  return Array.isArray(values) ? values.filter((value) => Number.isInteger(value)) : [];
+  return Array.isArray(values)
+    ? values.map((value) => Number(value)).filter((value) => Number.isInteger(value))
+    : [];
 }
 
 function sanitizeStoredRecords(values) {
   return Array.isArray(values)
-    ? values.filter((record) => isPlainObject(record) && Number.isInteger(record.pr_number))
+    ? values
+      .filter((record) => isPlainObject(record) && Number.isInteger(Number(record.pr_number)))
+      .map((record) => ({ ...record, pr_number: Number(record.pr_number) }))
     : [];
 }
 

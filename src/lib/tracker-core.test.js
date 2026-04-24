@@ -20,6 +20,7 @@ import {
   normalizeClassification,
   normalizeSearchItem,
   pickKeyPaths,
+  prMatchesQuery,
   pruneCachedRecords,
   shortDate,
   sortPRs,
@@ -185,6 +186,16 @@ describe("heuristics", () => {
     expect(isLowConfidence({ confidence: 0.5 })).toBe(true);
     expect(isLowConfidence({ confidence: 0.64 })).toBe(false);
   });
+
+  test("prMatchesQuery searches across title, author, labels, paths, and PR number", () => {
+    const pr = buildMockPR(0);
+
+    expect(prMatchesQuery(pr, "wallet panel")).toBe(true);
+    expect(prMatchesQuery(pr, "wallet-dev 86123")).toBe(true);
+    expect(prMatchesQuery(pr, "network_health")).toBe(true);
+    expect(prMatchesQuery(pr, "completely unrelated")).toBe(false);
+    expect(prMatchesQuery(pr, " ")).toBe(true);
+  });
 });
 
 describe("classification normalization", () => {
@@ -284,12 +295,53 @@ describe("overrides and merge helpers", () => {
   });
 
   test("pruneCachedRecords drops older unstarred entries first", () => {
-    const old = buildMockPR(0, { pr_number: 100, first_seen_at: "2025-01-01T00:00:00.000Z" });
+    const old = buildMockPR(0, {
+      pr_number: 100,
+      first_seen_at: "2025-01-01T00:00:00.000Z",
+      last_scanned_at: "2025-01-02T00:00:00.000Z",
+      updated_at: "2025-01-02T00:00:00.000Z",
+      merged_at_full: "2025-01-01T00:00:00.000Z",
+      merged_at: "2025-01-01",
+    });
     const recent = buildMockPR(1, { pr_number: 200, first_seen_at: "2026-03-20T00:00:00.000Z" });
     const starredOld = buildMockPR(2, { pr_number: 300, first_seen_at: "2025-01-01T00:00:00.000Z" });
-    const pruned = pruneCachedRecords([old, recent, starredOld], [300], { targetSize: 2, maxAgeDays: 30 });
+    const pruned = pruneCachedRecords([old, recent, starredOld], [300], {
+      targetSize: 2,
+      maxAgeDays: 30,
+      now: new Date("2026-03-25T12:00:00.000Z"),
+    });
     expect(pruned.map((pr) => pr.pr_number)).toEqual(expect.arrayContaining([200, 300]));
     expect(pruned.map((pr) => pr.pr_number)).not.toContain(100);
+  });
+
+  test("pruneCachedRecords keeps records touched within the retention window", () => {
+    const refreshed = buildMockPR(0, {
+      pr_number: 100,
+      first_seen_at: "2025-01-01T00:00:00.000Z",
+      last_scanned_at: "2026-03-24T12:00:00.000Z",
+    });
+    const old = buildMockPR(1, {
+      pr_number: 200,
+      first_seen_at: "2025-01-01T00:00:00.000Z",
+      last_scanned_at: "2025-01-02T00:00:00.000Z",
+      updated_at: "2025-01-02T00:00:00.000Z",
+      merged_at_full: "2025-01-01T00:00:00.000Z",
+      merged_at: "2025-01-01",
+    });
+    const important = buildMockPR(2, {
+      pr_number: 300,
+      first_seen_at: "2025-01-01T00:00:00.000Z",
+      impact: "high",
+    });
+
+    const pruned = pruneCachedRecords([refreshed, old, important], [], {
+      targetSize: 2,
+      maxAgeDays: 30,
+      now: new Date("2026-03-25T12:00:00.000Z"),
+    });
+
+    expect(pruned.map((pr) => pr.pr_number)).toEqual(expect.arrayContaining([100, 300]));
+    expect(pruned.map((pr) => pr.pr_number)).not.toContain(200);
   });
 
   test("pruneCachedRecords never truncates starred items even when they exceed targetSize", () => {

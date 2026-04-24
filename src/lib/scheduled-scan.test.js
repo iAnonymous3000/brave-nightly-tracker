@@ -49,16 +49,18 @@ describe("sanitizeScheduledScanState", () => {
       repo: "brave-core",
       last_attempted_scan_at: "2026-03-25T11:59:00Z",
       last_successful_scan_at: "2026-03-25T12:00:00Z",
-      records: [{ pr_number: 86123, title: "Wallet" }],
+      records: [{ pr_number: "86123", title: "Wallet" }],
       scan_history: [{
         scanned_at: "2026-03-25T12:00:00Z",
-        new_pr_numbers: [86123],
+        new_pr_numbers: ["86123"],
         updated_pr_numbers: ["oops", 86111],
       }],
     });
 
     expect(state.last_successful_scan_at).toBe("2026-03-25T12:00:00.000Z");
     expect(state.records).toHaveLength(1);
+    expect(state.records[0].pr_number).toBe(86123);
+    expect(state.scan_history[0].new_pr_numbers).toEqual([86123]);
     expect(state.scan_history[0].updated_pr_numbers).toEqual([86111]);
   });
 });

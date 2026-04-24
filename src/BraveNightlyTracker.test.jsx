@@ -1,4 +1,3 @@
-import React from "react";
 import { act } from "react";
 import ReactDOM from "react-dom/client";
 import BraveNightlyTracker from "./BraveNightlyTracker.jsx";
@@ -299,6 +298,7 @@ describe("BraveNightlyTracker", () => {
 
   test("saving a token reports partial success when rate-limit refresh fails", async () => {
     await renderAndInit(root);
+    fetchGitHubJson.mockClear();
 
     const settingsButton = findButton(container, "settings");
     await act(async () => {
@@ -308,9 +308,7 @@ describe("BraveNightlyTracker", () => {
     const tokenInput = container.querySelector("input[type=password]");
     await setInputValue(tokenInput, "ghp_session_only");
 
-    fetchGitHubJson
-      .mockRejectedValueOnce(new Error("Network down"))
-      .mockRejectedValueOnce(new Error("Network down"));
+    fetchGitHubJson.mockRejectedValueOnce(new Error("Network down"));
 
     const saveButton = findButton(container, "save token");
     await act(async () => {
@@ -320,6 +318,7 @@ describe("BraveNightlyTracker", () => {
 
     expect(container.textContent).toContain("GitHub token saved for this tab, but rate limits could not be refreshed.");
     expect(container.textContent).toContain("GitHub rate limits could not be refreshed");
+    expect(fetchGitHubJson).toHaveBeenCalledTimes(1);
   });
 
   test("shows Leo-assisted workflow pill instead of model mode text", async () => {
@@ -408,6 +407,8 @@ describe("BraveNightlyTracker", () => {
     });
 
     expect(container.textContent).toContain("Copy failed");
+    expect(container.textContent).toContain("Manual copy");
+    expect(container.querySelector('textarea[aria-label="Manual copy text"]').value).toContain("PR #86123");
     document.execCommand = originalExecCommand;
   });
 
@@ -421,6 +422,57 @@ describe("BraveNightlyTracker", () => {
 
     expect(container.textContent).toContain("Add wallet network health indicator in panel");
     expect(container.textContent).not.toContain("No Brave PR history yet");
+  });
+
+  test("search filters the review queue across PR signals", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR, MOCK_PRIVACY_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    const searchInput = container.querySelector("#tracker-queue-search");
+    expect(searchInput).toBeTruthy();
+
+    await setInputValue(searchInput, "fingerprinting");
+
+    expect(container.textContent).toContain("Harden fingerprinting protections");
+    expect(container.textContent).not.toContain("Add wallet network health indicator");
+
+    const clearButton = findButton(container, "clear search");
+    await act(async () => {
+      clearButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(container.textContent).toContain("Add wallet network health indicator");
+    expect(container.textContent).toContain("Harden fingerprinting protections");
+  });
+
+  test("copies a visible queue summary for the current filtered view", async () => {
+    storageGetJSON.mockImplementation(async (key, fallback) => {
+      if (key === "brave-nightly-v3:cache") return [MOCK_FEATURE_PR, MOCK_PRIVACY_PR];
+      return fallback;
+    });
+
+    await renderAndInit(root);
+
+    const searchInput = container.querySelector("#tracker-queue-search");
+    await setInputValue(searchInput, "wallet");
+
+    const copyButton = findButton(container, "copy visible summary");
+    expect(copyButton).toBeTruthy();
+
+    await act(async () => {
+      copyButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+    });
+
+    expect(globalThis.navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+    const copied = String(globalThis.navigator.clipboard.writeText.mock.calls[0][0]);
+    expect(copied).toContain("#86123");
+    expect(copied).not.toContain("#86111");
+    expect(container.textContent).toContain("Copied queue snapshot");
   });
 
   test("noise PRs are hidden by default via the hide noise toggle", async () => {

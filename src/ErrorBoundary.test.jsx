@@ -1,4 +1,3 @@
-import React from "react";
 import { act } from "react";
 import ReactDOM from "react-dom/client";
 import ErrorBoundary from "./ErrorBoundary.jsx";

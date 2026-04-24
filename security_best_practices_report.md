@@ -12,6 +12,12 @@ Confirmed findings:
 
 All confirmed repo-level issues found during this review were fixed. The dependency audit is now clean (`npm audit` reports `0` vulnerabilities), and the full test/build flow still passes.
 
+Follow-up hardening added after the initial review:
+
+- ESLint is part of the default project check.
+- `scripts/security-check.mjs` blocks common dangerous DOM APIs and accidental GitHub token persistence patterns.
+- CI and Pages deployment now run the full project check instead of only testing/building selected steps.
+
 ## High Severity
 
 ### SEC-001: GitHub personal access token was persisted in browser storage
@@ -112,6 +118,8 @@ The experimental Anthropic classifier module remains present in `src/lib/classif
 
 Executed successfully after fixes:
 
+- `npm run lint`
+- `npm run security:check`
 - `npm test`
 - `npm run build`
 - `npm audit --json`

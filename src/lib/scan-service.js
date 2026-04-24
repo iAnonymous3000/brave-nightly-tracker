@@ -30,7 +30,7 @@ export async function runScan({
   const scanAt = now instanceof Date ? now.toISOString() : new Date(now).toISOString();
   const existingByNumber = new Map(existingRecords.map((record) => [record.pr_number, record]));
   const warnings = [];
-  let incoming = [];
+  let incoming;
   let checkpointSafe = true;
   const checkpointBlockedReasons = [];
 

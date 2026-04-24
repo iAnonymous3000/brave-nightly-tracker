@@ -15,6 +15,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       SCAN_STATE_BRANCH: scan-data
       SCAN_WORKTREE_DIR: .scheduled-scan-worktree
