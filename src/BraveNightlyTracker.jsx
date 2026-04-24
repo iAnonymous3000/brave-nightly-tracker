@@ -229,6 +229,9 @@ const TRACKER_GLOBAL_STYLES = `
     .tracker-card-actions {
       width: 100%;
     }
+    .tracker-card-meta {
+      flex: 0 1 auto;
+    }
     .tracker-card-actions {
       margin-left: 0;
       justify-content: stretch;
@@ -250,6 +253,17 @@ const TRACKER_GLOBAL_STYLES = `
     }
     .tracker-queue-actions > button {
       flex: 1 1 140px;
+    }
+    .tracker-shell button,
+    .tracker-shell input,
+    .tracker-shell textarea,
+    .tracker-shell select {
+      min-height: 44px !important;
+    }
+    .tracker-shell input,
+    .tracker-shell textarea,
+    .tracker-shell select {
+      font-size: 16px !important;
     }
   }
 `;
@@ -460,8 +474,8 @@ function ToggleSwitch({
       aria-describedby={describedBy}
       onClick={onClick}
       style={{
-        width: 56,
-        height: 36,
+        width: 64,
+        height: 44,
         borderRadius: CONTROL_RADIUS,
         background: checked ? "#fb542b" : "#1a1a20",
         border: checked ? "1px solid #fb542b" : "1px solid #232530",
@@ -475,10 +489,10 @@ function ToggleSwitch({
         aria-hidden="true"
         style={{
           position: "absolute",
-          top: 3,
-          left: checked ? 25 : 3,
-          width: 28,
-          height: 28,
+          top: 4,
+          left: checked ? 26 : 4,
+          width: 34,
+          height: 34,
           borderRadius: "50%",
           background: "#fff",
           transition: "left 0.15s ease",

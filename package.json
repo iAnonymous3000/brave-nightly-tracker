@@ -11,6 +11,7 @@
     "security:check": "node scripts/security-check.mjs",
     "security:audit": "npm audit",
     "test": "vitest run",
+    "test:mobile": "playwright test",
     "test:watch": "vitest",
     "scan:scheduled": "node scripts/run-scheduled-scan.mjs",
     "check": "npm run lint && npm run security:check && npm run security:audit && npm run test && npm run build"
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.59.1",
     "@vitejs/plugin-react": "^4.3.4",
     "eslint": "^10.2.1",
     "globals": "^17.5.0",
