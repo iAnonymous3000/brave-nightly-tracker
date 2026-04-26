@@ -2,8 +2,8 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-04-25T16:52:45.860Z",
-  "last_successful_scan_at": "2026-04-25T16:52:45.860Z",
+  "last_attempted_scan_at": "2026-04-26T16:53:37.574Z",
+  "last_successful_scan_at": "2026-04-26T16:53:37.574Z",
   "records": [
     {
       "pr_number": 35636,
@@ -8096,6 +8096,36 @@
       "classification_input_hash": "Add `regex-path-template` debounce action type|1.90.x - Nightly|The existing debounce action can only concatenate capture groups, which cannot express some complicated URL transformations. This change adds a new debounce action type that constructs redirect URLs by substituting regex capture groups into a template URL specified by new field . The URL template accepts $1..$9 plac...|0",
       "first_seen_at": "2026-03-27T17:01:35.973Z",
       "last_scanned_at": "2026-03-27T17:01:35.973Z"
+    },
+    {
+      "pr_number": 35878,
+      "title": "[iOS] [AI Chat] Replace Skia with UIKit for image decoding & scaling",
+      "author": "kylehickinson",
+      "merged_at": "2026-04-26",
+      "merged_at_full": "2026-04-26T13:41:16.000Z",
+      "updated_at": "2026-04-26T13:41:26.000Z",
+      "url": "https://github.com/brave/brave-core/pull/35878",
+      "labels": [],
+      "milestone": "1.91.x - Nightly",
+      "body_excerpt": "Skia's requires the usage of a which is not set in Chromium iOS so the shared scale logic fails a CHECK and crashes at runtime. Resolves https://github.com/brave/brave-browser/issues/54936",
+      "body": "Skia's   requires the usage of a   which is not set in Chromium iOS so the shared scale logic fails a CHECK and crashes at runtime.\n\n \nResolves https://github.com/brave/brave-browser/issues/54936",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/35878",
+      "changed_files_count": 1,
+      "key_paths": [
+        "ios/browser/ui/webui/ai_chat/ai_chat_ui_page_handler.mm"
+      ],
+      "file_paths": [
+        "ios/browser/ui/webui/ai_chat/ai_chat_ui_page_handler.mm"
+      ],
+      "category": "UI/UX",
+      "impact": "medium",
+      "summary": "[AI Chat] Replace Skia with UIKit for image decoding & scaling.",
+      "is_feature": false,
+      "confidence": 0.5,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[iOS] [AI Chat] Replace Skia with UIKit for image decoding & scaling|1.91.x - Nightly|Skia's requires the usage of a which is not set in Chromium iOS so the shared scale logic fails a CHECK and crashes at runtime. Resolves https://github.com/brave/brave-browser/issues/54936|1|ios/browser/ui/webui/ai_chat/ai_chat_ui_page_handler.mm",
+      "first_seen_at": "2026-04-26T16:53:37.574Z",
+      "last_scanned_at": "2026-04-26T16:53:37.574Z"
     },
     {
       "pr_number": 35885,
@@ -33226,32 +33256,25 @@
         35858
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-04-26T16:53:37.574Z",
+      "scanned_at": "2026-04-26T16:53:37.574Z",
+      "total_results": 1,
+      "new_pr_numbers": [
+        35878
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-04-25T16:52:45.860Z",
-    "merged_since": "2026-04-24T17:05:35.833Z",
-    "incoming_count": 17,
-    "total_cached_records": 913,
-    "total_results": 17,
+    "scan_at": "2026-04-26T16:53:37.574Z",
+    "merged_since": "2026-04-25T16:52:45.860Z",
+    "incoming_count": 1,
+    "total_cached_records": 914,
+    "total_results": 1,
     "new_pr_numbers": [
-      35636,
-      35739,
-      35885,
-      35896,
-      35882,
-      35889,
-      35883,
-      35887,
-      35877,
-      35884,
-      35880,
-      35718,
-      35890,
-      35788,
-      35879,
-      35846,
-      35858
+      35878
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
