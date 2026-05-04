@@ -2,21 +2,268 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-05-03T16:58:45.381Z",
-  "merged_since": "2026-05-02T16:57:29.045Z",
-  "incoming_count": 0,
-  "total_cached_records": 800,
+  "generated_at": "2026-05-04T17:46:20.259Z",
+  "merged_since": "2026-05-03T16:58:45.381Z",
+  "incoming_count": 7,
+  "total_cached_records": 772,
   "latest_scan": {
-    "scan_at": "2026-05-03T16:58:45.381Z",
-    "total_results": 0,
-    "new_pr_numbers": [],
+    "scan_at": "2026-05-04T17:46:20.259Z",
+    "total_results": 7,
+    "new_pr_numbers": [
+      36069,
+      36100,
+      36120,
+      36132,
+      36133,
+      36119,
+      36116
+    ],
     "updated_pr_numbers": []
   },
   "checkpoint_safe": true,
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
   "warnings": [
-    "Pruned 43 older unstarred PRs from local cache to stay within storage limits."
+    "Pruned 35 older unstarred PRs from local cache to stay within storage limits."
   ],
-  "prs": []
+  "prs": [
+    {
+      "pr_number": 36069,
+      "title": "[Polkadot] [Wallet] add flag for Polkadot",
+      "author": "cmazakas",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T15:50:29.000Z",
+      "updated_at": "2026-05-04T16:04:53.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36069",
+      "labels": [
+        "feature/web3/wallet",
+        "QA/No"
+      ],
+      "milestone": "1.92.x - Nightly",
+      "body_excerpt": "Enable experimental usage of Polkadot MVP, which includes only relaychain support for Polkadot mainnet and Westend testnet.",
+      "body": "Enable experimental usage of Polkadot MVP, which includes only relaychain support for Polkadot mainnet and Westend testnet.",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36069",
+      "changed_files_count": 1,
+      "key_paths": [
+        "browser/about_flags.cc"
+      ],
+      "file_paths": [
+        "browser/about_flags.cc"
+      ],
+      "category": "Brave Wallet",
+      "impact": "high",
+      "summary": "[Wallet] add flag for Polkadot.",
+      "is_feature": true,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[Polkadot] [Wallet] add flag for Polkadot|feature/web3/wallet|QA/No|1.92.x - Nightly|Enable experimental usage of Polkadot MVP, which includes only relaychain support for Polkadot mainnet and Westend testnet.|1|browser/about_flags.cc",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36132,
+      "title": "[Android] Fixed background outline when performing a password search",
+      "author": "AlexeyBarabash",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T14:10:27.000Z",
+      "updated_at": "2026-05-04T16:04:16.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36132",
+      "labels": [],
+      "milestone": "1.92.x - Nightly",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/55182 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Screenshot&nbsp;...",
+      "body": "Resolves https://github.com/brave/brave-browser/issues/55182\n\n \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Screenshot&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<img width=\"1080\" height=\"2400\" alt=\"image\" src=\"https://github.com/user-attachments/assets/27b9b85b-9d62-4c4b-a2f6-07fe6a48d2ae\" />\n--|--",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36132",
+      "changed_files_count": 1,
+      "key_paths": [
+        "android/java/org/chromium/chrome/browser/password_manager/settings/PasswordSettings.java"
+      ],
+      "file_paths": [
+        "android/java/org/chromium/chrome/browser/password_manager/settings/PasswordSettings.java"
+      ],
+      "category": "UI/UX",
+      "impact": "high",
+      "summary": "Fixed background outline when performing a password search.",
+      "is_feature": true,
+      "confidence": 0.58,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[Android] Fixed background outline when performing a password search|1.92.x - Nightly|Resolves https://github.com/brave/brave-browser/issues/55182 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Screenshot&nbsp;...|1|android/java/org/chromium/chrome/browser/password_manager/settings/PasswordSettings.java",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36100,
+      "title": "[Wallet]: Update Create Account Modal UI",
+      "author": "Douglashdaniel",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T13:36:58.000Z",
+      "updated_at": "2026-05-04T16:04:40.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36100",
+      "labels": [
+        "feature/web3/wallet"
+      ],
+      "milestone": "1.92.x - Nightly",
+      "body_excerpt": "## Description Updates the UI to the new figma designs Resolves <https://github.com/brave/brave-browser/issues/55180> <img width=\"667\" height=\"509\" alt=\"Screenshot 21\" src=\"https://github.com/user-attachments/assets/be78b924-df46-46fe-bf1e-f915f1ba3de8\" /> | <img width=\"771\" height=\"591\" alt=\"Screenshot 23\" src=\"htt...",
+      "body": "## Description \n\nUpdates the   UI to the new figma designs\n\n \nResolves <https://github.com/brave/brave-browser/issues/55180>\n\n<img width=\"667\" height=\"509\" alt=\"Screenshot 21\" src=\"https://github.com/user-attachments/assets/be78b924-df46-46fe-bf1e-f915f1ba3de8\" /> | <img width=\"771\" height=\"591\" alt=\"Screenshot 23\" src=\"https://github.com/user-attachments/assets/10b42770-1b48-49fc-ac0b-7d96cf9e4461\" />\n--|--\n\n \n\n \n\n## Test Plan:\n1. Open the   and navigate to the   page\n2. Click on the   button\n3. Select an account type and you should see the new UI\n4. Should show the account type   along with the  \n5. Test this for all account types\n\nhttps://github.com/user-attachments/assets/c4760e36-e6a9-4c11-ade7-669175d3fbff",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36100",
+      "changed_files_count": 4,
+      "key_paths": [
+        "components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/create-account-modal.tsx",
+        "components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/style.ts",
+        "components/brave_wallet_ui/components/desktop/popup-modals/index.tsx",
+        "components/brave_wallet_ui/components/desktop/popup-modals/style.ts"
+      ],
+      "file_paths": [
+        "components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/create-account-modal.tsx",
+        "components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/style.ts",
+        "components/brave_wallet_ui/components/desktop/popup-modals/index.tsx",
+        "components/brave_wallet_ui/components/desktop/popup-modals/style.ts"
+      ],
+      "category": "Brave Wallet",
+      "impact": "high",
+      "summary": ": Update Create Account Modal UI.",
+      "is_feature": true,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[Wallet]: Update Create Account Modal UI|feature/web3/wallet|1.92.x - Nightly|## Description Updates the UI to the new figma designs Resolves <https://github.com/brave/brave-browser/issues/55180> <img width=\"667\" height=\"509\" alt=\"Screenshot 21\" src=\"https://github.com/user-attachments/assets/be78b924-df46-46fe-bf1e-f915f1ba3de8\" /> | <img width=\"771\" height=\"591\" alt=\"Screenshot 23\" src=\"htt...|4|components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/create-account-modal.tsx|components/brave_wallet_ui/components/desktop/popup-modals/add-account-modal/style.ts|components/brave_wallet_ui/components/desktop/popup-modals/index.tsx|components/brave_wallet_ui/components/desktop/popup-modals/style.ts",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36119,
+      "title": "Remove device_info header inclusion",
+      "author": "supermassive",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T04:32:30.000Z",
+      "updated_at": "2026-05-04T12:03:34.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36119",
+      "labels": [],
+      "milestone": "1.92.x - Nightly",
+      "body_excerpt": "Remainings after https://github.com/brave/brave-core/pull/35958/changes",
+      "body": "Remainings after https://github.com/brave/brave-core/pull/35958/changes",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36119",
+      "changed_files_count": 1,
+      "key_paths": [
+        "ios/browser/api/sync/brave_sync_api.mm"
+      ],
+      "file_paths": [
+        "ios/browser/api/sync/brave_sync_api.mm"
+      ],
+      "category": "Other",
+      "impact": "medium",
+      "summary": "Remove device_info header inclusion.",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Remove device_info header inclusion|1.92.x - Nightly|Remainings after https://github.com/brave/brave-core/pull/35958/changes|1|ios/browser/api/sync/brave_sync_api.mm",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36116,
+      "title": "[git-cr] Introducing `git cr mv` and `git cr follow-renames`",
+      "author": "cdesouza-chromium",
+      "merged_at": "2026-05-03",
+      "merged_at_full": "2026-05-03T17:53:14.000Z",
+      "updated_at": "2026-05-03T23:50:28.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36116",
+      "labels": [],
+      "milestone": "1.92.x - Nightly",
+      "body_excerpt": "These are helpers for the rebase process, in particular involve file renames. These helpers are supposed to be intuitive on their use. These commands do something similar, and there's overlap between them, but they are for different purposes. What happens when you use : * Move source to destination * Correct shadowe...",
+      "body": "These are helpers for the rebase process, in particular involve file\nrenames. These helpers are supposed to be intuitive on their use. These\ncommands do something similar, and there's overlap between them, but\nthey are for different purposes.\n\nWhat happens when you use  :\n\n * Move source to destination\n * Correct shadowed file inclusion for  \n * Corrects header guards for the new path\n * Corrects all references elsewhere for that file inclusion\n * Deletes stale patches if moving plasters.\n\nWhat happens when you use  :\n\nFollow renames has a narrow purpose of taking git changes, checking\nwhich files got renamed, and moving only those particular files to a new\nlocation. It will do nearly everything else identical to  .\n\nResolves https://github.com/brave/brave-browser/issues/55189",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36116",
+      "changed_files_count": 11,
+      "key_paths": [
+        "tools/cr/source_rewrite.py",
+        "tools/cr/git_cr_follow_renames.py",
+        "tools/cr/git_cr_mv.py",
+        "tools/cr/git_cr.py",
+        "tools/cr/git_cr_follow_renames_test.py",
+        "tools/cr/git_cr_mv_test.py",
+        "tools/cr/source_rewrite_test.py",
+        "tools/cr/user_validation_error.py"
+      ],
+      "file_paths": [
+        "tools/cr/git_cr.py",
+        "tools/cr/git_cr_follow_renames.py",
+        "tools/cr/git_cr_follow_renames_test.py",
+        "tools/cr/git_cr_mv.py",
+        "tools/cr/git_cr_mv_test.py",
+        "tools/cr/plaster.py",
+        "tools/cr/plaster_test.py",
+        "tools/cr/source_rewrite.py",
+        "tools/cr/source_rewrite_test.py",
+        "tools/cr/test/fake_chromium_src.py",
+        "tools/cr/user_validation_error.py"
+      ],
+      "category": "Other",
+      "impact": "medium",
+      "summary": "Introducing `git cr mv` and `git cr follow-renames`.",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[git-cr] Introducing `git cr mv` and `git cr follow-renames`|1.92.x - Nightly|These are helpers for the rebase process, in particular involve file renames. These helpers are supposed to be intuitive on their use. These commands do something similar, and there's overlap between them, but they are for different purposes. What happens when you use : * Move source to destination * Correct shadowe...|11|tools/cr/source_rewrite.py|tools/cr/git_cr_follow_renames.py|tools/cr/git_cr_mv.py|tools/cr/git_cr.py|tools/cr/git_cr_follow_renames_test.py|tools/cr/git_cr_mv_test.py|tools/cr/source_rewrite_test.py|tools/cr/user_validation_error.py",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36133,
+      "title": "Disable flaky Chromium test PageStabilityMetricsTest.Paint on Linux",
+      "author": "netzenbot",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T15:45:12.000Z",
+      "updated_at": "2026-05-04T16:04:04.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36133",
+      "labels": [],
+      "milestone": null,
+      "body_excerpt": "## Summary Disables the intermittent Chromium test on Linux by adding it to . **Note: This is a Chromium test** (located in , not in ). ## Root Cause Brave's cosmetic filters ( ) inject polling and MutationObserver on all pages, which prevents Blink's from reaching its 500ms quiet window needed for . The Paint test...",
+      "body": "## Summary\n\nDisables the intermittent Chromium test   on Linux by adding it to  .\n\n**Note: This is a Chromium test** (located in  , not in  ).\n\n## Root Cause\n\nBrave's cosmetic filters ( ) inject   polling and MutationObserver on all pages, which prevents Blink's   from reaching its 500ms quiet window needed for  . The Paint test resolves the network request after paint stability, then waits for the   histogram — which is never recorded because   never fires.\n\n- **Chromium upstream status**: 2.5% upstream flake rate over 30 days per LUCI Analysis (occasional upstream failures). Brave's cosmetic filters exacerbate the failure.\n- **Brave modifications**: Brave's cosmetic filters in   inject periodic polling that interferes with  .\n\nSame root cause as:\n-   (disabled on Linux, #54205)\n-   (disabled on Linux, #54021)\n-   (disabled on Windows, #54186)\n\n## Fix\n\nAdded   to  , grouped with the existing related entries.\n\n## Test Plan\nRan npm run format - passed\nRan npm run presubmit - passed\nFilter-file-only change: build, gn_check, and test runs skipped per workflow\nCI passes cleanly\n\nResolves https://github.com/brave/brave-browser/issues/54503",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36133",
+      "changed_files_count": 1,
+      "key_paths": [
+        "test/filters/browser_tests-linux.filter"
+      ],
+      "file_paths": [
+        "test/filters/browser_tests-linux.filter"
+      ],
+      "category": "Infrastructure",
+      "impact": "low",
+      "summary": "Disable flaky Chromium test PageStabilityMetricsTest.Paint on Linux.",
+      "is_feature": false,
+      "confidence": 0.9299999999999999,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Disable flaky Chromium test PageStabilityMetricsTest.Paint on Linux|## Summary Disables the intermittent Chromium test on Linux by adding it to . **Note: This is a Chromium test** (located in , not in ). ## Root Cause Brave's cosmetic filters ( ) inject polling and MutationObserver on all pages, which prevents Blink's from reaching its 500ms quiet window needed for . The Paint test...|1|test/filters/browser_tests-linux.filter",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    },
+    {
+      "pr_number": 36120,
+      "title": "Disable SearchEngineChoiceDialogBrowserTest extension DSE test on Linux",
+      "author": "netzenbot",
+      "merged_at": "2026-05-04",
+      "merged_at_full": "2026-05-04T15:39:53.000Z",
+      "updated_at": "2026-05-04T16:04:28.000Z",
+      "url": "https://github.com/brave/brave-core/pull/36120",
+      "labels": [],
+      "milestone": null,
+      "body_excerpt": "## Summary - Disable on Linux via filter file **Note: This is a Chromium test** (located in ). ## Root Cause on Linux leaves null (extension DSEs are unsupported on Linux) while stays . Brave's override ( ) causes to record the histogram twice with differing conditions ( and ), failing the assertion that expects exa...",
+      "body": "## Summary\n- Disable   on Linux via filter file\n\n**Note: This is a Chromium test** (located in  ).\n\n## Root Cause\n  on Linux leaves   null (extension DSEs are unsupported on Linux) while   stays  . Brave's   override ( ) causes   to record the   histogram twice with differing conditions (  and  ), failing the   assertion that expects exactly 1 sample.\n\n- **Chromium upstream status**: Already disabled on Windows in upstream source (  →  ). Upstream TODO   acknowledges the broken extension DSE test setup (\"this is not the right way to set an extension-provided DSE\"). Stable upstream on Linux: 0.3% flake rate over 30 days per LUCI Analysis.\n- **Brave modifications**: Brave modifies   via   (adds   pref check) and   via   (changes profile selection to  ).\n\n## Fix\nAdd filter entry to   to disable this specific test on Linux. The search engine choice dialog is Chrome-specific functionality that Brave disables for non-Chrome builds.\n\n## Test Plan\nRan npm run format - passed (no changes)\nRan npm run presubmit - passed\nFilter-file-only change: build, gn_check, and test runs skipped per workflow rules\nCI passes cleanly\n\nResolves https://github.com/brave/brave-browser/issues/54542",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/36120",
+      "changed_files_count": 1,
+      "key_paths": [
+        "test/filters/browser_tests-linux.filter"
+      ],
+      "file_paths": [
+        "test/filters/browser_tests-linux.filter"
+      ],
+      "category": "Infrastructure",
+      "impact": "noise",
+      "summary": "Disable SearchEngineChoiceDialogBrowserTest extension DSE test on Linux.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Disable SearchEngineChoiceDialogBrowserTest extension DSE test on Linux|## Summary - Disable on Linux via filter file **Note: This is a Chromium test** (located in ). ## Root Cause on Linux leaves null (extension DSEs are unsupported on Linux) while stays . Brave's override ( ) causes to record the histogram twice with differing conditions ( and ), failing the assertion that expects exa...|1|test/filters/browser_tests-linux.filter",
+      "first_seen_at": "2026-05-04T17:46:20.259Z",
+      "last_scanned_at": "2026-05-04T17:46:20.259Z"
+    }
+  ]
 }
