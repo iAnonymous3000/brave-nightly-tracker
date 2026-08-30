@@ -2,147 +2,21 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-08-29T19:19:53.879Z",
-  "merged_since": "2026-08-29T00:29:57.282Z",
-  "incoming_count": 3,
-  "total_cached_records": 792,
+  "generated_at": "2026-08-30T19:13:37.084Z",
+  "merged_since": "2026-08-29T19:19:53.879Z",
+  "incoming_count": 0,
+  "total_cached_records": 744,
   "latest_scan": {
-    "scan_at": "2026-08-29T19:19:53.879Z",
-    "total_results": 3,
-    "new_pr_numbers": [
-      39470,
-      39453,
-      38995
-    ],
+    "scan_at": "2026-08-30T19:13:37.084Z",
+    "total_results": 0,
+    "new_pr_numbers": [],
     "updated_pr_numbers": []
   },
   "checkpoint_safe": true,
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
-  "warnings": [],
-  "prs": [
-    {
-      "pr_number": 39470,
-      "title": "Fix Brave Wallet warnings",
-      "author": "simoarpe",
-      "merged_at": "2026-08-29",
-      "merged_at_full": "2026-08-29T11:30:35.000Z",
-      "updated_at": "2026-08-29T11:30:45.000Z",
-      "url": "https://github.com/brave/brave-core/pull/39470",
-      "labels": [
-        "feature/web3/wallet"
-      ],
-      "milestone": "1.96.x - Nightly",
-      "body_excerpt": "## Resolves https://github.com/brave/brave-browser/issues/45776 This PR fixes several warnings affecting Brave Wallet classes: , , , and .",
-      "body": "## Resolves https://github.com/brave/brave-browser/issues/45776\n\nThis PR fixes several warnings affecting Brave Wallet classes:  ,  ,  , and  .",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/39470",
-      "changed_files_count": 4,
-      "key_paths": [
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransactionFees.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransaction.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/WalletConstants.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/Utils.java"
-      ],
-      "file_paths": [
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransaction.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransactionFees.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/Utils.java",
-        "android/java/org/chromium/chrome/browser/crypto_wallet/util/WalletConstants.java"
-      ],
-      "category": "Brave Wallet",
-      "impact": "medium",
-      "summary": "Fix Brave Wallet warnings.",
-      "is_feature": false,
-      "confidence": 0.93,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "Fix Brave Wallet warnings|feature/web3/wallet|1.96.x - Nightly|## Resolves https://github.com/brave/brave-browser/issues/45776 This PR fixes several warnings affecting Brave Wallet classes: , , , and .|4|android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransactionFees.java|android/java/org/chromium/chrome/browser/crypto_wallet/util/ParsedTransaction.java|android/java/org/chromium/chrome/browser/crypto_wallet/util/WalletConstants.java|android/java/org/chromium/chrome/browser/crypto_wallet/util/Utils.java",
-      "first_seen_at": "2026-08-29T19:19:53.879Z",
-      "last_scanned_at": "2026-08-29T19:19:53.879Z"
-    },
-    {
-      "pr_number": 39453,
-      "title": "[Android] Implement bottom bar parity with bottom navigation controls",
-      "author": "samartnik",
-      "merged_at": "2026-08-29",
-      "merged_at_full": "2026-08-29T10:24:01.000Z",
-      "updated_at": "2026-08-29T10:24:03.000Z",
-      "url": "https://github.com/brave/brave-core/pull/39453",
-      "labels": [],
-      "milestone": "1.96.x - Nightly",
-      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/58448",
-      "body": "Resolves https://github.com/brave/brave-browser/issues/58448",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/39453",
-      "changed_files_count": 19,
-      "key_paths": [
-        "android/java/org/chromium/chrome/browser/toolbar/BraveToolbarManager.java",
-        "browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarCoordinator.java",
-        "android/java/org/chromium/chrome/browser/bottombar/BraveBottomBarActionCoordinator.java",
-        "browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarButtonManager.java",
-        "rewrite/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarView.java.yaml",
-        "browser/ui/android/bottombar/BUILD.gn",
-        "patches/chrome-browser-ui-android-bottombar-java-src-org-chromium-chrome-browser-ui-bottombar-BottomBarView.java.patch",
-        "android/brave_java_sources.gni"
-      ],
-      "file_paths": [
-        "android/brave_java_sources.gni",
-        "android/java/org/chromium/chrome/browser/bottombar/BraveBottomBarActionCoordinator.java",
-        "android/java/org/chromium/chrome/browser/toolbar/BraveToolbarManager.java",
-        "browser/ui/android/bottombar/BUILD.gn",
-        "browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarButtonManager.java",
-        "browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarCoordinator.java",
-        "build/android/config.gni",
-        "patches/chrome-android-java-src-org-chromium-chrome-browser-bottombar-BottomBarContainerCoordinator.java.patch",
-        "patches/chrome-browser-flags-android-java-src-org-chromium-chrome-browser-flags-ChromeFeatureList.java.patch",
-        "patches/chrome-browser-ui-android-actions-java-src-org-chromium-chrome-browser-ui-actions-ActionId.java.patch",
-        "patches/chrome-browser-ui-android-bottombar-BUILD.gn.patch",
-        "patches/chrome-browser-ui-android-bottombar-java-src-org-chromium-chrome-browser-ui-bottombar-BottomBarCoordinator.java.patch",
-        "patches/chrome-browser-ui-android-bottombar-java-src-org-chromium-chrome-browser-ui-bottombar-BottomBarView.java.patch",
-        "rewrite/chrome/android/java/src/org/chromium/chrome/browser/bottombar/BottomBarContainerCoordinator.java.yaml",
-        "rewrite/chrome/browser/flags/android/java/src/org/chromium/chrome/browser/flags/ChromeFeatureList.java.yaml",
-        "rewrite/chrome/browser/ui/android/actions/java/src/org/chromium/chrome/browser/ui/actions/ActionId.java.yaml",
-        "rewrite/chrome/browser/ui/android/bottombar/BUILD.gn.yaml",
-        "rewrite/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarCoordinator.java.yaml",
-        "rewrite/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarView.java.yaml"
-      ],
-      "category": "UI/UX",
-      "impact": "medium",
-      "summary": "Implement bottom bar parity with bottom navigation controls.",
-      "is_feature": false,
-      "confidence": 0.5,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[Android] Implement bottom bar parity with bottom navigation controls|1.96.x - Nightly|Resolves https://github.com/brave/brave-browser/issues/58448|19|android/java/org/chromium/chrome/browser/toolbar/BraveToolbarManager.java|browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarCoordinator.java|android/java/org/chromium/chrome/browser/bottombar/BraveBottomBarActionCoordinator.java|browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BraveBottomBarButtonManager.java|rewrite/chrome/browser/ui/android/bottombar/java/src/org/chromium/chrome/browser/ui/bottombar/BottomBarView.java.yaml|browser/ui/android/bottombar/BUILD.gn|patches/chrome-browser-ui-android-bottombar-java-src-org-chromium-chrome-browser-ui-bottombar-BottomBarView.java.patch|android/brave_java_sources.gni",
-      "first_seen_at": "2026-08-29T19:19:53.879Z",
-      "last_scanned_at": "2026-08-29T19:19:53.879Z"
-    },
-    {
-      "pr_number": 38995,
-      "title": "[iOS] Set up a customDetent for QuickView bottom sheet",
-      "author": "nuo-xu",
-      "merged_at": "2026-08-29",
-      "merged_at_full": "2026-08-29T01:09:43.000Z",
-      "updated_at": "2026-08-29T01:09:53.000Z",
-      "url": "https://github.com/brave/brave-core/pull/38995",
-      "labels": [],
-      "milestone": "1.96.x - Nightly",
-      "body_excerpt": "- Resolves Before | After --- | --- <img width=70% alt=\"simulator_screenshot_F748C034-9528-4499-8C55-C7AE4A6AF8FE\" src=\"https://github.com/user-attachments/assets/928caff1-9e4a-48c7-9242-9092258a5f2e\" /> | <img width=70% alt=\"Image\" src=\"https://github.com/user-attachments/assets/5c278971-b418-4fc7-84f5-d42ab66d211c...",
-      "body": "- Resolves\n\nBefore | After\n--- | ---\n<img width=70%  alt=\"simulator_screenshot_F748C034-9528-4499-8C55-C7AE4A6AF8FE\" src=\"https://github.com/user-attachments/assets/928caff1-9e4a-48c7-9242-9092258a5f2e\" /> | <img width=70% alt=\"Image\" src=\"https://github.com/user-attachments/assets/5c278971-b418-4fc7-84f5-d42ab66d211c\" />",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/38995",
-      "changed_files_count": 1,
-      "key_paths": [
-        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BVC+TabManagerDelegate.swift"
-      ],
-      "file_paths": [
-        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BVC+TabManagerDelegate.swift"
-      ],
-      "category": "Other",
-      "impact": "medium",
-      "summary": "Set up a customDetent for QuickView bottom sheet.",
-      "is_feature": false,
-      "confidence": 0.42,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[iOS] Set up a customDetent for QuickView bottom sheet|1.96.x - Nightly|- Resolves Before | After --- | --- <img width=70% alt=\"simulator_screenshot_F748C034-9528-4499-8C55-C7AE4A6AF8FE\" src=\"https://github.com/user-attachments/assets/928caff1-9e4a-48c7-9242-9092258a5f2e\" /> | <img width=70% alt=\"Image\" src=\"https://github.com/user-attachments/assets/5c278971-b418-4fc7-84f5-d42ab66d211c...|1|ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BVC+TabManagerDelegate.swift",
-      "first_seen_at": "2026-08-29T19:19:53.879Z",
-      "last_scanned_at": "2026-08-29T19:19:53.879Z"
-    }
-  ]
+  "warnings": [
+    "Pruned 48 older unstarred PRs from local cache to stay within storage limits."
+  ],
+  "prs": []
 }
