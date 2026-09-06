@@ -2,9 +2,51 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-09-05T18:02:06.762Z",
-  "last_successful_scan_at": "2026-09-05T18:02:06.762Z",
+  "last_attempted_scan_at": "2026-09-06T18:10:06.581Z",
+  "last_successful_scan_at": "2026-09-06T18:10:06.581Z",
   "records": [
+    {
+      "pr_number": 39636,
+      "title": "Respect \"always allow\" for mailto in the external protocol dialog",
+      "author": "simonhong",
+      "merged_at": "2026-09-06",
+      "merged_at_full": "2026-09-06T07:43:21.000Z",
+      "updated_at": "2026-09-06T07:43:32.000Z",
+      "url": "https://github.com/brave/brave-core/pull/39636",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/16927 Brave doesn't auto-launch the OS mail client for mailto: links. This was a hand-written patch flipping upstream's to inside the mailto block, which also short-circuited the rest of GetBlockState(). Removed it with a plaster. mailto now falls through to t...",
+      "body": "- Resolves https://github.com/brave/brave-browser/issues/16927\n\nBrave doesn't auto-launch the OS mail client for mailto: links. This was\na hand-written patch flipping upstream's   to\n  inside the mailto block, which also short-circuited the rest\nof GetBlockState().\n\nRemoved it with a plaster. mailto now falls through to the policy\nand per-origin preference checks before reaching the function's trailing\n , so it is still prompted by default, but enterprise\npolicy and a remembered \"always allow\" now apply as for any other\nexternal scheme.\n\nTEST=BraveExternalProtocolHandlerTest*\n\nManual test:\n1. Launch brave without this change\n2. Load mailtolinkgenerator.com and click  \n3. Check dialog is launched\n4. Check   option and click accept button\n5. Click  \n6. Check dialog is still launched\n7. Launch brave with this change and fresh profile\n8. Repeat above 2 to 5 step\n9. Check dialog is not launched",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/39636",
+      "changed_files_count": 7,
+      "key_paths": [
+        "browser/external_protocol/external_protocol_handler_unittest.cc",
+        "browser/external_protocol/BUILD.gn",
+        "rewrite/chrome/browser/external_protocol/external_protocol_handler.cc.yaml",
+        "patches/chrome-browser-external_protocol-external_protocol_handler.cc.patch",
+        "chromium_src/chrome/browser/external_protocol/external_protocol_handler_unittest.cc",
+        "test/filters/unit_tests.filter",
+        "test/BUILD.gn"
+      ],
+      "file_paths": [
+        "browser/external_protocol/BUILD.gn",
+        "browser/external_protocol/external_protocol_handler_unittest.cc",
+        "chromium_src/chrome/browser/external_protocol/external_protocol_handler_unittest.cc",
+        "patches/chrome-browser-external_protocol-external_protocol_handler.cc.patch",
+        "rewrite/chrome/browser/external_protocol/external_protocol_handler.cc.yaml",
+        "test/BUILD.gn",
+        "test/filters/unit_tests.filter"
+      ],
+      "category": "UI/UX",
+      "impact": "high",
+      "summary": "Respect \"always allow\" for mailto in the external protocol dialog.",
+      "is_feature": true,
+      "confidence": 0.58,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Respect \"always allow\" for mailto in the external protocol dialog|1.97.x - Nightly|- Resolves https://github.com/brave/brave-browser/issues/16927 Brave doesn't auto-launch the OS mail client for mailto: links. This was a hand-written patch flipping upstream's to inside the mailto block, which also short-circuited the rest of GetBlockState(). Removed it with a plaster. mailto now falls through to t...|7|browser/external_protocol/external_protocol_handler_unittest.cc|browser/external_protocol/BUILD.gn|rewrite/chrome/browser/external_protocol/external_protocol_handler.cc.yaml|patches/chrome-browser-external_protocol-external_protocol_handler.cc.patch|chromium_src/chrome/browser/external_protocol/external_protocol_handler_unittest.cc|test/filters/unit_tests.filter|test/BUILD.gn",
+      "first_seen_at": "2026-09-06T18:10:06.581Z",
+      "last_scanned_at": "2026-09-06T18:10:06.581Z"
+    },
     {
       "pr_number": 39623,
       "title": "Upgrade from Chromium 153.0.8010.18 to Chromium 153.0.8010.28",
@@ -26874,38 +26916,6 @@
   ],
   "scan_history": [
     {
-      "id": "2026-07-27T17:47:29.830Z",
-      "scanned_at": "2026-07-27T17:47:29.830Z",
-      "total_results": 24,
-      "new_pr_numbers": [
-        38457,
-        38397,
-        38329,
-        38382,
-        37854,
-        38156,
-        38416,
-        38429,
-        38451,
-        38344,
-        38349,
-        38412,
-        38442,
-        38441,
-        38437,
-        38436,
-        38403,
-        38305,
-        38341,
-        38380,
-        38402,
-        38440,
-        38398,
-        38383
-      ],
-      "updated_pr_numbers": []
-    },
-    {
       "id": "2026-07-28T17:39:55.113Z",
       "scanned_at": "2026-07-28T17:39:55.113Z",
       "total_results": 36,
@@ -28235,31 +28245,30 @@
         39652
       ],
       "updated_pr_numbers": []
+    },
+    {
+      "id": "2026-09-06T18:10:06.581Z",
+      "scanned_at": "2026-09-06T18:10:06.581Z",
+      "total_results": 1,
+      "new_pr_numbers": [
+        39636
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-09-05T18:02:06.762Z",
-    "merged_since": "2026-09-04T18:55:40.493Z",
-    "incoming_count": 9,
-    "total_cached_records": 729,
-    "total_results": 9,
+    "scan_at": "2026-09-06T18:10:06.581Z",
+    "merged_since": "2026-09-05T18:02:06.762Z",
+    "incoming_count": 1,
+    "total_cached_records": 730,
+    "total_results": 1,
     "new_pr_numbers": [
-      39662,
-      39629,
-      39655,
-      39623,
-      39654,
-      39632,
-      39583,
-      39626,
-      39652
+      39636
     ],
     "updated_pr_numbers": [],
     "checkpoint_safe": true,
     "checkpoint_advanced": true,
     "checkpoint_blocked_reasons": [],
-    "warnings": [
-      "Pruned 48 older unstarred PRs from local cache to stay within storage limits."
-    ]
+    "warnings": []
   }
 }
