@@ -2,140 +2,21 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-10-23T19:52:55.206Z",
-  "merged_since": "2026-10-22T19:52:58.347Z",
-  "incoming_count": 3,
-  "total_cached_records": 700,
+  "generated_at": "2026-10-24T18:40:57.209Z",
+  "merged_since": "2026-10-23T19:52:55.206Z",
+  "incoming_count": 0,
+  "total_cached_records": 656,
   "latest_scan": {
-    "scan_at": "2026-10-23T19:52:55.206Z",
-    "total_results": 3,
-    "new_pr_numbers": [
-      40961,
-      40822,
-      40956
-    ],
+    "scan_at": "2026-10-24T18:40:57.209Z",
+    "total_results": 0,
+    "new_pr_numbers": [],
     "updated_pr_numbers": []
   },
   "checkpoint_safe": true,
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
   "warnings": [
-    "Pruned 36 older unstarred PRs from local cache to stay within storage limits."
+    "Pruned 44 older unstarred PRs from local cache to stay within storage limits."
   ],
-  "prs": [
-    {
-      "pr_number": 40822,
-      "title": "Open new tab in split with same container",
-      "author": "sangwoo108",
-      "merged_at": "2026-10-23",
-      "merged_at_full": "2026-10-23T01:44:48.000Z",
-      "updated_at": "2026-10-23T12:04:40.000Z",
-      "url": "https://github.com/brave/brave-core/pull/40822",
-      "labels": [],
-      "milestone": null,
-      "body_excerpt": "\"Add Tab to New Split View\" should create a new tab in the same container. - Resolves https://github.com/brave/brave-browser/issues/59951",
-      "body": "\"Add Tab to New Split View\" should create a new tab in the same container.\n\n \n- Resolves https://github.com/brave/brave-browser/issues/59951",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40822",
-      "changed_files_count": 5,
-      "key_paths": [
-        "browser/ui/browser_commands.cc",
-        "browser/containers/containers_browsertest.cc",
-        "browser/ui/browser_commands.h",
-        "rewrite/chrome/browser/ui/browser_commands.cc.yaml",
-        "patches/chrome-browser-ui-browser_commands.cc.patch"
-      ],
-      "file_paths": [
-        "browser/containers/containers_browsertest.cc",
-        "browser/ui/browser_commands.cc",
-        "browser/ui/browser_commands.h",
-        "patches/chrome-browser-ui-browser_commands.cc.patch",
-        "rewrite/chrome/browser/ui/browser_commands.cc.yaml"
-      ],
-      "category": "UI/UX",
-      "impact": "high",
-      "summary": "Open new tab in split with same container.",
-      "is_feature": true,
-      "confidence": 0.7699999999999999,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "Open new tab in split with same container|\"Add Tab to New Split View\" should create a new tab in the same container. - Resolves https://github.com/brave/brave-browser/issues/59951|5|browser/ui/browser_commands.cc|browser/containers/containers_browsertest.cc|browser/ui/browser_commands.h|rewrite/chrome/browser/ui/browser_commands.cc.yaml|patches/chrome-browser-ui-browser_commands.cc.patch",
-      "first_seen_at": "2026-10-23T19:52:55.206Z",
-      "last_scanned_at": "2026-10-23T19:52:55.206Z"
-    },
-    {
-      "pr_number": 40961,
-      "title": "Mark brave scheme as browser handled",
-      "author": "bridiver",
-      "merged_at": "2026-10-23",
-      "merged_at_full": "2026-10-23T16:29:20.000Z",
-      "updated_at": "2026-10-23T16:29:31.000Z",
-      "url": "https://github.com/brave/brave-core/pull/40961",
-      "labels": [
-        "QA/No"
-      ],
-      "milestone": "1.100.x - Nightly",
-      "body_excerpt": "Brave scheme should be marked as browser handled",
-      "body": "Brave scheme should be marked as browser handled",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40961",
-      "changed_files_count": 2,
-      "key_paths": [
-        "browser/brave_content_browser_client.cc",
-        "browser/brave_content_browser_client.h"
-      ],
-      "file_paths": [
-        "browser/brave_content_browser_client.cc",
-        "browser/brave_content_browser_client.h"
-      ],
-      "category": "Other",
-      "impact": "medium",
-      "summary": "Mark brave scheme as browser handled.",
-      "is_feature": false,
-      "confidence": 0.42,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "Mark brave scheme as browser handled|QA/No|1.100.x - Nightly|Brave scheme should be marked as browser handled|2|browser/brave_content_browser_client.cc|browser/brave_content_browser_client.h",
-      "first_seen_at": "2026-10-23T19:52:55.206Z",
-      "last_scanned_at": "2026-10-23T19:52:55.206Z"
-    },
-    {
-      "pr_number": 40956,
-      "title": "Tweak tablet onboarding portrait margins",
-      "author": "simoarpe",
-      "merged_at": "2026-10-23",
-      "merged_at_full": "2026-10-23T11:39:49.000Z",
-      "updated_at": "2026-10-23T12:04:24.000Z",
-      "url": "https://github.com/brave/brave-core/pull/40956",
-      "labels": [],
-      "milestone": "1.100.x - Nightly",
-      "body_excerpt": "## Resolves https://github.com/brave/brave-browser/issues/60094 ## Preview <img width=\"815\" height=\"959\" alt=\"Screenshot 2026-10-22 at 5 58 06 PM\" src=\"https://github.com/user-attachments/assets/cdba3e46-ab99-43e3-b7da-a25fbca063e2\" /> ## Details On Android tablets in portrait, onboarding cards leave large vertical...",
-      "body": "## Resolves https://github.com/brave/brave-browser/issues/60094\n\n## Preview\n\n<img width=\"815\" height=\"959\" alt=\"Screenshot 2026-10-22 at 5 58 06 PM\" src=\"https://github.com/user-attachments/assets/cdba3e46-ab99-43e3-b7da-a25fbca063e2\" />\n\n## Details\n\nOn Android tablets in portrait, onboarding cards leave large vertical gaps around the content.\nThis PR tweaks those margins on shorter screens while preserving the existing spacing at available heights of 1200dp or more.\n\n| Bucket | Screen height | Vertical margin | Horizontal margin |\n|---|---|---|---|\n|   (default) | < 700dp | 16dp | 64dp |\n|   | 700 – 799dp | 24dp | 72dp |\n|   | 800 – 899dp | 32dp | 80dp |\n|   | 900 – 999dp | 64dp | 88dp |\n|   | 1000 – 1199dp | 120dp | 92dp |\n|   (**new**) | ≥ 1200dp | 180dp | 96dp |",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40956",
-      "changed_files_count": 7,
-      "key_paths": [
-        "browser/first_run/android/java/res/values-sw600dp-h1200dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h1000dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h700dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h800dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h900dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values/dimens.xml",
-        "browser/first_run/android/BUILD.gn"
-      ],
-      "file_paths": [
-        "browser/first_run/android/BUILD.gn",
-        "browser/first_run/android/java/res/values-sw600dp-h1000dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h1200dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h700dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h800dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values-sw600dp-h900dp-port/dimens.xml",
-        "browser/first_run/android/java/res/values/dimens.xml"
-      ],
-      "category": "Other",
-      "impact": "medium",
-      "summary": "Tweak tablet onboarding portrait margins.",
-      "is_feature": false,
-      "confidence": 0.42,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "Tweak tablet onboarding portrait margins|1.100.x - Nightly|## Resolves https://github.com/brave/brave-browser/issues/60094 ## Preview <img width=\"815\" height=\"959\" alt=\"Screenshot 2026-10-22 at 5 58 06 PM\" src=\"https://github.com/user-attachments/assets/cdba3e46-ab99-43e3-b7da-a25fbca063e2\" /> ## Details On Android tablets in portrait, onboarding cards leave large vertical...|7|browser/first_run/android/java/res/values-sw600dp-h1200dp-port/dimens.xml|browser/first_run/android/java/res/values-sw600dp-h1000dp-port/dimens.xml|browser/first_run/android/java/res/values-sw600dp-h700dp-port/dimens.xml|browser/first_run/android/java/res/values-sw600dp-h800dp-port/dimens.xml|browser/first_run/android/java/res/values-sw600dp-h900dp-port/dimens.xml|browser/first_run/android/java/res/values/dimens.xml|browser/first_run/android/BUILD.gn",
-      "first_seen_at": "2026-10-23T19:52:55.206Z",
-      "last_scanned_at": "2026-10-23T19:52:55.206Z"
-    }
-  ]
+  "prs": []
 }
