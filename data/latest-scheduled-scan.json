@@ -2,21 +2,56 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-10-24T18:40:57.209Z",
-  "merged_since": "2026-10-23T19:52:55.206Z",
-  "incoming_count": 0,
-  "total_cached_records": 656,
+  "generated_at": "2026-10-25T18:49:57.080Z",
+  "merged_since": "2026-10-24T18:40:57.209Z",
+  "incoming_count": 1,
+  "total_cached_records": 625,
   "latest_scan": {
-    "scan_at": "2026-10-24T18:40:57.209Z",
-    "total_results": 0,
-    "new_pr_numbers": [],
+    "scan_at": "2026-10-25T18:49:57.080Z",
+    "total_results": 1,
+    "new_pr_numbers": [
+      40357
+    ],
     "updated_pr_numbers": []
   },
   "checkpoint_safe": true,
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
   "warnings": [
-    "Pruned 44 older unstarred PRs from local cache to stay within storage limits."
+    "Pruned 32 older unstarred PRs from local cache to stay within storage limits."
   ],
-  "prs": []
+  "prs": [
+    {
+      "pr_number": 40357,
+      "title": "fix(socket-fix): node24-native actions, inline GPG + PR creation",
+      "author": "kdenhartog",
+      "merged_at": "2026-10-25",
+      "merged_at_full": "2026-10-25T14:17:15.000Z",
+      "updated_at": "2026-10-25T14:17:20.000Z",
+      "url": "https://github.com/brave/brave-core/pull/40357",
+      "labels": [
+        "no-browser-changes"
+      ],
+      "milestone": "1.100.x - Nightly",
+      "body_excerpt": "Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations: - v6.0.10 → v6.1.0 (node24-native) - (node20) dropped in favor of an inline GPG setup step (key import + a wrapper using so commits sign non-interactively) - (node20) dropped in favor of inline git push + . Its v8 line is node24-n...",
+      "body": "Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations:\n\n-   v6.0.10 → v6.1.0 (node24-native)\n-   (node20) dropped in favor of an inline GPG setup step (key import + a   wrapper using   so commits sign non-interactively)\n-   (node20) dropped in favor of inline git push +  . Its v8 line is node24-native but is blocked by an open auth bug with   (peter-evans/create-pull-request#4271), so keeping any v7 pin means retaining node20 actions.\n- Push authentication now flows through the     input ( )\n- Adds the  /  exports leo already has, removing the class of 'Socket unable to locate pnpm' failures seen in web-discovery-project\n\nNote on passphrase handling: the wrapper intentionally passes the passphrase via argv on each GPG invocation rather than presetting it into gpg-agent. This is accepted because the workflow runs on an ephemeral, single-use hosted runner — no other same-user process shares the session, and the passphrase already exists in the job environment for the duration of the run.\n\nPattern verified end-to-end in brave-experiments/socket-fix-test: green run, zero node20 annotations, GPG-signed verified commit authored by brave-workflows.\n\nCompanion PRs: brave/leo#1491, brave/web-discovery-project#509",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40357",
+      "changed_files_count": 1,
+      "key_paths": [
+        ".github/workflows/socket-fix.yml"
+      ],
+      "file_paths": [
+        ".github/workflows/socket-fix.yml"
+      ],
+      "category": "Networking",
+      "impact": "noise",
+      "summary": "Fix(socket-fix): node24-native actions, inline GPG + PR creation.",
+      "is_feature": false,
+      "confidence": 0.62,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "fix(socket-fix): node24-native actions, inline GPG + PR creation|no-browser-changes|1.100.x - Nightly|Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations: - v6.0.10 → v6.1.0 (node24-native) - (node20) dropped in favor of an inline GPG setup step (key import + a wrapper using so commits sign non-interactively) - (node20) dropped in favor of inline git push + . Its v8 line is node24-n...|1|.github/workflows/socket-fix.yml",
+      "first_seen_at": "2026-10-25T18:49:57.080Z",
+      "last_scanned_at": "2026-10-25T18:49:57.080Z"
+    }
+  ]
 }
