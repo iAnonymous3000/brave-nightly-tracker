@@ -2,15 +2,17 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-10-25T18:49:57.080Z",
-  "merged_since": "2026-10-24T18:40:57.209Z",
-  "incoming_count": 1,
-  "total_cached_records": 625,
+  "generated_at": "2026-10-26T20:57:13.179Z",
+  "merged_since": "2026-10-25T18:49:57.080Z",
+  "incoming_count": 3,
+  "total_cached_records": 608,
   "latest_scan": {
-    "scan_at": "2026-10-25T18:49:57.080Z",
-    "total_results": 1,
+    "scan_at": "2026-10-26T20:57:13.179Z",
+    "total_results": 3,
     "new_pr_numbers": [
-      40357
+      40980,
+      40953,
+      40951
     ],
     "updated_pr_numbers": []
   },
@@ -18,40 +20,110 @@
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
   "warnings": [
-    "Pruned 32 older unstarred PRs from local cache to stay within storage limits."
+    "Pruned 20 older unstarred PRs from local cache to stay within storage limits."
   ],
   "prs": [
     {
-      "pr_number": 40357,
-      "title": "fix(socket-fix): node24-native actions, inline GPG + PR creation",
-      "author": "kdenhartog",
-      "merged_at": "2026-10-25",
-      "merged_at_full": "2026-10-25T14:17:15.000Z",
-      "updated_at": "2026-10-25T14:17:20.000Z",
-      "url": "https://github.com/brave/brave-core/pull/40357",
-      "labels": [
-        "no-browser-changes"
-      ],
-      "milestone": "1.100.x - Nightly",
-      "body_excerpt": "Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations: - v6.0.10 → v6.1.0 (node24-native) - (node20) dropped in favor of an inline GPG setup step (key import + a wrapper using so commits sign non-interactively) - (node20) dropped in favor of inline git push + . Its v8 line is node24-n...",
-      "body": "Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations:\n\n-   v6.0.10 → v6.1.0 (node24-native)\n-   (node20) dropped in favor of an inline GPG setup step (key import + a   wrapper using   so commits sign non-interactively)\n-   (node20) dropped in favor of inline git push +  . Its v8 line is node24-native but is blocked by an open auth bug with   (peter-evans/create-pull-request#4271), so keeping any v7 pin means retaining node20 actions.\n- Push authentication now flows through the     input ( )\n- Adds the  /  exports leo already has, removing the class of 'Socket unable to locate pnpm' failures seen in web-discovery-project\n\nNote on passphrase handling: the wrapper intentionally passes the passphrase via argv on each GPG invocation rather than presetting it into gpg-agent. This is accepted because the workflow runs on an ephemeral, single-use hosted runner — no other same-user process shares the session, and the passphrase already exists in the job environment for the duration of the run.\n\nPattern verified end-to-end in brave-experiments/socket-fix-test: green run, zero node20 annotations, GPG-signed verified commit authored by brave-workflows.\n\nCompanion PRs: brave/leo#1491, brave/web-discovery-project#509",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40357",
-      "changed_files_count": 1,
+      "pr_number": 40953,
+      "title": "Uplift of #40947 (squashed) to release",
+      "author": "mihaiplesa",
+      "merged_at": "2026-10-26",
+      "merged_at_full": "2026-10-26T17:42:47.000Z",
+      "updated_at": "2026-10-26T17:42:50.000Z",
+      "url": "https://github.com/brave/brave-core/pull/40953",
+      "labels": [],
+      "milestone": "1.98.x - Release",
+      "body_excerpt": "- Resolves",
+      "body": "- Resolves",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40953",
+      "changed_files_count": 2,
       "key_paths": [
-        ".github/workflows/socket-fix.yml"
+        "pnpm-lock.yaml",
+        "package.json"
       ],
       "file_paths": [
-        ".github/workflows/socket-fix.yml"
+        "package.json",
+        "pnpm-lock.yaml"
       ],
-      "category": "Networking",
-      "impact": "noise",
-      "summary": "Fix(socket-fix): node24-native actions, inline GPG + PR creation.",
+      "category": "Other",
+      "impact": "low",
+      "summary": "Uplift of #40947 (squashed) to release.",
       "is_feature": false,
-      "confidence": 0.62,
+      "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "fix(socket-fix): node24-native actions, inline GPG + PR creation|no-browser-changes|1.100.x - Nightly|Cleans up the socket-fix workflow to eliminate the Node.js 20 deprecation annotations: - v6.0.10 → v6.1.0 (node24-native) - (node20) dropped in favor of an inline GPG setup step (key import + a wrapper using so commits sign non-interactively) - (node20) dropped in favor of inline git push + . Its v8 line is node24-n...|1|.github/workflows/socket-fix.yml",
-      "first_seen_at": "2026-10-25T18:49:57.080Z",
-      "last_scanned_at": "2026-10-25T18:49:57.080Z"
+      "classification_input_hash": "Uplift of #40947 (squashed) to release|1.98.x - Release|- Resolves|2|pnpm-lock.yaml|package.json",
+      "first_seen_at": "2026-10-26T20:57:13.179Z",
+      "last_scanned_at": "2026-10-26T20:57:13.179Z"
+    },
+    {
+      "pr_number": 40951,
+      "title": "Uplift of #40947 (squashed) to beta",
+      "author": "mihaiplesa",
+      "merged_at": "2026-10-26",
+      "merged_at_full": "2026-10-26T17:42:37.000Z",
+      "updated_at": "2026-10-26T17:42:40.000Z",
+      "url": "https://github.com/brave/brave-core/pull/40951",
+      "labels": [],
+      "milestone": "1.99.x - Beta",
+      "body_excerpt": "- Resolves",
+      "body": "- Resolves",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40951",
+      "changed_files_count": 2,
+      "key_paths": [
+        "pnpm-lock.yaml",
+        "package.json"
+      ],
+      "file_paths": [
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "category": "Other",
+      "impact": "low",
+      "summary": "Uplift of #40947 (squashed) to beta.",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Uplift of #40947 (squashed) to beta|1.99.x - Beta|- Resolves|2|pnpm-lock.yaml|package.json",
+      "first_seen_at": "2026-10-26T20:57:13.179Z",
+      "last_scanned_at": "2026-10-26T20:57:13.179Z"
+    },
+    {
+      "pr_number": 40980,
+      "title": "Fix broken audit-deps on master",
+      "author": "mherrmann",
+      "merged_at": "2026-10-26",
+      "merged_at_full": "2026-10-26T19:19:39.000Z",
+      "updated_at": "2026-10-26T19:19:50.000Z",
+      "url": "https://github.com/brave/brave-core/pull/40980",
+      "labels": [
+        "QA/No"
+      ],
+      "milestone": "1.100.x - Nightly",
+      "body_excerpt": "On Oct 22 and 23, GitHub published advisories for , , , and . Since then, the CI step fails for every PR that runs it, for example brave/brave-core#40974. The and advisories from the same failure are ignored in brave/audit-config instead. This PR raises the security overrides in to the first patched versions, and up...",
+      "body": "On Oct 22 and 23, GitHub published advisories for  ,  ,  ,   and  . Since then, the   CI step fails for every PR that runs it, for example brave/brave-core#40974. The   and   advisories from the same failure are ignored in brave/audit-config instead.\n\nThis PR raises the security overrides in   to the first patched versions, and updates the   pin in   to the commit that does the same for that project (brave/web-discovery-project#510).\n\nSince Oct 22, the Windows x64 build of every PR also fails at the install stage with  . The leo version in   locks storybook 8.6.18, which has a critical advisory (GHSA-f2ph-cmg5-wxc8), and the package firewall used by the Windows agents refuses to download it. This PR therefore also updates leo to its latest commit, which uses storybook 8.6.19. brave/brave-core#40974 makes the same change, so this PR also resolves https://github.com/brave/brave-browser/issues/60153.",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/40980",
+      "changed_files_count": 4,
+      "key_paths": [
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "DEPS",
+        "package.json"
+      ],
+      "file_paths": [
+        "DEPS",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
+      ],
+      "category": "Infrastructure",
+      "impact": "noise",
+      "summary": "Fix broken audit-deps on master.",
+      "is_feature": false,
+      "confidence": 0.93,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "Fix broken audit-deps on master|QA/No|1.100.x - Nightly|On Oct 22 and 23, GitHub published advisories for , , , and . Since then, the CI step fails for every PR that runs it, for example brave/brave-core#40974. The and advisories from the same failure are ignored in brave/audit-config instead. This PR raises the security overrides in to the first patched versions, and up...|4|pnpm-lock.yaml|pnpm-workspace.yaml|DEPS|package.json",
+      "first_seen_at": "2026-10-26T20:57:13.179Z",
+      "last_scanned_at": "2026-10-26T20:57:13.179Z"
     }
   ]
 }
