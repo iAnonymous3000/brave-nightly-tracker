@@ -2,18 +2,15 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-12-05T22:39:18.499Z",
-  "merged_since": "2026-12-04T23:04:49.295Z",
-  "incoming_count": 4,
-  "total_cached_records": 886,
+  "generated_at": "2026-12-06T22:42:28.988Z",
+  "merged_since": "2026-12-05T22:39:18.499Z",
+  "incoming_count": 1,
+  "total_cached_records": 863,
   "latest_scan": {
-    "scan_at": "2026-12-05T22:39:18.499Z",
-    "total_results": 4,
+    "scan_at": "2026-12-06T22:42:28.988Z",
+    "total_results": 1,
     "new_pr_numbers": [
-      42442,
-      42433,
-      42439,
-      42441
+      42457
     ],
     "updated_pr_numbers": []
   },
@@ -21,182 +18,42 @@
   "checkpoint_advanced": true,
   "checkpoint_blocked_reasons": [],
   "warnings": [
-    "Pruned 41 older unstarred PRs from local cache to stay within storage limits."
+    "Pruned 24 older unstarred PRs from local cache to stay within storage limits."
   ],
   "prs": [
     {
-      "pr_number": 42441,
-      "title": "[AI Chat] Give the movable side panel access to the microphone",
-      "author": "yrliou",
-      "merged_at": "2026-12-04",
-      "merged_at_full": "2026-12-04T23:48:43.000Z",
-      "updated_at": "2026-12-04T23:48:49.000Z",
-      "url": "https://github.com/brave/brave-core/pull/42441",
-      "labels": [
-        "pr/risk/security"
-      ],
-      "milestone": "1.103.x - Nightly",
-      "body_excerpt": "AIChatMovableSidePanelWebView did not handle media access requests, so dictation in the side panel could not use the microphone. Route the requests to MediaCaptureDevicesDispatcher. AIChatSidePanelWebView runs only with kAIChatMoveFullPageToSidePanel off, so it is not changed. Part of https://github.com/brave/brave-...",
-      "body": "AIChatMovableSidePanelWebView did not handle media access requests, so dictation in the side panel could not use the microphone. Route the requests to MediaCaptureDevicesDispatcher.\n\nAIChatSidePanelWebView runs only with kAIChatMoveFullPageToSidePanel off, so it is not changed.\n\nPart of https://github.com/brave/brave-browser/issues/62500\nNo user visible changes as we haven't start asking mic access.",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42441",
-      "changed_files_count": 5,
-      "key_paths": [
-        "browser/ai_chat/ai_chat_sidepanel_behavior_browsertest.cc",
-        "browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.cc",
-        "browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.h",
-        "browser/ui/views/side_panel/ai_chat/BUILD.gn",
-        "browser/ai_chat/BUILD.gn"
-      ],
-      "file_paths": [
-        "browser/ai_chat/BUILD.gn",
-        "browser/ai_chat/ai_chat_sidepanel_behavior_browsertest.cc",
-        "browser/ui/views/side_panel/ai_chat/BUILD.gn",
-        "browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.cc",
-        "browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.h"
-      ],
-      "category": "Privacy & Security",
-      "impact": "high",
-      "summary": "Give the movable side panel access to the microphone.",
-      "is_feature": true,
-      "confidence": 0.85,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[AI Chat] Give the movable side panel access to the microphone|pr/risk/security|1.103.x - Nightly|AIChatMovableSidePanelWebView did not handle media access requests, so dictation in the side panel could not use the microphone. Route the requests to MediaCaptureDevicesDispatcher. AIChatSidePanelWebView runs only with kAIChatMoveFullPageToSidePanel off, so it is not changed. Part of https://github.com/brave/brave-...|5|browser/ai_chat/ai_chat_sidepanel_behavior_browsertest.cc|browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.cc|browser/ui/views/side_panel/ai_chat/ai_chat_movable_side_panel_web_view.h|browser/ui/views/side_panel/ai_chat/BUILD.gn|browser/ai_chat/BUILD.gn",
-      "first_seen_at": "2026-12-05T22:39:18.499Z",
-      "last_scanned_at": "2026-12-05T22:39:18.499Z"
-    },
-    {
-      "pr_number": 42442,
-      "title": "[AI Chat] Add browser APIs for dictation in the Leo composer",
-      "author": "yrliou",
+      "pr_number": 42457,
+      "title": "upgrade deps to fix audit issues",
+      "author": "diracdeltas",
       "merged_at": "2026-12-05",
-      "merged_at_full": "2026-12-05T00:29:58.000Z",
-      "updated_at": "2026-12-05T00:30:08.000Z",
-      "url": "https://github.com/brave/brave-core/pull/42442",
-      "labels": [
-        "pr/risk/security"
-      ],
+      "merged_at_full": "2026-12-05T23:35:40.000Z",
+      "updated_at": "2026-12-05T23:35:51.000Z",
+      "url": "https://github.com/brave/brave-core/pull/42457",
+      "labels": [],
       "milestone": "1.103.x - Nightly",
-      "body_excerpt": "Dictation needs the locales that the on-device speech model serves, and a place to save the locale that the user chooses. Add ai_chat.mojom.DictationHandler for the Leo page and the NTP chat input. Only desktop binds it, because mobile has its own mic. Builds without local AI give no locales. - GetDictationLocales()...",
-      "body": "Dictation needs the locales that the on-device speech model serves, and a place to save the locale that the user chooses. Add ai_chat.mojom.DictationHandler for the Leo page and the NTP chat input. Only desktop binds it, because mobile has its own mic. Builds without local AI give no locales.\n\n- GetDictationLocales(): the locales of the model on disk, the one to use (the saved choice, else the first), and whether Brave can download a model that serves more.\n- SetDictationLocale(): saves a locale tag in brave.ai_chat.dictation_locale.\n- OpenDictationSettings(): opens the privacy settings, where the user chooses the speech model.\n\nThe locale logic is in local_ai/core/utils.\n\nPart of https://github.com/brave/brave-browser/issues/62500\nNo user visible changes yet.",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42442",
-      "changed_files_count": 16,
+      "body_excerpt": "fix https://github.com/brave/brave-browser/issues/62511 fix https://github.com/brave/brave-browser/issues/62512 fix https://github.com/brave/brave-browser/issues/62513 fix https://github.com/brave/brave-browser/issues/62514",
+      "body": "fix https://github.com/brave/brave-browser/issues/62511\nfix https://github.com/brave/brave-browser/issues/62512\nfix https://github.com/brave/brave-browser/issues/62513\nfix https://github.com/brave/brave-browser/issues/62514",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42457",
+      "changed_files_count": 3,
       "key_paths": [
-        "browser/ui/webui/ai_chat/dictation_handler.cc",
-        "browser/ui/webui/ai_chat/dictation_handler.h",
-        "browser/ui/webui/ai_chat/dictation_handler_unittest.cc",
-        "browser/ui/webui/ai_chat/BUILD.gn",
-        "browser/ui/webui/ai_chat/ai_chat_ui.cc",
-        "browser/ui/webui/ai_chat/ai_chat_ui.h",
-        "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.h"
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "DEPS"
       ],
       "file_paths": [
-        "browser/brave_content_browser_client.cc",
-        "browser/ui/webui/ai_chat/BUILD.gn",
-        "browser/ui/webui/ai_chat/ai_chat_ui.cc",
-        "browser/ui/webui/ai_chat/ai_chat_ui.h",
-        "browser/ui/webui/ai_chat/dictation_handler.cc",
-        "browser/ui/webui/ai_chat/dictation_handler.h",
-        "browser/ui/webui/ai_chat/dictation_handler_unittest.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.h",
-        "components/ai_chat/core/common/mojom/BUILD.gn",
-        "components/ai_chat/core/common/mojom/dictation.mojom",
-        "components/ai_chat/core/common/pref_names.cc",
-        "components/ai_chat/core/common/pref_names.h",
-        "components/local_ai/core/utils.cc",
-        "components/local_ai/core/utils.h",
-        "components/local_ai/core/utils_unittest.cc"
-      ],
-      "category": "Privacy & Security",
-      "impact": "medium",
-      "summary": "Add browser APIs for dictation in the Leo composer.",
-      "is_feature": false,
-      "confidence": 0.55,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[AI Chat] Add browser APIs for dictation in the Leo composer|pr/risk/security|1.103.x - Nightly|Dictation needs the locales that the on-device speech model serves, and a place to save the locale that the user chooses. Add ai_chat.mojom.DictationHandler for the Leo page and the NTP chat input. Only desktop binds it, because mobile has its own mic. Builds without local AI give no locales. - GetDictationLocales()...|16|browser/ui/webui/ai_chat/dictation_handler.cc|browser/ui/webui/ai_chat/dictation_handler.h|browser/ui/webui/ai_chat/dictation_handler_unittest.cc|browser/ui/webui/ai_chat/BUILD.gn|browser/ui/webui/ai_chat/ai_chat_ui.cc|browser/ui/webui/ai_chat/ai_chat_ui.h|browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.cc|browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.h",
-      "first_seen_at": "2026-12-05T22:39:18.499Z",
-      "last_scanned_at": "2026-12-05T22:39:18.499Z"
-    },
-    {
-      "pr_number": 42433,
-      "title": "[AI Chat] Share only the associated content of the shared turns, not pending turns",
-      "author": "petemill",
-      "merged_at": "2026-12-05",
-      "merged_at_full": "2026-12-05T00:20:02.000Z",
-      "updated_at": "2026-12-05T00:20:13.000Z",
-      "url": "https://github.com/brave/brave-core/pull/42433",
-      "labels": [
-        "pr/risk/privacy-promises-affected"
-      ],
-      "milestone": "1.103.x - Nightly",
-      "body_excerpt": "- serialized every item of the conversation's into the encrypted share payload, including a tab staged in the input box for a message that hasn't been sent (and any other content not attached to a turn), with its full URL and title, though the shared conversation viewer never renders it. - The payload now keeps only...",
-      "body": "-   serialized every item of the conversation's   into the encrypted share payload, including a tab staged in the input box for a message that hasn't been sent (and any other content not attached to a turn), with its full URL and title, though the shared conversation viewer never renders it.\n- The payload now keeps only content whose   is the   of a turn in the shared history, or of one of its  , which matches what the viewer can render. Dropped content no longer gets its favicon fetched either.\n- Workspace content ( ) is now also left out even when it is attached to a shared turn: the payload previously carried only its metadata, never its files, so the   file chips it enables in the viewer couldn't open anything. Without it the viewer doesn't render those chips.\n- The copy-as-JSON export in the conversation menu ( ) builds its data with the same function, so it now omits this content too.\n- Jest cases cover staged content (including when a shared turn has no  ), content attached to an edit, workspace content on a shared assistant turn, and content attached to a turn that isn't in the shared history.\n\n \n- Resolves https://github.com/brave/brave-browser/issues/61846",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42433",
-      "changed_files_count": 2,
-      "key_paths": [
-        "components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.ts",
-        "components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.test.ts"
-      ],
-      "file_paths": [
-        "components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.test.ts",
-        "components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.ts"
-      ],
-      "category": "Privacy & Security",
-      "impact": "noise",
-      "summary": "Share only the associated content of the shared turns, not pending turns.",
-      "is_feature": false,
-      "confidence": 0.89,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[AI Chat] Share only the associated content of the shared turns, not pending turns|pr/risk/privacy-promises-affected|1.103.x - Nightly|- serialized every item of the conversation's into the encrypted share payload, including a tab staged in the input box for a message that hasn't been sent (and any other content not attached to a turn), with its full URL and title, though the shared conversation viewer never renders it. - The payload now keeps only...|2|components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.ts|components/ai_chat/resources/page/components/share_conversation_modal/create_shared_conversation_payload.test.ts",
-      "first_seen_at": "2026-12-05T22:39:18.499Z",
-      "last_scanned_at": "2026-12-05T22:39:18.499Z"
-    },
-    {
-      "pr_number": 42439,
-      "title": "[skus] remove unused wasm component",
-      "author": "cmazakas",
-      "merged_at": "2026-12-05",
-      "merged_at_full": "2026-12-05T00:04:52.000Z",
-      "updated_at": "2026-12-05T00:05:02.000Z",
-      "url": "https://github.com/brave/brave-core/pull/42439",
-      "labels": [
-        "pr/risk/dependencies"
-      ],
-      "milestone": "1.103.x - Nightly",
-      "body_excerpt": "Nothing in-tree depends on the wasm bundle which was manually generated via Makefile. The associated npm package hasn't been updated in 4 years (https://www.npmjs.com/package/@brave-intl/skus-sdk). We should remove this code as it will no longer build (its dependency on version 0.1 of the skus crate no longer exists...",
-      "body": "Nothing in-tree depends on the wasm bundle which was manually generated via Makefile. The associated npm package hasn't been updated in 4 years (https://www.npmjs.com/package/@brave-intl/skus-sdk).\n\nWe should remove this code as it will no longer build (its dependency on version 0.1 of the skus crate no longer exists) and we can then remove it from our audit_deps.py script.",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42439",
-      "changed_files_count": 8,
-      "key_paths": [
-        "components/skus/browser/rs/wasm/Cargo.lock",
-        "components/skus/browser/rs/wasm/src/lib.rs",
-        "components/skus/browser/rs/wasm/Cargo.toml",
-        "components/skus/browser/rs/wasm/pkg/package.json",
-        "components/skus/browser/rs/wasm/pkg/index.js",
-        "components/skus/browser/rs/wasm/Makefile",
-        "components/skus/browser/rs/wasm/.gitignore",
-        "script/audit_deps.py"
-      ],
-      "file_paths": [
-        "components/skus/browser/rs/wasm/.gitignore",
-        "components/skus/browser/rs/wasm/Cargo.lock",
-        "components/skus/browser/rs/wasm/Cargo.toml",
-        "components/skus/browser/rs/wasm/Makefile",
-        "components/skus/browser/rs/wasm/pkg/index.js",
-        "components/skus/browser/rs/wasm/pkg/package.json",
-        "components/skus/browser/rs/wasm/src/lib.rs",
-        "script/audit_deps.py"
+        "DEPS",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml"
       ],
       "category": "Infrastructure",
       "impact": "noise",
-      "summary": "Remove unused wasm component.",
+      "summary": "Upgrade deps to fix audit issues.",
       "is_feature": false,
-      "confidence": 0.93,
+      "confidence": 0.8099999999999999,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[skus] remove unused wasm component|pr/risk/dependencies|1.103.x - Nightly|Nothing in-tree depends on the wasm bundle which was manually generated via Makefile. The associated npm package hasn't been updated in 4 years (https://www.npmjs.com/package/@brave-intl/skus-sdk). We should remove this code as it will no longer build (its dependency on version 0.1 of the skus crate no longer exists...|8|components/skus/browser/rs/wasm/Cargo.lock|components/skus/browser/rs/wasm/src/lib.rs|components/skus/browser/rs/wasm/Cargo.toml|components/skus/browser/rs/wasm/pkg/package.json|components/skus/browser/rs/wasm/pkg/index.js|components/skus/browser/rs/wasm/Makefile|components/skus/browser/rs/wasm/.gitignore|script/audit_deps.py",
-      "first_seen_at": "2026-12-05T22:39:18.499Z",
-      "last_scanned_at": "2026-12-05T22:39:18.499Z"
+      "classification_input_hash": "upgrade deps to fix audit issues|1.103.x - Nightly|fix https://github.com/brave/brave-browser/issues/62511 fix https://github.com/brave/brave-browser/issues/62512 fix https://github.com/brave/brave-browser/issues/62513 fix https://github.com/brave/brave-browser/issues/62514|3|pnpm-lock.yaml|pnpm-workspace.yaml|DEPS",
+      "first_seen_at": "2026-12-06T22:42:28.988Z",
+      "last_scanned_at": "2026-12-06T22:42:28.988Z"
     }
   ]
 }
