@@ -22,7 +22,8 @@ await mkdir(directory, { mode: 0o700 });
 const file = join(directory, "nightly.deb");
 await pipeline(verifiedPackage(asset), createWriteStream(file, { flags: "wx", mode: 0o600 }));
 
-// No shell, package installation, maintainer scripts or inherited credentials.
+// Launch through the official wrapper so that Brave sets its Nightly channel.
+// No system installation, maintainer scripts or inherited credentials.
 function run(program, args) {
   return execFileSync(program, args, {
     cwd: directory, encoding: "utf8", timeout: 60_000, stdio: ["ignore", "pipe", "pipe"],
@@ -37,7 +38,7 @@ if (run(deb, ["-f", file, "Package"]) !== "brave-browser-nightly"
 }
 const root = join(directory, "package");
 run(deb, ["-x", file, root]);
-const executable = join(root, "opt/brave.com/brave-nightly/brave");
+const executable = join(root, "opt/brave.com/brave-nightly/brave-browser-nightly");
 if (await realpath(executable) !== executable || !(await lstat(executable)).isFile()) {
   throw new Error("Expected a regular Nightly executable in the extracted package.");
 }

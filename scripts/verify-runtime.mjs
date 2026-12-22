@@ -13,7 +13,7 @@ const state = JSON.parse(raw);
 const current = buildQueueSnapshot(state);
 const release = snapshotRelease(current);
 const asset = JSON.parse(await readFile(values.metadata, "utf8"));
-const executable = resolve(process.env.RUNNER_TEMP, "nightly/package/opt/brave.com/brave-nightly/brave");
+const executable = resolve(process.env.RUNNER_TEMP, "nightly/package/opt/brave.com/brave-nightly/brave-browser-nightly");
 if (process.env.GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker"
   || process.platform !== "linux" || process.arch !== "x64" || asset.executable !== executable
   || Object.entries(release).some(([key, value]) => asset[key] !== value)) {
