@@ -14,14 +14,20 @@ IDS = (
     "android-icon", "android-onboard-menu", "android-onboard-toolbar",
     "android-sync-flag", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
+    "android-extension-viewport", "android-extension-background", "android-recap",
 )
 SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
             "android-url-bar", "android-frequent"}
-EXTENSIONS = {"android-extension-toolbar", "android-extension-menu"}
-EXTENSION_FLAG = "brave-android-extensions"
+WEB_FLAGS = {
+    "android-sync-flag": None,
+    "android-recap": "brave-recap",
+    "android-extension-toolbar": "brave-android-extensions",
+    "android-extension-menu": "brave-android-extensions",
+    "android-extension-viewport": "brave-android-extensions",
+    "android-extension-background": "brave-android-extensions",
+}
 observed = set()
 absent = set()
-controls = {}
 UI_ERRORS = (RuntimeError, subprocess.SubprocessError, ET.ParseError)
 
 
@@ -272,8 +278,7 @@ def inspect_settings(ui, selected):
         if following.text == ui.text:
             break
         ui = following
-    search = ui.find("search(?: settings)?", "search_button|menu_search|search_menu_id|search_settings")
-    if "android-lock-search" in selected and ui.tap(search):
+    if "android-lock-search" in selected and ui.tap(ui.find(resource="search_box")):
         time.sleep(0.8)
         shell("input", "text", "browser%slock")
         result = screen("settings search")
@@ -283,7 +288,8 @@ def inspect_settings(ui, selected):
                         and not n.get("resource-id", "").endswith("/search_query")
                         and n.get("class") != "android.widget.EditText"
                         and result.control(n) is not None for n in result.nodes)):
-            mark("android-lock-search")
+            if secure_device():
+                mark("android-lock-search")
         if not result.tap(result.find(resource="back_arrow_icon")):
             shell("input", "keyevent", "BACK")
         ui = screen("search dismissed")
@@ -299,63 +305,6 @@ def navigate(path):
     shell("input", "text", "brave://" + path)
     shell("input", "keyevent", "ENTER")
     return screen(path)
-
-
-def sync_flag():
-    flags = navigate("flags")
-    if flags.tap(flags.find("search flags|search experiments", "search")):
-        time.sleep(0.5)
-        shell("input", "text", "profile%sstore")
-        results = screen("flag results")
-        if re.search(r"(?:sync[- ]passwords?|password[- ]sync).*profile[- ]store", results.text, re.I):
-            mark("android-sync-flag")
-        shell("input", "keyevent", "BACK")
-
-
-def extension_selector(ui, expected):
-    # WebUI renders the experimental setting as a native select. Require a
-    # single, unambiguous result for the exact feature before touching it.
-    if ui.find("Brave extension support") is None and ui.find("#?" + EXTENSION_FLAG) is None:
-        raise RuntimeError("The requested extension flag is not visible")
-    choices = [n for n in ui.nodes if any(re.fullmatch(
-        r"(?:Default(?: \(\w+\))?|Disabled|Enabled)", label, re.I) for label in labels(n))
-        and ui.control(n) is not None]
-    if len(choices) != 1 or not any(s.lower().startswith(expected.lower()) for s in labels(choices[0])):
-        raise RuntimeError("Cannot verify extension flag " + expected)
-    return choices[0]
-
-
-def read_extension_flag(expected):
-    flags = navigate("flags")
-    if not flags.tap(flags.find("search flags|search experiments", "search")):
-        raise RuntimeError("Flag search unavailable")
-    time.sleep(0.5)
-    shell("input", "text", EXTENSION_FLAG)
-    time.sleep(0.8)
-    shell("input", "keyevent", "BACK")
-    filtered = screen("extension flag")
-    return filtered, extension_selector(filtered, expected)
-
-
-def set_extension_flag(previous, target):
-    ui, control = read_extension_flag(previous)
-    if not ui.tap(control):
-        raise RuntimeError("Cannot open extension flag control")
-    choices = screen("extension flag choices")
-    if any(choices.find(option) is None for option in ("Enabled", "Disabled")) or not choices.tap(choices.find(target)):
-        raise RuntimeError("Flag choices unavailable")
-    selected = screen("extension flag changed")
-    extension_selector(selected, target)
-    pid = shell("pidof", PACKAGE)
-    if not selected.tap(selected.find("Relaunch|Restart|Relaunch now")):
-        raise RuntimeError("Relaunch action unavailable")
-    time.sleep(7)
-    if not pid.isdigit() or shell("pidof", PACKAGE) == pid:
-        raise RuntimeError("Nightly did not restart")
-    # A selection alone is insufficient: require a fresh read after restart.
-    ui, _ = read_extension_flag(target)
-    print("Verified persisted extension flag", target)
-    return ui
 
 
 def extension_menu(flags):
@@ -381,41 +330,65 @@ def extension_menu(flags):
         shell("input", "keyevent", "BACK")
 
 
-def extension_toolbar(ui):
-    title = ui.find("extensions")
-    toggle = ui.find("developer mode")
-    if title is not None and toggle is not None:
-        x, y, right, bottom = bounds(toggle)
-        if (0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
-                and ui.control(toggle) is not None):
-            return "present"
-    if "extensions" in ui.text.lower() and re.search(r"ERR_INVALID_URL|ERR_UNKNOWN_URL_SCHEME|extensions are disabled", ui.text, re.I):
-        return "absent"
-    return "inconclusive"
-
-
-def extension_page(selected):
-    for arm, previous, target in (("baseline", None, "Default"), ("positive", "Default", "Enabled"),
-                                  ("negative", "Enabled", "Disabled")):
-        flags = read_extension_flag(target)[0] if previous is None else set_extension_flag(previous, target)
-        values = {}
-        if "android-extension-menu" in selected:
-            values["android-extension-menu"] = extension_menu(flags)
-        if "android-extension-toolbar" in selected:
-            values["android-extension-toolbar"] = extension_toolbar(navigate("extensions"))
-        controls[arm] = values
-        print("Extension observations", arm, values)
-
-
 def result_for(key):
-    if key in EXTENSIONS:
-        return dict(id=key, flag_id=EXTENSION_FLAG, enabled=None, **{
-            arm: controls.get(arm, {}).get(key, "inconclusive")
-            for arm in ("baseline", "positive", "negative")
-        })
+    flag = WEB_FLAGS.get(key)
+    control = "inconclusive" if flag else None
     baseline = "present" if key in observed else "absent" if key in absent else "inconclusive"
-    return dict(id=key, baseline=baseline,
-                positive=None, negative=None, enabled=None, flag_id=None)
+    return dict(id=key, baseline=baseline, positive=control, negative=control, enabled=None, flag_id=flag)
+
+
+def secure_device():
+    evidence = re.findall(r"\b(?:isSecure|secure|mSecure)=(false|true)\b", shell("dumpsys", "window", "policy"))
+    if not evidence or len(set(evidence)) != 1:
+        raise RuntimeError("Cannot verify emulator screen lock state")
+    return evidence[0] == "true"
+
+
+def search_with_lock():
+    # Browser lock is intentionally absent from search on an unsecured
+    # device. Give only this wiped, isolated AVD a disposable test PIN.
+    if shell("getprop", "ro.boot.qemu") != "1" or secure_device():
+        raise RuntimeError("Expected the fresh emulator without a screen lock")
+    shell("locksettings", "set-pin", "584203")
+    time.sleep(1)
+    if not secure_device():
+        raise RuntimeError("Emulator did not report an active screen lock")
+    print("Verified throwaway emulator screen lock")
+    shell("am", "force-stop", PACKAGE)
+    launch_browser()
+    ui = screen("relaunch with screen lock")
+    inspect_settings(main_settings(ui), {"android-lock-search"})
+
+
+def web_checks(directory, selected):
+    if not return_to_browser():
+        raise RuntimeError("Browser toolbar unavailable for web tests")
+    navigate("flags")
+    subprocess.run(["adb", "-s", "emulator-5554", "forward", "--no-rebind", "tcp:9222",
+                    "localabstract:chrome_devtools_remote"], check=True, timeout=10)
+    subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory)],
+                   check=True, timeout=320)
+    data = json.loads((directory / "web.json").read_text())
+    return web_results(data, selected)
+
+
+def web_results(data, selected):
+    results = {}
+    outcomes = ("present", "absent", "inconclusive")
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise ValueError("Invalid Android browser metadata")
+    for item in data["results"]:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str):
+            raise ValueError("Expected a browser observation")
+        key = item["id"]
+        if key in results or key not in WEB_FLAGS or key not in selected or set(item) != set(result_for(key)):
+            raise ValueError("Unexpected or duplicate browser observation")
+        flag = WEB_FLAGS[key]
+        if (item["flag_id"] != flag or item["baseline"] not in outcomes or item["enabled"] is not None
+                or not all(item[arm] in (outcomes if flag else (None,)) for arm in ("positive", "negative"))):
+            raise ValueError("Invalid flag observation")
+        results[key] = item
+    return results
 
 
 def return_to_browser():
@@ -430,30 +403,38 @@ def return_to_browser():
     return False
 
 
-def exercise(selected):
-    if not selected:
-        return
+def launch_browser():
     launch = shell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
     print("Launcher", launch[:300])
     time.sleep(6)
+
+
+def exercise(directory, selected):
+    if not selected:
+        return {}
     try:
+        launch_browser()
         ui = onboarding(selected)
-        steps = []
-        if selected & SETTINGS:
-            steps.append(lambda: inspect_settings(main_settings(ui), selected & SETTINGS))
-        if "android-sync-flag" in selected:
-            steps.append(sync_flag)
-        if selected & EXTENSIONS:
-            steps.append(lambda: extension_page(selected))
-        for check in steps:
-            try:
-                check()
-            except UI_ERRORS as error:
-                print("UI check incomplete:", str(error)[:200])
-                if not return_to_browser():
-                    break
     except UI_ERRORS as error:
-        print("Stopped browser checks:", str(error)[:200])
+        print("Setup incomplete:", str(error)[:200])
+        return {}
+    native = selected & SETTINGS - {"android-lock-search"}
+    if native:
+        try:
+            inspect_settings(main_settings(ui), native)
+        except UI_ERRORS as error:
+            print("Settings incomplete:", str(error)[:200])
+    if "android-lock-search" in selected:
+        try:
+            search_with_lock()
+        except UI_ERRORS as error:
+            print("Lock search incomplete:", str(error)[:200])
+    if selected & WEB_FLAGS.keys():
+        try:
+            return web_checks(directory, selected)
+        except (RuntimeError, subprocess.SubprocessError, ET.ParseError, OSError, ValueError) as error:
+            print("Web checks incomplete:", str(error)[:200])
+    return {}
 
 
 def main():
@@ -463,18 +444,25 @@ def main():
     interfaces = subprocess.check_output(["/usr/sbin/ip", "-o", "link", "show"], text=True)
     if len(interfaces.splitlines()) != 1 or " lo: " not in interfaces:
         raise RuntimeError("Expected a private loopback-only namespace")
+    if shell("getprop", "ro.boot.qemu") != "1":
+        raise RuntimeError("Expected emulator")
+    if sys.argv[1:] == ["--menu"]:
+        ui = screen("internal page")
+        if "brave://flags" not in ui.text and "brave://extensions" not in ui.text:
+            print("MENU inconclusive")
+        else:
+            print("MENU", extension_menu(ui))
+        return
     directory = Path(sys.argv[1])
     asset = json.loads((directory / "asset.json").read_text())
     selected = selected_checks(asset)
-    if shell("getprop", "ro.boot.qemu") != "1":
-        raise RuntimeError("Expected emulator")
     package = shell("dumpsys", "package", PACKAGE)
     version = re.search(r"\bversionName=(\S+)", package)
     if not version or version.group(1) != asset["version"][1:]:
         raise RuntimeError("Installed Nightly version mismatch: " + str(version))
     print("Installed", PACKAGE, version.group(1))
-    exercise(selected)
-    results = [result_for(key) for key in IDS if key in selected]
+    web = exercise(directory, selected)
+    results = [web.get(key, result_for(key)) for key in IDS if key in selected]
     with (directory / "results.json").open("x") as output:
         json.dump({"version": asset["version"], "sha256": asset["sha256"], "results": results}, output)
     for result in results:

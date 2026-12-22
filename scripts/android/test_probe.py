@@ -25,7 +25,6 @@ class AndroidChecks(unittest.TestCase):
     def setUp(self):
         probe.observed.clear()
         self.addCleanup(probe.observed.clear)
-        self.addCleanup(probe.controls.clear)
         self.addCleanup(probe.absent.clear)
         commands = patch.object(probe, "shell")
         self.addCleanup(commands.stop)
@@ -39,14 +38,12 @@ class AndroidChecks(unittest.TestCase):
         self.shell.assert_not_called()
 
     def test_flag_only_omits_settings_and_extensions(self):
-        with patch.object(probe.time, "sleep"), patch.object(probe, "onboarding"), \
-                patch.object(probe, "main_settings") as settings, patch.object(probe, "sync_flag") as flag, \
-                patch.object(probe, "extension_page") as extensions:
-            self.shell.return_value = "fixture"
-            probe.exercise(probe.selected_checks({"selected": ["android-sync-flag"]}))
+        with patch.object(probe, "launch_browser"), patch.object(probe, "onboarding"), \
+                patch.object(probe, "main_settings") as settings, patch.object(probe, "web_checks") as web:
+            selected = probe.selected_checks({"selected": ["android-sync-flag"]})
+            probe.exercise(None, selected)
             settings.assert_not_called()
-            flag.assert_called_once()
-            extensions.assert_not_called()
+            web.assert_called_once_with(None, selected)
 
     def test_workstation_entry_point_never_calls_adb(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(RuntimeError):
@@ -136,55 +133,54 @@ class AndroidChecks(unittest.TestCase):
         probe.lock_rows(ui("Browser lock"), probe.SETTINGS)
         self.assertIn("android-lock-no-pin", probe.observed)
 
-    def test_flag_search_does_not_accept_generic_password_text(self):
-        for label in ("Password manager uses profile store", "brave-android-sync-passwords-in-profile-store"):
-            with patch.object(probe, "navigate", return_value=ui("Search flags")), \
-                    patch.object(probe, "screen", return_value=ui(label)), patch.object(probe.time, "sleep"):
-                probe.sync_flag()
-            self.assertEqual("android-sync-flag" in probe.observed, label.startswith("brave-"))
-
-    def test_toggle_must_be_visible_below_title_and_menu_enabled(self):
-        for enabled in (False, True):
-            toggle = element("Developer mode", rect="[25,620][680,710]" if enabled else "[25,450][680,540]")
-            menu = ui("Settings", element("Extensions", enabled=enabled))
-            self.assertEqual(probe.extension_toolbar(ui("Extensions", toggle)),
-                             "present" if enabled else "inconclusive")
-            with patch.object(probe, "open_menu", return_value=menu):
-                self.assertEqual(probe.extension_menu(ui()), "present" if enabled else "absent")
-
-    def test_flag_selection_rejects_unrelated_or_ambiguous_controls(self):
-        for page in (ui("Unrelated experiment", "Default"), ui("Brave extension support", "Enabled"),
-                     ui("Brave extension support", "Default", "Disabled")):
+    def test_never_provision_a_pin_without_explicit_emulator_and_no_lock(self):
+        for responses in (["0"], ["1", "secure=true"], ["1", "no lock state"]):
+            self.shell.reset_mock()
+            self.shell.side_effect = responses
             with self.assertRaises(RuntimeError):
-                probe.extension_selector(page, "Default")
-        self.shell.assert_not_called()
+                probe.search_with_lock()
+            self.assertFalse(any(call.args[0] == "locksettings" for call in self.shell.call_args_list))
 
-    def test_flag_change_requires_restart_and_persistent_value(self):
-        first = ui("Brave extension support", "Default")
-        chosen = ui("Brave extension support", "Enabled", "Relaunch")
-        before = (first, probe.extension_selector(first, "Default"))
-        with patch.object(probe, "read_extension_flag", side_effect=[before, RuntimeError("reset")]) as read, \
-                patch.object(probe, "screen", side_effect=[ui("Enabled", "Disabled"), chosen]), \
-                patch.object(probe.time, "sleep"):
-            self.shell.side_effect = ["", "", "104", "", "105"]
-            with self.assertRaisesRegex(RuntimeError, "reset"):
-                probe.set_extension_flag("Default", "Enabled")
-            read.assert_called_with("Enabled")
-            self.assertEqual(probe.result_for("android-extension-menu")["positive"], "inconclusive")
+    def test_lock_search_does_not_count_the_typed_query_as_a_result(self):
+        query = element("Browser lock", resource="test/search_query")
+        clear = element(resource="clear_text")
+        back = element(resource="back_arrow_icon")
+        settings = ui(element(resource="search_box"), element(resource="close_menu_id"))
+        for results in ([], ["Browser lock"]):
+            response = ui(query, clear, back, *results)
+            with patch.object(probe, "screen", side_effect=[response, settings]), \
+                    patch.object(probe, "secure_device", return_value=True), patch.object(probe.time, "sleep"):
+                probe.inspect_settings(settings, {"android-lock-search"})
+            self.assertEqual("android-lock-search" in probe.observed, bool(results))
 
-    def test_all_three_extension_arms_are_measured_separately(self):
-        with patch.object(probe, "read_extension_flag", return_value=(ui(), None)), \
-                patch.object(probe, "set_extension_flag", return_value=ui()) as change, \
-                patch.object(probe, "extension_menu", side_effect=["absent", "present", "absent"]), \
-                patch.object(probe, "navigate") as navigate:
-            probe.extension_page({"android-extension-menu"})
-            self.assertEqual(change.call_count, 2)
-            navigate.assert_not_called()
-            self.assertEqual(probe.result_for("android-extension-menu"), {
-                "id": "android-extension-menu", "flag_id": "brave-android-extensions", "enabled": None,
-                "baseline": "absent", "positive": "present", "negative": "absent",
-            })
-            self.assertEqual(probe.result_for("android-extension-toolbar")["baseline"], "inconclusive")
+    def test_menu_must_be_loaded_and_enabled(self):
+        menus = [(ui("Settings", element("Extensions", enabled=False)), "absent"),
+                 (ui("New tab", "Settings"), "absent"), (ui("Settings"), "inconclusive"),
+                 (ui("Settings", "Extensions"), "present")]
+        for menu, result in menus:
+            with patch.object(probe, "open_menu", return_value=menu):
+                self.assertEqual(probe.extension_menu(ui()), result)
+
+    def test_web_results_are_bound_to_requested_action_and_feature(self):
+        key = "android-extension-menu"
+        valid = dict(id=key, baseline="absent", positive="present", negative="absent",
+                     flag_id="brave-android-extensions", enabled=None)
+        self.assertEqual(probe.web_results({"results": [valid]}, {key}), {key: valid})
+        for results in ([valid, valid], [dict(valid, flag_id="brave-recap")],
+                        [dict(valid, id="android-lock-search")], [dict(valid, negative=None)]):
+            with self.assertRaises(ValueError):
+                probe.web_results({"results": results}, {key})
+        with self.assertRaises(ValueError):
+            probe.web_results({"results": [valid]}, {"android-sync-flag"})
+
+    def test_unavailable_web_runner_keeps_native_results_and_no_flag_claims(self):
+        selected = {"android-onboard-menu", "android-recap"}
+        with patch.object(probe, "launch_browser"), patch.object(probe, "onboarding"), \
+                patch.object(probe, "web_checks", side_effect=RuntimeError("unavailable")):
+            probe.observed.add("android-onboard-menu")
+            self.assertEqual(probe.exercise(None, selected), {})
+        self.assertEqual(probe.result_for("android-onboard-menu")["baseline"], "present")
+        self.assertEqual(probe.result_for("android-recap")["positive"], "inconclusive")
 
 
 if __name__ == "__main__":

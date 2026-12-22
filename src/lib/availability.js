@@ -60,12 +60,19 @@ function classify(spec, result) {
   if (spec.flag && (result.positive !== "present" || result.negative !== "absent")) return "inconclusive";
   if (result.baseline === "absent" && spec.flag) return "flag";
   if (result.baseline !== "present") return "inconclusive";
-  if (spec.fixture === "import") return "setup";
+  if (["import", "screen-lock"].includes(spec.fixture)) return "setup";
   if (spec.setting) {
     if (typeof result.enabled !== "boolean") return "inconclusive";
     if (!result.enabled) return "setting";
   }
   return "default";
+}
+
+export function validObservation(spec, result) {
+  return result?.id === spec.id && outcomes.has(result.baseline) && result.flag_id === (spec.flagId ?? null)
+    && (spec.flag ? outcomes.has(result.positive) && outcomes.has(result.negative)
+      : result.positive === null && result.negative === null)
+    && (result.enabled === null || (spec.setting === true && typeof result.enabled === "boolean" && result.baseline === "present"));
 }
 
 export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = []) {
@@ -93,10 +100,7 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     if (generated && result?.binding !== testBinding(spec)) return null;
     if (spec.platform === "Android" && !android && (result?.baseline !== "inconclusive"
       || [result?.positive, result?.negative].some((state) => state != null && state !== "inconclusive"))) return null;
-    if (!result || !outcomes.has(result.baseline) || result.flag_id !== (spec.flagId ?? null)
-      || (spec.flag ? !outcomes.has(result.positive) || !outcomes.has(result.negative)
-        : result.positive !== null || result.negative !== null)
-      || (result.enabled !== null && (!spec.setting || typeof result.enabled !== "boolean" || result.baseline !== "present"))) return null;
+    if (!validObservation(spec, result)) return null;
     const status = classify(spec, result);
     let description = spec.description;
     if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";

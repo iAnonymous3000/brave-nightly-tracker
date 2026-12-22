@@ -42,5 +42,6 @@ done
 "${device[@]}" shell wm size 1080x2280
 "${device[@]}" shell input keyevent KEYCODE_WAKEUP
 "${device[@]}" shell wm dismiss-keyguard
+"${device[@]}" shell settings put system screen_off_timeout 1800000
 "${device[@]}" install --no-streaming "$dir/nightly.apk"
 /usr/bin/python3 -u "$(dirname "$0")/probe.py" "$dir"

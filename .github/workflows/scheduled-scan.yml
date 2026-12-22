@@ -77,6 +77,12 @@ jobs:
           node scripts/get-nightly.mjs --state-file data/scheduled-scan-state.json \
             --directory "$RUNNER_TEMP/nightly" > "$RUNNER_TEMP/nightly.json"
 
+      - name: Prepare browser test dependencies
+        id: dependencies
+        if: steps.package.outcome == 'success'
+        continue-on-error: true
+        run: npm ci --ignore-scripts --no-audit
+
       - name: Acquire the verified public Android Nightly
         id: apk
         if: steps.package.outcome == 'success' && steps.plan.outputs.android == 'true' && (github.ref == 'refs/heads/main' || inputs.target != 'desktop')
@@ -103,7 +109,6 @@ jobs:
         env:
           TARGET: ${{ inputs.target }}
         run: |
-          npm ci --ignore-scripts --no-audit
           if ! (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xdotool tesseract-ocr imagemagick); then
             echo "::warning::Native test utilities unavailable. Other browser tests can continue."
           fi

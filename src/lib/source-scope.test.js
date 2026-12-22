@@ -59,3 +59,41 @@ test("a reviewed exception is bound to its PR, merge and complete file list", ()
   expect(sourceOnlyReason({ ...pr, ...files("browser/ai_chat/BUILD.gn") })).toBeNull();
   expect(sourceOnlyReason({ ...pr, files_truncated: true })).toBeNull();
 });
+
+test("only reviewed GN target moves with exclusively build files qualify", () => {
+  const pr = {
+    ...files("browser/ui/BUILD.gn", "browser/ui/views/omnibox/BUILD.gn", "test/BUILD.gn"),
+    pr_number: 42693, merge_commit_sha: "23bcd06e6bd4b1c41300f52bfdef8c783a1b9344",
+    title: "[componentisation] Modularise //brave/browser/ui/views/omnibox",
+  };
+  expect(sourceOnlyReason(pr)).toMatch(/GN build definitions/);
+  expect(sourceOnlyReason({ ...pr, pr_number: 42609 })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, title: "Enable a different build flag" })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, build_evidence: { merge_sha: "a".repeat(40) } })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, ...files("browser/ui/BUILD.gn", "test/BUILD.gn", "browser/ui/runtime.cc") })).toBeNull();
+});
+
+test("Android removals require an exact merge and the author's evidence that the code was dormant", () => {
+  const pr = {
+    ...files("android/java/org/chromium/chrome/browser/BraveRewardsHelper.java"),
+    pr_number: 42662, merge_commit_sha: "c31b3419ddb7989d74ad992e531da74109b4cf8b",
+    title: "[Android][Codehealth] Delete the unused favicon fetcher in BraveRewardsHelper",
+    body_excerpt: "The separate icon mechanism remains live, so nothing visible changes.",
+  };
+  expect(sourceOnlyReason(pr)).toMatch(/favicon helper/);
+  for (const changes of [
+    { body_excerpt: "Unused" }, { merge_commit_sha: "0".repeat(40) }, { pr_number: 42763 },
+    { labels: ["release-notes/include"] }, { title: "Revert Android change" },
+    files("android/test/handler.idl"), files("browser/runtime.cc"), { files_truncated: true },
+  ]) expect(sourceOnlyReason({ ...pr, ...changes })).toBeNull();
+});
+
+test("the reviewed Node toolchain update does not set a precedent for dependency updates", () => {
+  const pr = {
+    ...files("EXTRA_DEPS", "third_party/node/download_node.py"),
+    pr_number: 42921, merge_commit_sha: "6b2e723db42a45b58c63f788e28c3bbdd033a2a3",
+  };
+  expect(sourceOnlyReason(pr)).toMatch(/Node.js/);
+  expect(sourceOnlyReason({ ...pr, pr_number: 42922 })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, merge_commit_sha: "b".repeat(40) })).toBeNull();
+});

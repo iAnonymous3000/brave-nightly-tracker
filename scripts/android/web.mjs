@@ -1,0 +1,178 @@
+// Only for the disposable AVD. Android's native accessibility tree exposes
+// a single Web View, so use the browser's page controls for internal pages.
+import { chromium } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { networkInterfaces } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+
+const pkg = "com.brave.browser_nightly";
+const emulator = (...args) => execFileSync("adb", ["-s", "emulator-5554", "shell", ...args],
+  { encoding: "utf8", timeout: 12000 }).trim();
+const recap = "brave-recap", extensions = "brave-android-extensions";
+const modes = { baseline: "Default", positive: "Enabled", negative: "Disabled" };
+const directory = process.argv[2];
+if (process.env.TRACKER_AVD !== "tracker35" || process.getuid() === 0
+  || Object.keys(networkInterfaces()).join() !== "lo" || emulator("getprop", "ro.boot.qemu") !== "1") {
+  throw new Error("Android checks require the isolated emulator.");
+}
+const { selected, version } = JSON.parse(await readFile(join(directory, "asset.json"), "utf8"));
+const results = [];
+const checks = new Map();
+for (const id of selected) {
+  const flag_id = id.startsWith("android-extension-") ? extensions : id === "android-recap" ? recap : null;
+  if (!flag_id && id !== "android-sync-flag") continue;
+  const state = flag_id ? "inconclusive" : null;
+  const item = { id, flag_id, baseline: "inconclusive", positive: state, negative: state, enabled: null };
+  results.push(item);
+  checks.set(id, item);
+}
+
+let browser, page;
+async function attach() {
+  const endpoint = "http://127.0.0.1:9222";
+  let error;
+  for (let i = 0; i < 7; i++) {
+    try {
+      const device = await (await fetch(endpoint + "/json/version", { signal: AbortSignal.timeout(2000) })).json();
+      if (device["Android-Package"] !== pkg) throw new Error("Missing Android package identity");
+      browser = await chromium.connectOverCDP(endpoint, { noDefaults: true, timeout: 6000 });
+      const pages = browser.contexts().flatMap((context) => context.pages());
+      page = pages.find((tab) => /^(?:brave|chrome):\/\/flags\//.test(tab.url())) ?? (pages.length === 1 ? pages[0] : null);
+      if (!page) throw new Error("No unique browser tab");
+      page.setDefaultTimeout(5500);
+      await page.bringToFront();
+      console.log("Attached to Nightly WebUI", version);
+      return;
+    } catch (e) {
+      error = e;
+      await browser?.close().catch(() => {});
+      await wait(900);
+    }
+  }
+  throw error;
+}
+
+async function flag(id, expected) {
+  await page.goto("chrome://flags/#" + id, { waitUntil: "domcontentloaded" });
+  const target = page.locator(`flags-experiment#${id} select[data-internal-name="${id}"]`);
+  await target.waitFor();
+  const value = await target.inputValue();
+  if (!await target.isEnabled() || (expected === "Default" ? !/^Default\b/.test(value) : expected !== value)) {
+    throw new Error("Unexpected " + id + " selection " + value);
+  }
+  console.log("Verified Android flag", id, value);
+  return target;
+}
+
+async function switchFlag(id, from, to) {
+  const control = await flag(id, from);
+  const choice = await control.locator("option").evaluateAll((options, label) => options.find((o) =>
+    label === "Default" ? /^Default\b/.test(o.label) : o.label === label)?.value, to);
+  if (!choice) throw new Error("Missing choice for " + id);
+  await control.selectOption({ value: choice });
+  if (await control.inputValue() !== choice) throw new Error("Selection failed");
+  const pid = emulator("pidof", pkg);
+  if (!/^\d+$/.test(pid)) throw new Error("Ambiguous Android browser process");
+  // Allow the preference write to complete before restarting. A fresh read
+  // of the same control after the process change is mandatory.
+  await wait(1600);
+  await browser.close();
+  emulator("am", "force-stop", pkg);
+  emulator("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg);
+  await wait(3500);
+  if (emulator("pidof", pkg) === pid) throw new Error("Browser did not restart");
+  await attach();
+  await flag(id, to);
+}
+
+function record(id, arm, value) {
+  const item = checks.get(id);
+  if (!item) return;
+  item[arm] = value;
+  console.log("WebUI", id, arm, value);
+}
+
+async function observe(id, arm) {
+  if (id === extensions && checks.has("android-extension-menu")) {
+    const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--menu"],
+      { timeout: 40000, encoding: "utf8" });
+    const status = /^MENU (present|absent|inconclusive)$/m.exec(output)?.[1];
+    record("android-extension-menu", arm, status || "inconclusive");
+  }
+  const url = id === extensions ? "chrome://extensions/" : "chrome://recap/";
+  const targets = results.filter((item) => item.flag_id === id && item.id !== "android-extension-menu");
+  if (!targets.length) return;
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+  } catch (error) {
+    if (!error.message.includes("net::ERR_INVALID_URL at " + url)) throw error;
+    for (const item of targets) record(item.id, arm, "absent");
+    return;
+  }
+  if (page.url() !== url) throw new Error("Unexpected WebUI destination");
+  if (id === recap) {
+    await page.locator(".recap-card .slide h2").filter({
+      hasText: /^(Nothing to recap yet|Your Brave Shields recap is here!)$/,
+    }).waitFor();
+    record("android-recap", arm, "present");
+    return;
+  }
+  const heading = page.getByRole("heading", { name: "Extensions", exact: true });
+  await heading.waitFor();
+  const list = page.locator("extensions-item-list");
+  await list.waitFor();
+  const box = await list.evaluate((element) => {
+    const root = document.documentElement;
+    const { left, right } = element.getBoundingClientRect();
+    return {
+      width: innerWidth, left, right, height: innerHeight, overflow: Math.max(root.scrollWidth - root.clientWidth,
+        document.body.scrollWidth - document.body.clientWidth, element.scrollWidth - element.clientWidth),
+      background: getComputedStyle(root).backgroundColor,
+    };
+  });
+  console.log("Extensions metrics", box);
+  const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(box.background)?.slice(1).map(Number);
+  if (rgb && Math.max(...rgb) - Math.min(...rgb) <= 24) record("android-extension-background", arm, "present");
+  if (box.width < 320 || box.width >= 480) return;
+  if (box.overflow <= 1 && box.left >= -1 && box.right <= box.width + 1) record("android-extension-viewport", arm, "present");
+  const title = await heading.boundingBox();
+  const toggle = page.locator("extensions-toolbar cr-toggle#devMode");
+  await toggle.waitFor();
+  const rect = await toggle.boundingBox();
+  if (title && rect && rect.y >= title.y + title.height - 1 && rect.x >= 0 && rect.x + rect.width <= box.width
+    && rect.y + rect.height <= box.height && await toggle.isEnabled()
+    && await page.getByText("Developer mode", { exact: true }).isVisible()) {
+    record("android-extension-toolbar", arm, "present");
+  }
+}
+
+const diagnostic = (error) => console.warn("Android WebUI incomplete:", String(error.message).split("\n")[0].slice(0, 200));
+try {
+  await attach();
+  if (checks.has("android-sync-flag")) {
+    try {
+      await flag("brave-android-sync-passwords-in-profile-store", "Default");
+      record("android-sync-flag", "baseline", "present");
+    } catch (error) {
+      diagnostic(error);
+    }
+  }
+  const groups = [recap, extensions].filter((id) => results.some((item) => item.flag_id === id));
+  for (const id of groups) {
+    await flag(id, "Default");
+    let previous = "Default";
+    for (const [arm, choice] of Object.entries(modes)) {
+      if (previous !== choice) await switchFlag(id, previous, choice);
+      previous = choice;
+      await observe(id, arm).catch(diagnostic);
+    }
+    if (id !== groups.at(-1)) await switchFlag(id, previous, "Default");
+  }
+} catch (error) {
+  diagnostic(error);
+} finally {
+  await browser?.close().catch(() => {});
+  await writeFile(join(directory, "web.json"), JSON.stringify({ results }), { flag: "wx" });
+}

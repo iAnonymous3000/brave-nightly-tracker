@@ -18,6 +18,46 @@ const reviewed = new Map([
     "This PR removes obsolete CI configuration and a developer command."]],
   [42801, ["1a9411a36414c03d24809fe53804411b98af2c79", 6,
     "The build commands switch to Node’s built-in text styling for terminal output."]],
+  [42128, ["4760e2af3dc2b57220bb21f70fa26e9973aa71d5", 22,
+    "This PR adds a parser and tests. The loader that uses the parser arrives separately in #42129."]],
+  [42468, ["14b46e85b98b8ccf0366b0dca949352ccafd7d89", 5,
+    "This PR changes how Linux build tooling obtains the pixz compression utility."]],
+  [42630, ["cbb438e2261eb2b669ef08227920f0028253fa5f", 31,
+    "The build scripts stop overriding the Python search path for GN build actions."]],
+  [42921, ["6b2e723db42a45b58c63f788e28c3bbdd033a2a3", 2,
+    "This PR updates the Node.js version fetched for the development toolchain."]],
+]);
+
+// GN can control runtime features. These particular merges describe splitting
+// existing build targets and contain only GN target or source-list files.
+const targetMoves = new Map([
+  [42471, ["5bbebf380cd7c49110e03ff0d0e58ab75d507429", 3]],
+  [42558, ["4d389a9a62611d2acf660ca56aed64077e150b35", 5]],
+  [42559, ["0c900e4fa43c670af480bd923b1613dd287538b3", 3]],
+  [42560, ["0e921f137f445cbad8e50e71b0f10fef384d5ebc", 19]],
+  [42561, ["7b528d30f92e45ffa8f0e1ed372492ef2eb7f054", 3]],
+  [42562, ["15748c7a32702d3611d0a27770b5bfa9f5683fa0", 3]],
+  [42693, ["23bcd06e6bd4b1c41300f52bfdef8c783a1b9344", 3]],
+  [42729, ["6312dbb6c40a11f0b7623e49d768e77ee04a2692", 4]],
+  [42811, ["ea7f7444ae71f0b1f184a904d59ea7a1ff8e5ef2", 4]],
+  [42812, ["eb90014f80787d41ccebc8d201e005e5d5c368ee", 6]],
+]);
+
+// An Android cleanup title alone proves nothing. Require the original merge
+// and the author's specific evidence for why the removed code was dormant.
+const androidRemovals = new Map([
+  [42545, ["3e6a4bf3905e74903a9f53764725459da5538595", 3, "Nothing reads that key",
+    "The author reports that nothing reads the old Android data saver promo preference."]],
+  [42589, ["c93bb61c2db967be88e723d1925bfb8e3f69dd9c", 7, "that branch could not run",
+    "The removed tab creation override only handled Android 6 or earlier. The author gives Android 10 as the minimum."]],
+  [42647, ["a30cd28ff281c7c14011ff0a984be0498d19760f", 11, "none of it can run any more",
+    "The only entry point to this Android Stats sharing code was removed in #34451."]],
+  [42662, ["c31b3419ddb7989d74ad992e531da74109b4cf8b", 1, "nothing visible changes",
+    "The author says the only caller of this Android favicon helper was removed in #34451."]],
+  [42663, ["2108781ecb69324bd54d2cbfa9f25ca759c3d3f6", 2, "have no callers anywhere",
+    "The author reports that the old Android Rewards constants and helpers had no remaining callers."]],
+  [42756, ["290bee8c4530fd13766ecb0a360d77b6843a1c06", 1, "methods that already have no callers",
+    "The author reports that the deleted Android TabUtils methods had no callers."]],
 ]);
 
 // Keep the allowlist narrow. Generic build definitions, dependency manifests,
@@ -59,23 +99,46 @@ function completePaths(pr) {
     && !/[\\\r\n]/.test(path) && path.split("/").every((part) => part && part !== "." && part !== ".."));
 }
 
-const excluded = /\b(?:revert(?:s|ed)?|backport|uplift|android|ios|mobile)\b/i;
+const excluded = /\b(?:revert(?:s|ed)?|backport|uplift)\b/i;
+const mobile = /\b(?:android|ios|mobile)\b/i;
+const releaseNote = /^release[- /]notes?[/:-]include$/i;
+const mobilePath = /(?:^|[/_])(?:android|ios|mobile)[/_.]|\.(?:java|kt|swift)\b/i;
+
+function matchesMerge(pr, [sha, count]) {
+  return pr.merge_commit_sha === sha && pr.changed_files_count === count
+    && (pr.build_evidence?.merge_sha == null || pr.build_evidence.merge_sha === sha);
+}
 
 export function sourceOnlyReason(pr) {
   if (!pr || !completePaths(pr)) return null;
+  const labels = pr.labels ?? [];
+  const related = pr.related_prs ?? [];
+  if (!Array.isArray(labels) || !Array.isArray(related)) return null;
   if (excluded.test(pr.title) || /\brevert(?:s|ed)?\b/i.test(pr.body_excerpt)
     || pr.revert_pr_numbers?.length
-    || (pr.related_prs && (!Array.isArray(pr.related_prs) || pr.related_prs.some((row) => excluded.test(row?.title))))
-    || (pr.labels && (!Array.isArray(pr.labels) || pr.labels.some((label) => excluded.test(label)
-      || /^release[- /]notes?[/:-]include$/i.test(label))))
-    || pr.file_paths.some((path) => /(?:^|[/_])(?:android|ios|mobile)[/_.]|\.(?:mojom|webidl|idl|java|kt|swift)\b/i.test(path))) {
+    || related.some((row) => excluded.test(row?.title) || mobile.test(row?.title))
+    || labels.some((label) => excluded.test(label) || releaseNote.test(label))
+    || pr.file_paths.some((path) => /\.(?:mojom|webidl|idl)\b/i.test(path))) {
     return null;
   }
-  const entry = reviewed.get(pr.pr_number);
-  if (entry) {
-    const [sha, count, reason] = entry;
-    return pr.merge_commit_sha === sha && pr.changed_files_count === count ? reason : null;
+  const removal = androidRemovals.get(pr.pr_number);
+  if (removal) {
+    if (!matchesMerge(pr, removal) || typeof pr.body_excerpt !== "string" || !pr.body_excerpt.includes(removal[2])
+      || !pr.file_paths.every((path) => /^(?:android|browser\/ui\/android|build\/android)\//.test(path))) return null;
+    return removal[3];
   }
+  if (mobile.test(pr.title) || labels.some((label) => mobile.test(label))
+    || pr.file_paths.some((path) => mobilePath.test(path)
+      && !(pr.pr_number === 42630 && path === "build/ios/stage_swiftmodule.py"))) return null;
+
+  const move = targetMoves.get(pr.pr_number);
+  if (move) {
+    if (!matchesMerge(pr, move) || !/^\[componentisation\]/.test(pr.title)
+      || !pr.file_paths.every((path) => /\/(?:BUILD\.gn|sources\.gni|config\.gni)$/.test(path))) return null;
+    return "The author describes a build target reorganization. Only GN build definitions changed.";
+  }
+  const entry = reviewed.get(pr.pr_number);
+  if (entry) return matchesMerge(pr, entry) ? entry[2] : null;
 
   const kinds = new Set(pr.file_paths.map(fileKind));
   if (kinds.has(null)) return null;

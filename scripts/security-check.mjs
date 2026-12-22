@@ -182,6 +182,17 @@ async function collectWorkflowFindings() {
     findings.push("Keep the runtime check credential-free, alert independently and publish only from main.");
   }
 
+  const plan = steps.findIndex((step) => step.includes("node scripts/plan-tests.mjs"));
+  const apk = steps.findIndex((step) => step.includes("node scripts/android/get.mjs"));
+  const device = steps.findIndex((step) => step.includes("bash scripts/android/run.sh"));
+  if (!(order[0] < plan && plan < apk && apk < device && device < order[2])
+    || !steps[apk].includes("steps.plan.outputs.android == 'true'")
+    || !steps[device].includes("if: steps.apk.outcome == 'success'")
+    || /github\.token|GITHUB_TOKEN|secrets\./i.test(steps[device])
+    || !steps[order[2]].includes("xvfb-run -a env TRACKER_TAB_XVFB=1")
+    || !health.includes("github.ref == 'refs/heads/main'")) {
+    findings.push("Generate tests before acquisition, isolate the emulator and keep main health checks mandatory.");
+  }
   if (!/^permissions:\n {2}contents: read$/m.test(scheduled)) {
     findings.push("scheduled-scan.yml must default to read-only contents permission.");
   }

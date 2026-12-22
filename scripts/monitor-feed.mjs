@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { buildTestPlan } from "../src/lib/test-plan.js";
 import { readRuntimeReport } from "../src/lib/availability.js";
 import { snapshotRelease } from "../src/lib/nightly-release.js";
 import { verifiedBuildEvidence } from "../src/lib/editorial.js";
@@ -27,6 +28,9 @@ function runtimeHealth(snapshot, latest, now) {
     return { status: "invalid", checked_at: checkedAt, reason: "No single verified Linux release." };
   }
   const proof = { ...release, checked_at: latest?.checked_at };
+  if (raw.schema === 1 && buildTestPlan(snapshot.prs).length) {
+    return { status: "invalid", checked_at: checkedAt, reason: "Missing generated tests." };
+  }
   const report = readRuntimeReport(raw, proof, snapshot.batch_id, now, snapshot.prs);
   if (!report) {
     // Let the shared reader define expiry. A report that would have validated

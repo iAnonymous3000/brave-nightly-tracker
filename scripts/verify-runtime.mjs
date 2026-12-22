@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { runProbes } from "./runtime-browser.mjs";
 import { snapshotRelease } from "../src/lib/nightly-release.js";
 import { buildTestPlan, testBinding } from "../src/lib/test-plan.js";
-import { PROBES, readRuntimeReport } from "../src/lib/availability.js";
+import { PROBES, readRuntimeReport, validObservation } from "../src/lib/availability.js";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 
 const { values } = parseArgs({ options: { "state-file": { type: "string" }, metadata: { type: "string" } } });
@@ -26,13 +26,18 @@ const desktop = cases.filter((spec) => spec.platform === "Linux");
 const observed = await runProbes({ executable, version: release.version }, [...PROBES, ...desktop]);
 const results = observed.slice(0, PROBES.length);
 let android = null;
-if (cases.some((spec) => spec.platform === "Android")) {
+const mobile = cases.filter((spec) => spec.platform === "Android");
+if (mobile.length) {
   try {
     const directory = resolve(process.env.RUNNER_TEMP, "android");
     const asset = JSON.parse(await readFile(resolve(directory, "asset.json"), "utf8"));
     const device = JSON.parse(await readFile(resolve(directory, "results.json"), "utf8"));
     if (asset.version !== release.version || device.version !== release.version || device.sha256 !== asset.sha256
-      || !Array.isArray(device.results) || new Set(device.results.map((item) => item.id)).size !== device.results.length) {
+      || !/^[a-f0-9]{64}$/.test(asset.sha256) || /^0+$/.test(asset.sha256)
+      || !Array.isArray(asset.selected) || asset.selected.length !== mobile.length
+      || !Array.isArray(device.results) || device.results.length !== mobile.length
+      || mobile.some((spec, index) => asset.selected[index] !== spec.id
+        || !validObservation(spec, device.results.find((result) => result?.id === spec.id)))) {
       throw new Error("Different Android build or duplicate result.");
     }
     android = { version: asset.version, sha256: asset.sha256, api: 35, arch: "x86_64" };

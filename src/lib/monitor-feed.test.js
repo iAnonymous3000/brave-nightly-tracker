@@ -247,3 +247,15 @@ test("a runtime report matching one row cannot validate mixed release identities
   expect(result).toMatchObject({ ok: false, runtime: { status: "invalid" } });
   expect(result.runtime.reason).toContain("single verified Linux release");
 });
+
+test.each([1, 2])("a schema %i report cannot omit checks for matched PRs", async (schema) => {
+  const data = await runtimeFeed();
+  const item = data.state.records[0];
+  item.title = "Add the Spaces button";
+  item.file_paths = ["browser/ui/views/frame/brave_tab_strip_region_view.cc"];
+  Object.assign(data.state.runtime_report, { schema, generated: [] });
+  data.snapshot = buildQueueSnapshot(data.state, { now });
+  const report = await runMonitor(mockPublicFeed(data), now);
+  expect(report.runtime.status).toBe("invalid");
+  expect(report.ok).toBe(false);
+});

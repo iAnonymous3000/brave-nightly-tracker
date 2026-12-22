@@ -2,6 +2,7 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 import { buildTestPlan } from "../src/lib/test-plan.js";
+import { PROBES } from "../src/lib/availability.js";
 import { reviewViews } from "../src/lib/review-queue.js";
 
 const { values } = parseArgs({ options: {
@@ -13,6 +14,7 @@ if (Boolean(values.snapshot) === Boolean(values["state-file"])) {
 const source = JSON.parse(await readFile(values.snapshot || values["state-file"], "utf8"));
 const snapshot = values.snapshot ? source : buildQueueSnapshot(source);
 const generated = buildTestPlan(snapshot.prs);
+const planned = [...PROBES, ...generated];
 const views = reviewViews(snapshot.prs, {
   ids: snapshot.prs.map((pr) => pr.pr_number), publishedAt: snapshot.generated_at,
   runtime: snapshot.runtime_report, batchId: snapshot.batch_id,
@@ -20,7 +22,7 @@ const views = reviewViews(snapshot.prs, {
 const plan = {
   batch_id: snapshot.batch_id, version: views.proof?.version ?? null,
   generated, remaining: views.all.filter((pr) => pr.availability?.status === "untested"
-    && !generated.some((spec) => spec.merges[pr.pr_number])).map((pr) => ({
+    && !planned.some((spec) => spec.merges[pr.pr_number] === pr.merge_commit_sha)).map((pr) => ({
     pr: pr.pr_number, group: pr.availability.group, next: pr.availability.description,
   })),
 };

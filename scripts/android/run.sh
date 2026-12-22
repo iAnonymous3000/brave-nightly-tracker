@@ -27,7 +27,7 @@ mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
 sudo -n unshare --net /bin/bash -ec '
   /usr/sbin/ip link set lo up
   exec /usr/bin/setpriv --reuid="$1" --regid="$2" --groups="$3" --no-new-privs \
-    /usr/bin/env -i TRACKER_AVD=tracker35 PATH=/usr/bin:/bin LANG=C.UTF-8 HOME="$4/home" ANDROID_HOME="$5" \
+    /usr/bin/env -i TRACKER_AVD=tracker35 PATH="$7:$5/platform-tools:/usr/bin:/bin" LANG=C.UTF-8 HOME="$4/home" ANDROID_HOME="$5" \
     ANDROID_USER_HOME="$4/home/.android" ANDROID_AVD_HOME="$4/home/avd" \
-    /usr/bin/timeout -k 20 480 /bin/bash "$6/emulator.sh" "$4"
-' tracker "$(id -u)" "$(id -g)" "$kvm_group" "$dir" "$sdk" "$here"
+    /usr/bin/timeout -k 20 660 /bin/bash "$6/emulator.sh" "$4"
+' tracker "$(id -u)" "$(id -g)" "$kvm_group" "$dir" "$sdk" "$here" "$(dirname "$(command -v node)")"

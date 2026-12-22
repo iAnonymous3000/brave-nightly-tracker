@@ -174,3 +174,18 @@ test("a new Settings switch uses its literal label, a fixed page and one matchin
   expect((await probeNamedSwitch(context, spec)).state).toBe("inconclusive");
   expect(recipeFor(labelPr({ title: 'Add "Run script()" switch', file_paths: ["other.js"] }))).toBeNull();
 });
+
+test.each([
+  ["android-onboard-menu", "Add menu customization step to Android onboarding",
+    "android/firstrun/BraveAppearanceCustomizerActivity.java", "absent", "skipped"],
+  ["android-onboard-toolbar", "Add toolbar shortcut customization step to Android onboarding",
+    "android/firstrun/BraveAppearanceCustomizerActivity.java", "inconclusive", "inconclusive"],
+  ["android-sync-flag", "[Android] Add kBraveAndroidSyncPasswordsInProfileStore feature flag",
+    "browser/about_flags.cc", "present", "listed"],
+])("Android scope is preserved for %s", (id, title, path, baseline, expected) => {
+  const feed = generatedBatch();
+  Object.assign(feed.prs.find((row) => row.pr_number === 10), { title, file_paths: [path] });
+  const spec = buildTestPlan(feed.prs).find((item) => item.id === id);
+  Object.assign(feed.runtime_report.generated[0], { id, baseline, binding: testBinding(spec) });
+  expect(read(feed).checks.find((item) => item.id === id).status).toBe(expected);
+});

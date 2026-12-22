@@ -119,8 +119,12 @@ export function reviewViews(records, coverage, now = new Date()) {
     && entry.tag_sha === proof.tag_sha && entry.browser_sha === proof.browser_sha);
   const hasLinux = proofs.some((entry) => sameRelease(entry) && entry.status === "included"
     && entry.release_platforms?.includes("Linux") && entry.checked_at === proof.checked_at);
+  const inputs = coverage?.runtimeInputs;
+  const validInputs = Array.isArray(inputs) && inputs.every((item) => item && Number.isInteger(item.pr_number)
+    && typeof item.title === "string" && Array.isArray(item.file_paths)
+    && item.file_paths.every((path) => typeof path === "string"));
   const report = hasLinux && Date.parse(proof.checked_at) >= Date.parse(coverage?.publishedAt)
-    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, Array.isArray(coverage.runtimeInputs) ? coverage.runtimeInputs : recent) : null;
+    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, validInputs ? inputs : recent) : null;
   const reverted = new Map();
   for (const group of families.filter(hasRevert)) {
     const ids = [...new Set([...group.revert_pr_numbers,
