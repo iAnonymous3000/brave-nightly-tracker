@@ -7,6 +7,9 @@ const aliases = { flagId: "brave-email-aliases", flag: "EmailAliases" };
 const tabs = { flagId: "brave-shared-pinned-tabs", flag: "BraveSharedPinnedTabs", fixture: "tabs" };
 const android = { platform: "Android" };
 const extensions = { ...android, flag: "BraveAndroidExtensions", flagId: "brave-android-extensions" };
+// The WebUI can be opened by address even when the menu is hidden.
+// The layout must work in all three flag states to claim independence.
+const extensionPage = { ...extensions, independent: true };
 const conversions = "/brave_ads/browser/resources/components/conversions.tsx";
 const lock = "/browser/settings/BraveMainPreferencesBase.java";
 const onboarding = "/firstrun/BraveAppearanceCustomizerActivity.java";
@@ -67,11 +70,11 @@ const recipes = [
     "Recap on Android", "Opening brave://recap directly renders a Recap card. The new tab banner and sharing are untested.",
     { ...android, flag: "BraveRecap", flagId: "brave-recap" }],
   ["android-extension-viewport", /make brave:\/\/extensions fit phone screens/i, "/resources/extensions/item_list.css",
-    "Extensions page at phone width", "The empty Extensions view fits the phone viewport without horizontal scrolling. Installed extensions are untested.", extensions],
+    "Extensions page at phone width", "Opening brave://extensions directly shows an empty list that fits the phone without horizontal scrolling. Installation is untested.", extensionPage],
   ["android-extension-background", /fix red brave:\/\/extensions background/i, "/ui/color/chrome_color_mixers.cc",
-    "Extensions page background", "The Extensions page renders a neutral background in the default theme.", extensions],
+    "Extensions page background", "Opening brave://extensions directly shows a neutral background in the default theme. Installation is untested.", extensionPage],
   ["android-extension-toolbar", /extensions toolbar.*phones/i, "/resources/extensions/toolbar.css",
-    "Extensions toolbar at phone width", "The Developer mode control fits in the narrow Extensions toolbar.", extensions],
+    "Extensions toolbar at phone width", "Opening brave://extensions directly shows Developer mode below the title, within the phone viewport. Installation is untested.", extensionPage],
   ["android-extension-menu", /allow extensions on internal pages/i, "/appmenu/BraveExtensionsMenuItemViewBinder.java",
     "Extensions menu on internal pages", "The Extensions menu is enabled on an internal page. No extension was installed.", extensions],
   ["android-url-bar", /autohide.*URL bar/i, "/accessibility/BraveAccessibilitySettings.java",

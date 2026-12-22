@@ -1,3 +1,5 @@
+import { classifyObservation } from "./availability.js";
+import { recipeFor } from "./test-plan.js";
 import { androidReport } from "../../scripts/android/results.mjs";
 
 function sample() {
@@ -45,4 +47,20 @@ test("an inconclusive control or incomplete setup must also fail an Android-only
   expect(read().inconclusive).toEqual([specs[0]]);
   device.results[0].baseline = "inconclusive";
   expect(read().inconclusive).toEqual(specs);
+});
+
+test.each([
+  ["Fit the brave://extensions toolbar on phones", "chromium_src/chrome/browser/resources/extensions/toolbar.css"],
+  ["Fix red brave://extensions background", "chromium_src/chrome/browser/ui/color/chrome_color_mixers.cc"],
+  ["Make brave://extensions fit phone screens", "chromium_src/chrome/browser/resources/extensions/item_list.css"],
+])("direct layout and navigation are separate checks for %s", (title, file) => {
+  const page = recipeFor({ title: "[Android] " + title, file_paths: [file] });
+  const menu = recipeFor({ title: "[Android] Allow extensions on internal pages on phones",
+    file_paths: ["android/appmenu/BraveExtensionsMenuItemViewBinder.java"] });
+  const direct = { baseline: "present", positive: "present", negative: "present" };
+  const gated = { baseline: "absent", positive: "present", negative: "absent" };
+  expect(classifyObservation(page, direct)).toBe("default");
+  expect(classifyObservation(menu, direct)).toBe("inconclusive");
+  expect(classifyObservation(page, gated)).toBe("inconclusive");
+  expect(classifyObservation(menu, gated)).toBe("flag");
 });
