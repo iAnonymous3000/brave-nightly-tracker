@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = "com.brave.browser_nightly"
 IDS = (
     "android-icon", "android-onboard-menu", "android-onboard-toolbar",
-    "android-sync-flag", "android-lock-search", "android-lock-row", "android-lock-no-pin",
+    "android-sync-flag", "android-leo-files", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
     "android-extension-viewport", "android-extension-background", "android-recap",
     "android-extension-logo", "android-extension-store-ua", "android-extension-store-labels",
@@ -21,6 +21,7 @@ SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-
             "android-url-bar", "android-frequent"}
 WEB_FLAGS = {
     "android-sync-flag": None,
+    "android-leo-files": None,
     "android-recap": "brave-recap",
     "android-extension-toolbar": "brave-android-extensions",
     "android-extension-menu": "brave-android-extensions",

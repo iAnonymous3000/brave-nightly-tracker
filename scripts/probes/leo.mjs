@@ -129,20 +129,25 @@ function pasteCsv(editor, { name, content }) {
 }
 
 export async function probeLeoFiles(context) {
-  return withLeo(context, async (page, input) => {
-    const good = page.getByText("sample.csv", { exact: true });
-    const bad = page.getByText("binary.csv", { exact: true });
-    const error = page.getByText("Some files could not be read and were not attached", { exact: true });
-    await input.evaluate(pasteCsv, { name: "sample.csv", content: "a,b\n1,2" });
-    await good.waitFor({ state: "visible" });
-    if (await error.isVisible()) return inconclusive("Leo reported an error on the text CSV.");
-    await input.evaluate(pasteCsv, { name: "binary.csv", content: "a,\0b" });
-    await error.waitFor({ state: "visible" });
-    if (!await good.isVisible() || await bad.isVisible() || await input.innerText()) {
-      return inconclusive("The two CSV attachment outcomes did not match the expected controls.");
-    }
-    return { state: "present", detail: "An in-memory text CSV appeared as an unsent attachment. Leo rejected a CSV containing a binary byte." };
-  });
+  return withLeo(context, checkLeoAttachments);
+}
+
+// The Android emulator observes the same composer in its only existing tab.
+// Cover the CSV positive and invalid binary cases from the upstream browser
+// tests. These visible outcomes do not prove the exact extracted text.
+export async function checkLeoAttachments(page, input) {
+  const good = page.getByText("sample.csv", { exact: true });
+  const bad = page.getByText("binary.csv", { exact: true });
+  const error = page.getByText("Some files could not be read and were not attached", { exact: true });
+  await input.evaluate(pasteCsv, { name: "sample.csv", content: "a,b\n1,2" });
+  await good.waitFor({ state: "visible" });
+  if (await error.isVisible()) return inconclusive("Leo reported an error on the text CSV.");
+  await input.evaluate(pasteCsv, { name: "binary.csv", content: "a,\0b" });
+  await error.waitFor({ state: "visible" });
+  if (!await good.isVisible() || await bad.isVisible() || await input.innerText()) {
+    return inconclusive("The two CSV attachment outcomes did not match the expected controls.");
+  }
+  return { state: "present", detail: "An in-memory text CSV appeared as an unsent attachment. Leo rejected a CSV containing a binary byte." };
 }
 
 // #42465 uses native Views outside the page DOM. Read the browser's own

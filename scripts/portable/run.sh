@@ -16,7 +16,7 @@ if [[ -n $(find "$dir/source" -name '*.test.ts*' -print -quit) ]]; then
     set -euo pipefail
     root=$(mktemp -d)
     trap "rmdir \"$root\"" EXIT
-    mount -t tmpfs -o size=256m,nosuid,nodev tmpfs "$root"
+    mount -t tmpfs -o size=256m,mode=755,nosuid,nodev tmpfs "$root"
     mkdir -p "$root"/{usr,lib,lib64,dev,proc,work,tmp,output}
     readonly_mount() {
       mount --bind "$1" "$root/$2"
@@ -42,13 +42,26 @@ if [[ -n $(find "$dir/source" -name '*.test.ts*' -print -quit) ]]; then
     readonly_mount "$3" work/harness
     mount --bind "$1/output" "$root/output"
     cd "$root"
-    exec /usr/bin/timeout -k 10 120 /usr/sbin/chroot --userspec="$5:$6" --groups="$6" . \
-      /usr/bin/env -i PATH=/usr/bin:/bin HOME=/tmp TMPDIR=/tmp LANG=C.UTF-8 CI=true \
+    # Ubuntu runner images differ in where they install chroot. Use the
+    # kernel operations directly and drop all groups before starting Node.
+    exec /usr/bin/timeout -k 10 120 /usr/bin/python3 -I -c "
+import os, sys
+uid, gid = map(int, sys.argv[1:3])
+if uid <= 0 or gid <= 0:
+    raise SystemExit(1)
+os.chroot(os.curdir)
+os.chdir(\"/work\")
+os.setgroups([])
+os.setgid(gid)
+os.setuid(uid)
+os.execv(sys.argv[3], sys.argv[3:])
+" "$5" "$6" \
+      /usr/bin/env -i PATH=/:/usr/bin:/bin HOME=/tmp TMPDIR=/tmp LANG=C.UTF-8 CI=true \
       /usr/bin/setpriv --no-new-privs /node /work/node_modules/vitest/vitest.mjs run \
       --root /work --config /work/harness/config.mjs --configLoader native \
       --reporter=default --reporter=json --outputFile.json=/output/vitest.json
   ' runner "$dir" "$(realpath node_modules)" "$here" "$(realpath "$(command -v node)")" "$(id -u)" "$(id -g)" || rc=$?
   if ((rc)); then echo "Upstream runner exited $rc"; fi
 fi
-node "$here/collect.mjs" "$dir"
+node "$here/collect.mjs" "$dir" "${rc:-0}"
 exit "${rc:-0}"

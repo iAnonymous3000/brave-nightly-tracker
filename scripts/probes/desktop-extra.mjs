@@ -1,6 +1,32 @@
 const unknown = (detail) => ({ state: "inconclusive", detail });
 const expected = ["Leo AI", "Brave Talk", "Brave Wallet", "Bookmarks", "Reading List"];
 
+// Linux can omit name_from and offset_container_id. Accept a bounded
+// attribute or a bounds tuple as the end of an accessible name.
+function accessibleName(row) {
+  return row.match(/\bname=(.{1,55}?)(?=\s+(?:\w+=|\(|$)|$)/)?.[1];
+}
+
+// Never emit raw native tree text. Other controls can contain page titles.
+export function sidebarDiagnostic(tree) {
+  const rows = tree.split("\n");
+  const entries = [];
+  for (const row of rows) {
+    const kind = row.match(/\bclass_name=(SidebarItemsContentsView|SidebarControlView|SidebarItemView|SidebarItemAddButton|SidebarContainerView|SidePanelButton)\b/)?.[1];
+    if (!kind) continue;
+    const name = accessibleName(row);
+    const known = [...expected, "Playlist", "Brave News", "News", "Leo", "Wallet", "Talk", "Show Sidebar", "Hide Sidebar"];
+    const label = known.includes(name) ? name : "?";
+    const size = row.match(/-\((\d{1,5}),\s*(\d{1,5})\)/);
+    const states = ["button", "FOCUSABLE", "INVISIBLE", "action=press", "restriction=disabled"]
+      .filter((state) => row.includes(state));
+    const indent = row.match(/^\+*/)[0].length;
+    entries.push([indent, kind, label, size ? size[1] + "x" + size[2] : "?", ...states].join(" "));
+    if (entries.length === 12) break;
+  }
+  return rows.length + " rows, " + (entries.join(", ") || "no sidebar controls");
+}
+
 // Adapt #42829's ProfileBuiltInItemProviderTest.DefaultOrder to visible
 // native controls. Never accept the separate Leo and Wallet toolbar icons.
 export function sidebarMatches(tree) {
@@ -17,7 +43,7 @@ export function sidebarMatches(tree) {
     if (!/\bbutton\b/.test(row) || !/\bFOCUSABLE\b/.test(row)
       || /INVISIBLE|restriction=disabled/.test(row) || !/\baction=press\b/.test(row)
       || !/-\([1-9]\d*,\s*[1-9]\d*\)/.test(row)) return false;
-    names.push(row.match(/\bname=(.+?)\s+\w+=/)?.[1]);
+    names.push(accessibleName(row));
   }
   return expected.every((name, i) => name === names[i])
     && (names.length === 5 || (names.length === 6 && names[5] === "Playlist"));
@@ -36,14 +62,22 @@ async function sidebarDefaults(context) {
     }
     const refresh = page.locator('button[id^="browser_"][id$="-showOrRefreshTree"]');
     const output = page.locator('pre[id^="browser_"][id$="-tree"]');
+    let tree;
     for (const delay of [0, 400, 900]) {
       if (delay) await page.waitForTimeout(delay);
-      await refresh.click();
-      if (sidebarMatches(await output.innerText())) {
+      const previous = delay ? await output.elementHandle() : null;
+      try {
+        await refresh.click();
+        if (previous) await page.waitForFunction((node) => !node.isConnected, previous, { timeout: 1800 });
+      } finally {
+        await previous?.dispose();
+      }
+      tree = await output.innerText();
+      if (sidebarMatches(tree)) {
         return { state: "present", detail: "Verified the built-in sidebar sequence without a News entry on the fresh profile." };
       }
     }
-    return unknown("Could not verify the native sidebar order and controls.");
+    return unknown("Unconfirmed native sidebar. " + sidebarDiagnostic(tree));
   } catch {
     return unknown("The native sidebar was unavailable.");
   } finally {

@@ -5,6 +5,7 @@ export default {
   cacheDir: "/tmp/vite",
   resolve: {
     alias: [
+      { find: /^(\$web-common\/api|\.\.\/state\/(mock_context|ai_chat_context))$/, replacement: "/work/harness/events.mjs" },
       { find: "$web-common/mojomUtils", replacement: "/work/components/common/mojomUtils.ts" },
       { find: /^(\.\/page_handler|gen\/brave\/components\/ai_chat\/core\/common\/mojom\/leo_workspace\.mojom\.m\.js)$/, replacement: "/work/harness/remote.mjs" },
       { find: /^(\$web-common\/(locale|loadTimeData)|\.\.\/\.\.\/shared\/lib\/external_wallet|\.\/(mojom|download|file_ops))$/, replacement: "/work/harness/bindings.mjs" },

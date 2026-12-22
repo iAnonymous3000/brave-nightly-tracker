@@ -2,38 +2,51 @@ import { groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 // A change to any reviewed file needs fresh review of the digest manifest.
-// testPaths and counts are fixed by us. The PR cannot supply test commands.
+// Only direct implementations and tests select a component. Shared helpers
+// may be pinned dependencies but never select a suite by themselves.
 const rewards = "components/brave_rewards/resources/rewards_page/webui/";
 const leo = "components/ai_chat/resources/";
 const wallet = "components/brave_wallet_ui/";
 export const portableSuites = [
   {
     suite: "leo-visibility", title: "Leo document visibility",
+    implementations: [leo + "page/hooks/useIsDocumentVisible.ts"],
     description: "The visibility hook follows page visibility changes and removes its listener. Conversation state is outside this test.",
     tests: { [leo + "page/hooks/useIsDocumentVisible.test.ts"]: 4 },
   },
   {
+    suite: "leo-drag", title: "Leo drag events",
+    implementations: [leo + "page/hooks/useIsDragging.ts"],
+    description: "The hook distinguishes thread drags, handles nested events and clears drag state. The test uses an unfiltered mock event bus.",
+    tests: { [leo + "page/hooks/useIsDragging.test.tsx"]: 16 },
+  },
+  {
     suite: "wallet-delay", title: "Wallet confirmation delay",
+    implementations: [wallet + "common/hooks/use_disabled_delay.ts"],
     description: "The delay hook starts disabled and resets when a new request appears. No transaction was made.",
     tests: { [wallet + "common/hooks/use_disabled_delay.test.tsx"]: 2 },
   },
   {
     suite: "wallet-origin", title: "Wallet origin formatting",
+    implementations: [wallet + "components/shared/create-site-origin/index.tsx"],
     description: "The component renders the full origin and emphasizes the final domain occurrence in synthetic examples.",
     tests: { [wallet + "components/shared/create-site-origin/create_site_origin.test.tsx"]: 5 },
   },
   {
     suite: "recap-routing", title: "Recap link routing",
+    implementations: ["browser/resources/brave_recap/open_tab.ts"],
     description: "The helper chooses the iOS browser handler or a new window using mocked platform data. No iOS device or external page was used.",
     tests: { "browser/resources/brave_recap/open_tab.test.ts": 2 },
   },
   {
     suite: "rewards-time", title: "Rewards timestamps",
+    implementations: [rewards + "mojom_helpers.ts", rewards + "ads_history_adapter.ts"],
     description: "The time, notification and ad history adapters convert synthetic timestamps with stand-ins for generated enums.",
     tests: { [rewards + "mojom_helpers.test.ts"]: 9, [rewards + "ads_history_adapter.test.ts"]: 1 },
   },
   {
     suite: "leo-pdf", title: "Leo workspace PDF helpers",
+    implementations: [leo + "leo_workspace/pdf.ts"],
     description: "Tests exercise PDF requests, responses and buffer handling with mocked browser services. No real PDF extraction was performed.",
     tests: { [leo + "leo_workspace/pdf.test.ts"]: 16 },
   },
@@ -50,7 +63,8 @@ export function portablePlan(prs) {
     if (proof?.status !== "included" || blocked.has(pr.pr_number)
       || !Number.isSafeInteger(pr.pr_number) || !Array.isArray(pr.file_paths)) continue;
     for (const suite of portableSuites) {
-      if (!Object.keys(suite.tests).every((path) => pr.file_paths.includes(path))) continue;
+      const paths = [...suite.implementations, ...Object.keys(suite.tests)];
+      if (!paths.some((path) => pr.file_paths.includes(path))) continue;
       plan.push({
         pr_number: pr.pr_number, merge_sha: proof.merge_sha, suite: suite.suite,
         total: Object.values(suite.tests).reduce((n, count) => n + count, 0),

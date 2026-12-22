@@ -36,10 +36,10 @@ async function load(page, url) {
 export function storeOutcomes(control, candidate) {
   const mobile = (ua) => /Android/.test(ua) && /Mobile/.test(ua);
   const viewport = (state) => state.width >= 320 && state.width < 480 && Math.abs(state.device - state.width) <= 1;
-  if (control.labels !== chrome || !mobile(control.ua) || !viewport(control)) return {};
+  if (control.labels !== chrome) return {};
   const labels = candidate.labels === brave ? "present" : candidate.labels === chrome ? "absent" : "inconclusive";
   let ua = "inconclusive";
-  if (viewport(candidate)) {
+  if (mobile(control.ua) && viewport(control) && viewport(candidate)) {
     if (/X11; Linux x86_64/.test(candidate.ua) && !/Mobile|Android/.test(candidate.ua)) ua = "present";
     if (candidate.ua === control.ua) ua = "absent";
   }
@@ -47,10 +47,15 @@ export function storeOutcomes(control, candidate) {
 }
 
 export async function webStore(page) {
-  const candidate = await load(page, store);
+  // User-initiated CDP navigations can retain the previous tab UA.
+  // Establish the phone control before the store has changed it.
   const control = await load(page, other);
+  const candidate = await load(page, store);
   const verdict = storeOutcomes(control, candidate);
-  console.log("Offline store controls", candidate.labels, candidate.width, candidate.device, verdict);
+  console.log("Offline store controls", control.labels, candidate.labels, verdict);
+  for (const state of [control, candidate]) {
+    console.log("Emulated UA", state.width, state.device, state.ua.slice(0, 150));
+  }
   return verdict;
 }
 

@@ -1,4 +1,4 @@
-import { desktopProbes, sidebarMatches } from "../../scripts/probes/desktop-extra.mjs";
+import { desktopProbes, sidebarMatches, sidebarDiagnostic } from "../../scripts/probes/desktop-extra.mjs";
 import { recipeFor } from "./test-plan.js";
 
 const list = "++++id=148 unknown class_name=SidebarItemsContentsView offset_container_id=149 (0, 0)-(36, 164)";
@@ -12,6 +12,15 @@ test("fresh native sidebar order accepts the optional playlist but excludes News
   expect(sidebarMatches(tree([...names, "Playlist"]))).toBe(true);
   expect(sidebarMatches(tree([...names, "Brave News"]))).toBe(false);
   expect(sidebarMatches(tree([...names].reverse()))).toBe(false);
+});
+
+test("native names can precede bounds and diagnostics never repeat arbitrary names", () => {
+  const linux = tree(names).replaceAll(" name_from=attribute offset_container_id=148", "");
+  expect(sidebarMatches(linux)).toBe(true);
+  const diagnostic = sidebarDiagnostic(linux.replace("Leo AI", "Private page title").repeat(4));
+  expect(diagnostic).toContain("Brave Talk 36x28");
+  expect(diagnostic).not.toContain("Private");
+  expect(diagnostic.split(", ").length).toBeLessThanOrEqual(13);
 });
 
 test.each([

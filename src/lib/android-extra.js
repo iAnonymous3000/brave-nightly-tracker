@@ -2,6 +2,10 @@ const extensions = { platform: "Android", flag: "BraveAndroidExtensions", flagId
 const store = "/extensions/android/web_store_desktop_mode_tab_helper.cc";
 
 export const androidRecipes = [
+  ["android-leo-files", /(?:AI Chat|Leo).*support text file uploads on Android/i,
+    "/ai_chat/ai_chat_ui_page_handler.cc", "Leo text attachments on Android",
+    "The composer accepted a synthetic CSV and rejected a binary CSV. Nothing was sent. The picker and exact extracted text are untested.",
+    { platform: "Android" }],
   ["android-extension-logo", /show the channel logo on brave:\/\/extensions/i,
     "/webui/current_channel_logo.cc", "Extensions drawer logo",
     "The light-theme Extensions drawer displays a decoded channel icon at phone width. The check does not test extension installation.",

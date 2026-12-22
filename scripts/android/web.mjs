@@ -1,5 +1,6 @@
 // Only for the disposable AVD. Android's native accessibility tree exposes
 // a single Web View, so use the browser's page controls for internal pages.
+import { checkLeoAttachments } from "../probes/leo.mjs";
 import { drawerLogo, webStore } from "./extension-probes.mjs";
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -23,7 +24,7 @@ const results = [];
 const checks = new Map();
 for (const id of selected) {
   const flag_id = id.startsWith("android-extension-") ? extensions : id === "android-recap" ? recap : null;
-  if (!flag_id && id !== "android-sync-flag") continue;
+  if (!flag_id && !["android-sync-flag", "android-leo-files"].includes(id)) continue;
   const state = flag_id ? "inconclusive" : null;
   const item = { id, flag_id, baseline: "inconclusive", positive: state, negative: state, enabled: null };
   results.push(item);
@@ -206,6 +207,20 @@ try {
     try {
       await flag("brave-android-sync-passwords-in-profile-store", "Default");
       record("android-sync-flag", "baseline", "present");
+    } catch (error) {
+      diagnostic(error);
+    }
+  }
+  if (checks.has("android-leo-files")) {
+    try {
+      await page.goto("chrome://leo-ai/", { waitUntil: "domcontentloaded" });
+      const input = page.getByTestId("leo-input");
+      await input.waitFor({ state: "visible" });
+      if (page.url() !== "chrome://leo-ai/" || !await input.isEditable() || await input.innerText()) {
+        throw new Error("No empty Leo composer");
+      }
+      const observation = await checkLeoAttachments(page, input);
+      record("android-leo-files", "baseline", observation.state);
     } catch (error) {
       diagnostic(error);
     }

@@ -37,6 +37,22 @@ test("an empty rolling window of eligible suites is a valid empty report", () =>
   expect(read().results).toEqual([]);
 });
 
+test.each(portableSuites)("selects $suite for each direct implementation or test file exactly once", (suite) => {
+  const { snapshot, row } = sample();
+  const paths = [...suite.implementations, ...Object.keys(suite.tests)];
+  for (const files of [paths, ...paths.map((path) => [path])]) {
+    row.file_paths = files;
+    expect(portablePlan(snapshot.prs)).toMatchObject([{ pr_number: 10, suite: suite.suite }]);
+  }
+});
+
+test("shared dependencies, nearby files and path lookalikes do not trigger component tests", () => {
+  const { snapshot, row } = sample();
+  row.file_paths = ["components/common/mojomUtils.ts", "components/ai_chat/resources/leo_workspace/message_handler.ts",
+    "components/ai_chat/resources/page/hooks/useIsDragging.tsx", "other/browser/resources/brave_recap/open_tab.ts"];
+  expect(portablePlan(snapshot.prs)).toEqual([]);
+});
+
 test.each(["revert", "after", "changed merge", "binding", "tag", "browser", "version", "batch", "old", "future",
   "before proof", "wrong suite", "count", "partial", "duplicate", "attempt", "unreviewed"])(
   "rejects %s portable evidence", (kind) => {
@@ -74,7 +90,8 @@ test("the reviewed catalog pins all test files, their implementation files and d
   for (const spec of portableSuites) {
     const files = Object.keys(pins[spec.suite]);
     expect(files.filter((path) => path.includes(".test.")).sort()).toEqual(Object.keys(spec.tests).sort());
-    expect(files.length).toBeGreaterThan(Object.keys(spec.tests).length);
+    expect(spec.implementations.length).toBeGreaterThan(0);
+    expect(files.filter((path) => !path.includes(".test."))).toEqual(expect.arrayContaining(spec.implementations));
     for (const path of files) {
       expect(path).toMatch(/^(browser|components)\/[a-zA-Z0-9_./-]+\.tsx?$/);
       expect(path).not.toContain("..");

@@ -3,6 +3,10 @@
     "components/ai_chat/resources/page/hooks/useIsDocumentVisible.test.ts": "9791149113c5f4ec12c4e9c57649eaa83e7f86b14b709479ae8cb112e8fefeaa",
     "components/ai_chat/resources/page/hooks/useIsDocumentVisible.ts": "dbe25d63ac860e8b068489fadd04ea5123e70c290445d5cd9fd78c3c52d63e8a"
   },
+  "leo-drag": {
+    "components/ai_chat/resources/page/hooks/useIsDragging.test.tsx": "17442c7a92f61a99ad2b9091532999bf028e51ff6a8e5c1fc4d7444c6def5ce8",
+    "components/ai_chat/resources/page/hooks/useIsDragging.ts": "95c0b98e2fd4f024f066f0f56897497717c9aa93a57cab5f3abb4cb99fe712d4"
+  },
   "wallet-delay": {
     "components/brave_wallet_ui/common/hooks/use_disabled_delay.test.tsx": "68b72639ebbea85b71f2a976621e921f7d054281ae5def489f7f3eb588cf2d3b",
     "components/brave_wallet_ui/common/hooks/use_disabled_delay.ts": "177fe879fa38736fbfdbe6a87d1ffa936a661e0dca62513957870695611747bb"

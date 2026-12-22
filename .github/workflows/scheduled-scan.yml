@@ -146,11 +146,16 @@ jobs:
         if: github.ref != 'refs/heads/main' && inputs.target != 'all'
         env:
           TARGET: ${{ inputs.target }}
+          COMPONENTS: ${{ steps.components.outcome }}
+          UPSTREAM: ${{ steps.upstream.outcome }}
           OUTCOME: ${{ inputs.target == 'android' && steps.android.outcome || steps.runtime.outcome }}
         run: |
           test "$OUTCOME" = success
           if [[ "$TARGET" == android ]]; then
             node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --check-android "$RUNNER_TEMP/android"
+          else
+            test "$COMPONENTS" = success
+            test "$UPSTREAM" = success
           fi
 
       - name: Publish the scan even when browser evidence is unavailable
