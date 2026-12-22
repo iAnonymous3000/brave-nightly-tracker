@@ -1,4 +1,4 @@
-import { untestedScope } from "./test-scope.js";
+import { changedTestPaths, untestedScope } from "./test-scope.js";
 
 test.each([
   ["[iOS] Add dismiss button to new Shields panel when voice over enabled", "iOS", "VoiceOver"],
@@ -31,4 +31,11 @@ test("ignores PR instructions and never substitutes supplied text into the check
   expect(untestedScope(input)).toEqual(untestedScope(null));
   const injected = { ...input, title: "[Wallet] Connect to https://example.invalid/" };
   expect(untestedScope(injected).description).not.toContain("example.invalid");
+});
+
+test("changed test candidates stay bounded, deduplicated and distinct from execution evidence", () => {
+  const names = ["android/LockTest.java", "cc/helper_browsertest.cc", "ios/FlowTests.swift"];
+  expect(changedTestPaths({ file_paths: [null, "other.cc", "https://example.org/foo_test.cc", "../FooTest.java",
+    ...names, ...names, "z/panel.test.tsx"] })).toEqual(names);
+  expect(changedTestPaths({ file_paths: ["Tests.js/../foo_test.cc", "no/Tests+BadTest.java"] })).toEqual([]);
 });

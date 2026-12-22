@@ -106,3 +106,6 @@
   background: var(--raised);
   font: inherit;
 }
+
+.runtime-test-files { margin-top: var(--s-2); color: var(--text-2); }
+.runtime-test-files code { display: block; overflow-wrap: anywhere; font: var(--fs-meta) var(--font-mono); }

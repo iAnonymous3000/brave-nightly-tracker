@@ -1,5 +1,5 @@
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
-import { untestedScope } from "./test-scope.js";
+import { changedTestPaths, untestedScope } from "./test-scope.js";
 import { buildTestPlan, testBinding } from "./test-plan.js";
 import { isTimestampString } from "./pr-evidence.js";
 
@@ -138,7 +138,7 @@ export function availabilityFor(pr, report) {
   const reason = codeOnlyReason(pr);
   if (reason) return { status: "code", description: reason };
   const scope = untestedScope(pr);
-  return { status: "untested", group: scope.group, description: "No matching browser result. " + scope.description };
+  return { status: "untested", group: scope.group, testPaths: changedTestPaths(pr), description: "No matching browser result. " + scope.description };
 }
 
 export function availabilityGroup(result) {

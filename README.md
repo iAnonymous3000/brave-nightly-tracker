@@ -43,7 +43,7 @@ Every daily scan [builds a test plan](src/lib/test-plan.js) for the rolling queu
 
 For example, an unambiguous quoted label replacement in a supported strings file generates a check for the new text and the disappearance of its predecessor. A named switch on a supported Settings page generates a visibility and initial-value check. A named experiment added to the desktop flags registry generates a read-only check for the exact entry. Other changes can select a reviewed interaction such as cycling through tabs, testing Leo input with synthetic files or opening an Android settings page. The generator runs up to 48 cases per scan, in PR number order. Unrecognized flows need a new reviewed interaction. The tracker never executes instructions, selectors, URLs or code from PR text.
 
-The Scheduled Scan artifact contains `test-plan.json` with the selected cases, exact merges and remaining test suggestions. To preview the plan offline from a published snapshot, run the following command.
+The Scheduled Scan artifact contains `test-plan.json` with the selected cases, exact merges and remaining test suggestions. For untested PRs, the tracker also shows up to three likely test files from the diff. A file name does not prove that a test exists in the current build or passed. To preview the plan offline from a published snapshot, run the following command.
 
 ```sh
 npm run --silent plan:tests -- --snapshot data/queue-snapshot.json

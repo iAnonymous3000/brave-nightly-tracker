@@ -519,6 +519,12 @@ const PRRow = React.memo(function PRRow({
               <div className="detail__group">
                 <div className="stat__label">{runtimeLabels[pr.availability.status]}</div>
                 <p>{pr.availability.description}</p>
+                {pr.availability.testPaths?.length > 0 && (
+                  <div className="runtime-test-files">
+                    <p>Test files in the diff · execution unverified</p>
+                    {pr.availability.testPaths.map((path) => <code key={path}>{path}</code>)}
+                  </div>
+                )}
                 {pr.availability.instruction && <p>{pr.availability.instruction}</p>}
                 {pr.availability.runUrl && (
                   <div className="change__links">

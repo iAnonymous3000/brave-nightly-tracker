@@ -3,6 +3,14 @@
 const scope = (group, description) => ({ group, description });
 const strings = (list) => Array.isArray(list) ? list.filter((s) => typeof s === "string") : [];
 
+// File names identify possible regression fixtures only. A changed test
+// may have been removed and its presence cannot establish a passing run.
+export function changedTestPaths(pr) {
+  return [...new Set(strings(pr?.file_paths).filter((path) => path.length <= 300
+    && path.split("/").every((part) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(part))
+    && /(?:_test|_browsertest|_unittest|_uitest|Tests?|\.test|\.spec)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/.test(path)))].sort().slice(0, 3);
+}
+
 export function untestedScope(pr) {
   const title = typeof pr?.title === "string" ? pr.title : "";
   const paths = strings(pr?.file_paths);
@@ -73,6 +81,18 @@ export function untestedScope(pr) {
     return data("Exercise the conversation with a scripted model response and check the resulting state in a temporary profile.");
   }
   if (/\bvpn\b|brave_vpn/i.test(hints)) return data("Check the VPN component against a test helper without changing the host network.");
+  if (mentions(/Web Share|CopyCleanLinkFromJs/i)) {
+    return desktop("Use a synthetic URL covered by the clean-link policy. Compare the clipboard or mock share target with a URL outside that policy.");
+  }
+  if (mentions(/Peek per tab/i)) {
+    return desktop("Open two local pages with separate Peeks. Switch tabs and verify each Peek retains its own page, then move a tab to a new window.");
+  }
+  if (mentions(/WebPanel/i)) {
+    return desktop("Open a built-in page in a side panel from a fresh desktop profile. Check that its tab exists before navigation and simulate a failed navigation.");
+  }
+  if (mentions(/Recap.*share text/i)) {
+    return desktop("Load a test Recap with synthetic activity and inspect the generated share text and download link without sharing it.");
+  }
   if (mentions(/redirect|cookie|proxy|circuit key|\btor\b|shields|scriptlet|malicious extension|adblock|de-amp/i)) {
     return internal("Run a focused browser regression test against local fixtures and inspect the resulting request or policy decision.");
   }

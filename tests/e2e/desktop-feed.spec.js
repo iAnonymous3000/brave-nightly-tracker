@@ -169,6 +169,9 @@ test("Linux checks expose their controls and match the correct PR badges", async
 
 test("code-only and untested filters separate PR metadata from browser results", async ({ page }) => {
   const snapshot = runtimeBatch();
+  Object.assign(snapshot.prs.find((pr) => pr.pr_number === 10), {
+    file_paths: ["browser/android/ui.cc", "android/ui/ToolbarTest.java"], changed_files_count: 2,
+  });
   await serve(page, snapshot);
   const code = button(availability(page), /^Code only 1\b/);
   const untested = button(availability(page), /^Untested 1\b/);
@@ -185,6 +188,10 @@ test("code-only and untested filters separate PR metadata from browser results",
   await expect(untested).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".row")).toHaveCount(1);
   await expect(badge(page, 10)).toHaveText("Runtime untested");
+  await button(page, "Details for PR 10").click();
+  const detail = page.getByRole("region", { name: "Details for PR 10" });
+  await expect(detail).toContainText("execution unverified");
+  await expect(detail).toContainText("android/ui/ToolbarTest.java");
   await untested.click();
   await expect(untested).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".row")).toHaveCount(snapshot.row_count);

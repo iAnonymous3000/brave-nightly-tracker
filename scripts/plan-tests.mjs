@@ -24,7 +24,7 @@ const plan = {
   batch_id: snapshot.batch_id, version: views.proof?.version ?? null,
   generated, remaining: views.all.filter((pr) => pr.availability?.status === "untested"
     && !planned.some((spec) => spec.merges[pr.pr_number] === pr.merge_commit_sha)).map((pr) => ({
-    pr: pr.pr_number, group: pr.availability.group, next: pr.availability.description,
+    pr: pr.pr_number, group: pr.availability.group, next: pr.availability.description, changed_tests: pr.availability.testPaths,
   })),
 };
 const json = JSON.stringify(plan, null, 2) + "\n";
