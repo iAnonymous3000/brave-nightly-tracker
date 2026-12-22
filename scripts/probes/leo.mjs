@@ -150,39 +150,71 @@ export async function probeLeoFiles(context) {
 // establish the presence of a usable button on the horizontal tab strip.
 function workspaceButtonState(tree) {
   const rows = tree.split("\n");
-  const strip = rows.find((line) => line.includes("class_name=BraveHorizontalTabStripRegionView ")
-    && !line.includes("INVISIBLE"))?.match(/\bid=(\d+) /)?.[1];
-  if (!strip || !rows[0]?.includes("class_name=BraveBrowserRootView ")) return "inconclusive";
-  const actionable = (line) => line.includes(`offset_container_id=${strip} `)
-    && line.includes(" button FOCUSABLE ") && !line.includes("INVISIBLE")
-    && line.includes("action=press") && /-\([1-9]\d*, [1-9]\d*\)/.test(line);
-  if (!rows.some((line) => line.includes("class_name=BraveNewTabButton ") && actionable(line))) return "inconclusive";
-  const buttons = rows.filter((line) => line.includes("class_name=WorkspacesTabStripButton "));
+  const strips = rows.filter((line) => /\bclass_name=BraveHorizontalTabStripRegionView\b/.test(line)
+    && !line.includes("INVISIBLE"));
+  const strip = strips[0]?.match(/\bid=(\d+)\b/)?.[1];
+  // Window decoration and root view classes vary across desktop platforms.
+  // Bind both actual controls to one horizontal strip in the browser tree.
+  if (!strip || strips.length !== 1) return "inconclusive";
+  const actionable = (line) => {
+    const parent = line.match(/\boffset_container_id=(\d+)\b/)?.[1];
+    const indent = strips[0].match(/^\+*/)[0].length;
+    const directChild = line.match(/^\+*/)[0].length === indent + 2
+      && rows.slice(0, rows.indexOf(line)).findLast((row) => row.match(/^\+*/)[0].length <= indent) === strips[0];
+    return (parent ? parent === strip : directChild)
+      && /\bbutton\b/.test(line) && /\bFOCUSABLE\b/.test(line) && !/INVISIBLE|restriction=disabled/.test(line)
+      && /\baction=press\b/.test(line) && /-\([1-9]\d*,\s*[1-9]\d*\)/.test(line);
+  };
+  if (!rows.some((line) => /\bclass_name=BraveNewTabButton\b/.test(line) && actionable(line))) return "inconclusive";
+  const buttons = rows.filter((line) => /\bclass_name=WorkspacesTabStripButton\b/.test(line));
   if (!buttons.length) {
     return rows.some((line) => line.includes("name=Spaces ") && actionable(line)) ? "inconclusive" : "absent";
   }
   return buttons.some((line) => actionable(line) && line.includes("name=Spaces ")) ? "present" : "inconclusive";
 }
 
+// Only fixed class names, numeric geometry and state markers may leave the
+// probe. Native trees can also contain page titles and addresses.
+function workspaceDiagnostic(tree) {
+  const rows = tree.split("\n");
+  const matches = [];
+  for (const row of rows) {
+    const kind = row.match(/\bclass_name=(BraveHorizontalTabStripRegionView|BraveNewTabButton|WorkspacesTabStripButton|BraveBrowserRootView|NewTabButton)\b/)?.[1];
+    if (!kind) continue;
+    const id = row.match(/\bid=(-?\d{1,12})\b/)?.[1] ?? "?";
+    const parent = row.match(/\boffset_container_id=(-?\d{1,12})\b/)?.[1] ?? "?";
+    const size = row.match(/-\((\d{1,5}),\s*(\d{1,5})\)/);
+    const states = ["button", "FOCUSABLE", "INVISIBLE", "action=press", "restriction=disabled"].filter((s) => row.includes(s));
+    matches.push(`${kind}#${id}/${parent} ${size ? size[1] + "x" + size[2] : "?"} ${states.join(" ")}`);
+    if (matches.length === 6) break;
+  }
+  return `${rows.length} rows, ${matches.join(", ") || "no known native controls"}`;
+}
+
 export async function probeWorkspaces(context) {
   let page;
+  let stage = "open flag";
   try {
     page = await context.newPage();
     page.setDefaultTimeout(6_000);
     await page.goto("chrome://flags/#brave-workspace", { waitUntil: "domcontentloaded" });
     const flag = page.locator('flags-experiment#brave-workspace select[data-internal-name="brave-workspace"]');
     const choice = await flag.inputValue();
+    stage = "open accessibility diagnostics";
     await page.goto("chrome://accessibility/", { waitUntil: "domcontentloaded" });
+    stage = "show native browser tree";
     await page.locator('button[id^="browser_"][id$="-showOrRefreshTree"]').click();
-    const state = workspaceButtonState(await page.locator('pre[id^="browser_"][id$="-tree"]').innerText());
+    stage = "read native browser tree";
+    const tree = await page.locator('pre[id^="browser_"][id$="-tree"]').innerText();
+    const state = workspaceButtonState(tree);
     if (state === "present") return { state, detail: "The horizontal tab strip exposed a visible, focusable Spaces button with a press action." };
     if (state === "absent" && ["Default (Disabled)", "Disabled"].includes(choice)) {
       return { state, detail: "With Workspaces off, the horizontal tab strip exposed New Tab and no Spaces button." };
     }
+    return inconclusive("Unconfirmed Spaces control. " + workspaceDiagnostic(tree));
   } catch {
-    // A missing diagnostic or unrecognized tree cannot establish absence.
+    return inconclusive("Could not " + stage + ".");
   } finally {
     await page?.close().catch(() => {});
   }
-  return inconclusive("Could not confirm the native workspace control.");
 }

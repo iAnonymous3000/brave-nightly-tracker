@@ -7,12 +7,14 @@ const verdicts = {
   default: "By default",
   setting: "Setting off",
   flag: "Flag required",
+  setup: "Needs setup",
   inconclusive: "Inconclusive",
 };
 
 const filters = [
-  ["code", "Code only", "PR metadata suggests a code-only change. This is a source assessment."],
-  ["untested", "Untested", "These PRs are in the checked source. This build has no matching test result for them."],
+  ["verified", "Verified", "This build passed the specific check shown on each PR. Review its platform, conditions and limits."],
+  ["code", "Code only", "Source-only assessment based on reviewed merges, complete file lists, maintainer labels or author statements."],
+  ["untested", "Untested", "These merges are in the checked source. Open a PR for the suggested next test."],
 ];
 
 function FeatureCheck({ check }) {
@@ -25,6 +27,8 @@ function FeatureCheck({ check }) {
       <p>{check.description}</p>
       {check.instruction && <p>{check.instruction}</p>}
       <div className="availability__evidence">
+        <span>{check.platform === "Android" ? "Android 15 emulator" : "Linux x64"}</span>
+        {check.generated && <span>Generated test</span>}
         <span>Default profile · {check.baseline}</span>
         {check.enabled != null && <span>Setting started {check.enabled ? "on" : "off"}</span>}
         {check.positive != null && <span>Flag on · {check.positive}</span>}
@@ -46,13 +50,18 @@ function FeatureCheck({ check }) {
 export default function AvailabilityPanel({ report, counts, filter, onFilter }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
+  const [outcome, setOutcome] = useState("");
+  const [device, setDevice] = useState("");
+  const hasMobile = report?.checks.some((check) => check.platform === "Android");
+  const visible = (report?.checks || []).filter((check) =>
+    (!outcome || check.status === outcome) && (!hasMobile || !device || check.platform === device));
   return (
     <section className="availability" aria-labelledby={id}>
       <div className="availability__summary">
         <div>
           <div className="availability__heading">
             <h3 id={id}>Feature availability</h3>
-            {report && <span>{report.platform} desktop · {report.version} · fresh profile</span>}
+            {report && <span>{hasMobile ? "Linux and Android" : "Linux desktop"} · {report.version} · fresh profile</span>}
           </div>
           {!report ? (
             <p className="availability__missing">Linux test report unavailable. Feature availability is unknown.</p>
@@ -63,6 +72,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               <span>{report.checks.length} checks</span>
               {Object.entries(verdicts).map(([key, label]) => {
                 const count = report.checks.filter((check) => check.status === key).length;
+                if (!count && key === "setup") return null;
                 return <span key={key}>{label} <strong data-verdict={count ? key : undefined}>{count}</strong></span>;
               })}
             </div>
@@ -75,7 +85,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               Check details <IconChevron />
             </button>
           )}
-          {filters.map(([key, label, hint]) => (
+          {filters.filter(([key]) => key !== "verified" || report || filter === key).map(([key, label, hint]) => (
             <button key={key} type="button" aria-pressed={filter === key}
               aria-describedby={id + key} title={hint} onClick={() => onFilter(filter === key ? "" : key)}>
               {label} <span className="mono">{counts[key]}</span> {counts[key] === 1 ? "PR" : "PRs"}
@@ -90,14 +100,32 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
         <div id={id + "-checks"} hidden={!expanded}>
           {expanded && (
             <>
+              <div className="availability__choose">
+                <label>Result
+                  <select value={outcome} onChange={(event) => setOutcome(event.target.value)}>
+                    <option value="">All results</option>
+                    {Object.keys(verdicts).map((key) => <option key={key} value={key}>{runtimeLabels[key]}</option>)}
+                  </select>
+                </label>
+                {hasMobile && <label>Platform
+                  <select value={device} onChange={(event) => setDevice(event.target.value)}>
+                    <option value="">All platforms</option>
+                    <option value="Linux">Linux desktop</option>
+                    <option value="Android">Android emulator</option>
+                  </select>
+                </label>}
+                <span role="status">{visible.length} of {report.checks.length} checks</span>
+                {report.generatedCount > 0 && <span>{report.generatedCount} generated from merged PRs</span>}
+              </div>
               <ul className="availability__checks">
-                {report.checks.map((check) => <FeatureCheck key={check.id} check={check} />)}
+                {visible.map((check) => <FeatureCheck key={check.id} check={check} />)}
               </ul>
               <div className="availability__links">
                 <a href={report.runUrl} target="_blank" rel="noreferrer">View test run <IconExternal /></a>
-                <span>Official Nightly · {report.platform} x64 · en-US</span>
+                <span>Official Nightly · en-US · isolated profiles</span>
                 <time dateTime={report.checkedAt}>{report.checkedAt.slice(0, 16).replace("T", " ")} UTC</time>
-                <code>Package SHA-256 · {report.sha256}</code>
+                <code>Linux x64 SHA-256 · {report.sha256}</code>
+                {report.android && <code>Android x64 SHA-256 · {report.android.sha256}</code>}
               </div>
             </>
           )}

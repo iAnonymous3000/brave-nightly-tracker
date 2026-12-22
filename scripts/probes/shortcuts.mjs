@@ -22,6 +22,8 @@ async function fixture(context, pages, title) {
   await page.goto(ORIGIN + "/" + title);
   await page.bringToFront();
   await page.waitForFunction(() => !document.hidden);
+  // Native X11 titles can lag behind the renderer after a tab switch.
+  await delay(250);
   await assertProbeDisplay(page, title);
   return page;
 }
@@ -52,26 +54,32 @@ export async function tabCycleMru(context) {
     enabled = await mruPreference(settings);
     if (!enabled) await mruPreference(settings, true);
 
-    step = "establish the A, B, C activation order";
+    step = "activate fixture A on the private display";
     const a = await fixture(context, pages, "NightlyTrackerCycleA");
+    step = "activate fixture B on the private display";
     const b = await fixture(context, pages, "NightlyTrackerCycleB");
+    step = "activate fixture C on the private display";
     const c = await fixture(context, pages, "NightlyTrackerCycleC");
-    for (const page of [a, b]) {
-      await page.evaluate(() => {
-        if (!document.hidden) throw new Error();
-        window.visits = [];
-        document.addEventListener("visibilitychange", () => window.visits.push(document.visibilityState));
-      });
+    // Check the actual foreground window at each step. Visibility events on
+    // backgrounded Playwright pages alone cannot establish the active tab.
+    async function confirmTab(page, letter) {
+      await page.waitForFunction(() => !document.hidden, null, { polling: 50, timeout: 2500 });
+      await delay(250);
+      await assertProbeDisplay(page, "NightlyTrackerCycle" + letter);
     }
-    step = "cycle through B to A while holding Ctrl";
-    await cycleTwice(c, "NightlyTrackerCycleC");
-    await a.waitForFunction(() => !document.hidden);
-    await b.waitForFunction(() => window.visits.join() === "visible,hidden", null, { polling: 50 });
+    step = "start Ctrl+Tab from C";
+    await cycleTwice(c, "NightlyTrackerCycleC", async () => {
+      step = "confirm B during the first Ctrl+Tab preview";
+      await confirmTab(b, "B");
+    }, async () => {
+      step = "confirm A during the second Ctrl+Tab preview";
+      await confirmTab(a, "A");
+    });
+    step = "confirm A after releasing Ctrl";
+    await confirmTab(a, "A");
     step = "return directly to C in the next Ctrl+Tab session";
     await sendProbeKeys(a, "NightlyTrackerCycleA", "ctrl+Tab");
-    await c.waitForFunction(() => !document.hidden);
-    if (!await a.evaluate(() => window.visits.join() === "visible,hidden")
-      || !await b.evaluate(() => window.visits.join() === "visible,hidden")) throw new Error();
+    await confirmTab(c, "C");
     step = "restore the original Ctrl+Tab preference";
     if (!enabled) await mruPreference(settings, false);
     return {

@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const LOW_CONFIDENCE_THRESHOLD = 0.64;
-export const HEURISTIC_VERSION = 4;
+export const HEURISTIC_VERSION = 5;
 export const MERGE_LOOKBACK_DAYS = 7;
 export const MAX_KEY_PATHS = 8;
 export const MAX_HISTORY_ENTRIES = 40;
@@ -433,6 +433,7 @@ export function buildClassificationInputHash(pr) {
     String(pr.changed_files_count ?? (pr.files_truncated ? `${pr.observed_files_count ?? ""}+` : "")),
     pr.key_paths || [],
     pathOnlyKind(pr),
+    assessChange(pr).type,
     hasNightlyIntent(pr),
   ]);
 }

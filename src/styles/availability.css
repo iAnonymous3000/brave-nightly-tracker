@@ -77,3 +77,23 @@
 .runtime-result[data-outcome="default"] { color: var(--ok); }
 .runtime-result:is([data-outcome="setting"], [data-outcome="flag"]) { color: var(--nightly-hi); font-weight: 600; }
 .runtime-result[data-outcome="inconclusive"] { color: var(--warn); }
+
+.availability__choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  margin: var(--s-3) 0;
+  color: var(--text-2);
+}
+.availability__choose label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; }
+.availability__choose select {
+  min-height: var(--tap);
+  max-width: 100%;
+  padding-inline: var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--text-1);
+  background: var(--raised);
+  font: inherit;
+}

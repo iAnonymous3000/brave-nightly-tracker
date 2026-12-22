@@ -45,7 +45,7 @@ export async function assertProbeDisplay(page, title) {
   if (!/^[1-9]\d*$/.test(id) || await xdotool("getwindowpid", id) !== String(pid)) {
     throw new Error("The test browser must own one matching visible window.");
   }
-  await xdotool("windowfocus", "--sync", id);
+  if (await xdotool("getwindowfocus").catch(() => "") !== id) await xdotool("windowfocus", "--sync", id);
   if (await xdotool("getwindowfocus") !== id || await page.title() !== title
     || !await page.evaluate(() => document.visibilityState === "visible")) {
     throw new Error("The test window did not receive focus.");
@@ -58,7 +58,14 @@ export async function sendProbeKeys(page, title, ...keys) {
   await xdotool("key", "--delay", "75", ...keys);
 }
 
-export async function cycleTwice(page, title) {
+export async function cycleTwice(page, title, checkFirst, checkSecond) {
   await assertProbeDisplay(page, title);
-  await xdotool("keydown", "Control_L", "key", "--delay", "120", "Tab", "Tab", "keyup", "Control_L");
+  try {
+    await xdotool("keydown", "Control_L", "key", "Tab");
+    await checkFirst();
+    await xdotool("key", "Tab");
+    await checkSecond();
+  } finally {
+    await xdotool("keyup", "Control_L");
+  }
 }

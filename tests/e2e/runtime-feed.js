@@ -1,3 +1,4 @@
+import { buildTestPlan, testBinding } from "../../src/lib/test-plan.js";
 import { PROBES } from "../../src/lib/availability.js";
 import { batch, hour, now } from "./feed.js";
 
@@ -42,4 +43,30 @@ export function runtimeBatch() {
       })),
     },
   };
+}
+
+export function generatedBatch() {
+  const feed = runtimeBatch();
+  const android = feed.prs.find((pr) => pr.pr_number === 10);
+  Object.assign(android, {
+    title: "[Android] Add custom app icon picker",
+    file_paths: ["android/settings/BraveAppIconPreferences.java"],
+    build_evidence: { ...android.build_evidence, release_platforms: ["Linux", "Android"] },
+  });
+  const wording = feed.prs.find((pr) => pr.pr_number === 14);
+  Object.assign(wording, {
+    title: "Update import step title",
+    body_excerpt: 'Change the heading from "Choose a browser" to "Bring your bookmarks".',
+    file_paths: ["components/resources/brave_welcome_page_strings.grdp"],
+    merge_commit_sha: "7".repeat(40),
+    build_evidence: { ...android.build_evidence, merge_sha: "7".repeat(40) },
+  });
+  const raw = feed.runtime_report;
+  raw.schema = 2;
+  raw.android = { version: raw.version, api: 35, arch: "x86_64", sha256: "5".repeat(64) };
+  raw.generated = buildTestPlan(feed.prs).map((spec) => ({
+    id: spec.id, flag_id: null, baseline: "present", enabled: null, positive: null, negative: null,
+    binding: testBinding(spec),
+  }));
+  return feed;
 }

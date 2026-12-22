@@ -1,3 +1,4 @@
+import { sourceOnlyReason } from "./source-scope.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 // The browser and scheduled scanner use the same editorial rules. A PR's
@@ -52,7 +53,7 @@ export function codeOnlyReason(pr) {
   if (/^(?:\s*|.*?\/issues\/\d+\s+)no behavio[u]?r changes?[.!](?:\s|$)/i.test(pr.body_excerpt || "")) {
     return "The PR author explicitly reports no behavior change.";
   }
-  return null;
+  return sourceOnlyReason(pr);
 }
 
 export function assessChange(pr) {

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { batch, hour, now, serve } from "./feed.js";
-import { runtimeBatch } from "./runtime-feed.js";
+import { generatedBatch, runtimeBatch } from "./runtime-feed.js";
 
 const button = (page, name) => page.getByRole("button", { name });
 const feed = (page) => page.locator(".feed-summary[data-source='scheduled']");
@@ -222,4 +222,28 @@ test("a fresh source snapshot without browser tests makes no availability claims
   await expect(page.locator(".row")).toHaveCount(8);
   await expect(badge(page, 42698)).toHaveText("Runtime untested");
   await expect(badge(page, 42842)).toHaveText("Runtime untested");
+});
+
+test("generated checks filter by result and platform, and verified PRs keep the right evidence", async ({ page }) => {
+  await serve(page, generatedBatch());
+  const panel = availability(page);
+  await button(panel, "Check details").click();
+  await expect(panel).toContainText("2 generated from merged PRs");
+  await panel.getByLabel("Platform").selectOption("Android");
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  await expect(panel.getByRole("listitem")).toContainText("App icon picker");
+  await panel.getByLabel("Platform").selectOption("Linux");
+  await panel.getByLabel("Result").selectOption("setup");
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
+  await expect(panel.getByRole("listitem")).toContainText("Bring your bookmarks");
+  await button(panel, "Check details").click();
+  await button(panel, /^Verified 8/).click();
+  await expect(page.locator(".row")).toHaveCount(8);
+  await expect(badge(page, 10)).toHaveText("Available by default · Android");
+  await expect(badge(page, 14)).toHaveText("Setup required · Linux");
+  await expect(badge(page, 42849)).toHaveCount(0);
+  await button(page, "Details for PR 10").click();
+  await expect(page.getByRole("region", { name: "Details for PR 10" })).toContainText("Android 15 emulator");
+  await page.reload();
+  await expect(availability(page)).toContainText("Linux and Android");
 });

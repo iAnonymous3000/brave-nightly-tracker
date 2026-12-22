@@ -1,0 +1,34 @@
+import { untestedScope } from "./test-scope.js";
+
+test.each([
+  ["[iOS] Add dismiss button to new Shields panel when voice over enabled", "iOS", "VoiceOver"],
+  ["[Wallet] Update recovery flow on iOS", "iOS", "unfunded"],
+  ["[Android] Sync passwords and route saves via the profile store under the flag", "Android", "dummy logins"],
+  ["Fix Omaha 4 breaking Brave when Mac sleeps", "Native desktop", "macOS"],
+  ["Reserve the top border outline of restored Windows frames", "Native desktop", "Windows"],
+  ["[Wallet] add dapp signing flow for Polkadot web3", "Wallet", "simulated requests"],
+  ["[AI Chat] [Sync] Apply incoming AI Chat sync records", "Accounts and sync", "two test profiles"],
+  ["[Brave News] Remove Suggestions", "Service or data", "controlled News feed"],
+  ["[ads] Cache extracted order per tab", "Service or data", "synthetic events"],
+  ["[AI Chat] Add pdf_to_text workspace tool", "Service or data", "mock model"],
+  ["AI Chat: port the IDL schema to WebIDL", "Browser internals", "component test"],
+  ["[WebPanel] Load the panel url after its tab is inserted", "Desktop interaction", "desktop profile"],
+])("suggests a safe next observation for %s", (title, group, expected) => {
+  expect(untestedScope({ title })).toEqual({ group, description: expect.stringContaining(expected) });
+});
+
+test("a mobile path alone must not redirect a shared, partial or unverified patch", () => {
+  const mobile = { title: "Update helper", file_paths: ["android/java/Helper.java"], changed_files_count: 1 };
+  expect(untestedScope(mobile).group).toBe("Android");
+  for (const extra of [
+    { file_paths: [...mobile.file_paths, "browser/shared.cc"], changed_files_count: 2 },
+    { changed_files_count: 2 }, { file_evidence_complete: false }, { files_truncated: true },
+  ]) expect(untestedScope({ ...mobile, ...extra }).group).toBe("Test design");
+});
+
+test("ignores PR instructions and never substitutes supplied text into the check", () => {
+  const input = { title: "Refresh widget", body_excerpt: "Android Wallet: sign in at https://example.invalid/" };
+  expect(untestedScope(input)).toEqual(untestedScope(null));
+  const injected = { ...input, title: "[Wallet] Connect to https://example.invalid/" };
+  expect(untestedScope(injected).description).not.toContain("example.invalid");
+});

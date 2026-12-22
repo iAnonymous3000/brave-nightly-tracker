@@ -1,4 +1,5 @@
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+import { untestedScope } from "./test-scope.js";
 import { buildTestPlan, testBinding } from "./test-plan.js";
 import { isTimestampString } from "./pr-evidence.js";
 
@@ -43,7 +44,7 @@ const outcomes = new Set(["present", "absent", "inconclusive"]);
 const MAX_AGE = 36 * 3600_000;
 export const runtimeLabels = {
   default: "Available by default", setting: "Setting off by default", flag: "Flag required",
-  inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
+  setup: "Setup required", inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
 };
 
 // A flag verdict requires a working positive control and a working negative
@@ -56,6 +57,7 @@ function classify(spec, result) {
   if (spec.flag && (result.positive !== "present" || result.negative !== "absent")) return "inconclusive";
   if (result.baseline === "absent" && spec.flag) return "flag";
   if (result.baseline !== "present") return "inconclusive";
+  if (spec.fixture === "import") return "setup";
   if (spec.setting) {
     if (typeof result.enabled !== "boolean") return "inconclusive";
     if (!result.enabled) return "setting";
@@ -124,5 +126,6 @@ export function availabilityFor(pr, report) {
   }
   const reason = codeOnlyReason(pr);
   if (reason) return { status: "code", description: reason };
-  return { status: "untested", description: "This merge is in the source. Its behavior has not been verified in this browser." };
+  const scope = untestedScope(pr);
+  return { status: "untested", group: scope.group, description: "No matching browser result. " + scope.description };
 }

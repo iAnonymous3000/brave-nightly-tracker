@@ -706,7 +706,11 @@ export default function BraveNightlyTracker() {
   const allPRs = views.all;
   const effectivePRs = useMemo(() => {
     if (!showViews) return allPRs;
-    if (view === "all" && availabilityFilter) return allPRs.filter((pr) => pr.availability?.status === availabilityFilter);
+    if (view === "all" && availabilityFilter) {
+      if (availabilityFilter === "verified") return allPRs.filter((pr) =>
+        pr.availability?.runUrl && pr.availability.status !== "inconclusive");
+      return allPRs.filter((pr) => pr.availability?.status === availabilityFilter);
+    }
     return views[view];
   }, [views, allPRs, showViews, view, availabilityFilter]);
   const hideNoise = noisePreference && (!showViews || view !== "all");

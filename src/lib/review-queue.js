@@ -128,7 +128,7 @@ export function reviewViews(records, coverage, now = new Date()) {
     }
   }
   const candidates = new Set(recent.map((pr) => pr.pr_number));
-  const counts = { code: 0, untested: 0 };
+  const counts = { code: 0, untested: 0, verified: 0 };
   const all = records.map((pr) => {
     // Never take derived state from a cached row. A manual scan, newer
     // build, reported revert or aged-out observation can change the result.
@@ -136,6 +136,7 @@ export function reviewViews(records, coverage, now = new Date()) {
       && sameRelease(verifiedBuildEvidence(pr));
     const availability = current ? availabilityFor(pr, report) : null;
     if (Object.hasOwn(counts, availability?.status)) counts[availability.status]++;
+    if (availability?.runUrl && availability.status !== "inconclusive") counts.verified++;
     return { ...pr, availability, revert_pr_numbers: reverted.get(pr.pr_number) ?? [] };
   });
   const byId = new Map(all.map((pr) => [pr.pr_number, pr.availability]));

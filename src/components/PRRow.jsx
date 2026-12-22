@@ -522,7 +522,7 @@ const PRRow = React.memo(function PRRow({
                 {pr.availability.instruction && <p>{pr.availability.instruction}</p>}
                 {pr.availability.runUrl && (
                   <div className="change__links">
-                    <span>{pr.availability.version} · {pr.availability.platform} x64 · fresh profile</span>
+                    <span>{pr.availability.version} · {pr.availability.platform === "Android" ? "Android 15 emulator" : "Linux x64"} · fresh profile</span>
                     {pr.availability.flagId && !pr.availability.instruction && <code>brave://flags/#{pr.availability.flagId}</code>}
                     <a href={pr.availability.runUrl} target="_blank" rel="noreferrer">View browser test</a>
                   </div>

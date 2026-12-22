@@ -10,13 +10,14 @@ const tree = [
 ].join("\n");
 const spaces = "++++id=102 button FOCUSABLE class_name=WorkspacesTabStripButton name=Spaces offset_container_id=87 (0, 1)-(40, 38) action=press";
 
-async function checkWorkspace(value, choice) {
+async function checkWorkspace(value, choice, inspect = () => {}) {
   const page = {
     setDefaultTimeout: vi.fn(), goto: vi.fn(), close: vi.fn().mockResolvedValue(),
     locator: () => ({ inputValue: () => choice, click: vi.fn(), innerText: () => value }),
   };
   const result = await probeWorkspaces({ newPage: async () => page });
   expect(page.close).toHaveBeenCalledOnce();
+  inspect(result.detail);
   return result.state;
 }
 
@@ -29,6 +30,22 @@ test("workspaces requires an actionable native button in the horizontal strip", 
   ]) {
     expect(await checkWorkspace(tree + "\n" + malformed, "Enabled")).toBe("inconclusive");
   }
+});
+
+test("native strip hierarchy works with another window frame and no offset metadata", async () => {
+  const native = (tree + "\n" + spaces).replace("BraveBrowserRootView", "LinuxWindow")
+    .replaceAll("offset_container_id=87 ", "").replaceAll("button FOCUSABLE", "button ENABLED FOCUSABLE");
+  expect(await checkWorkspace(native, "Enabled")).toBe("present");
+  expect(await checkWorkspace(native.replace("++++id=102", "++id=102"), "Enabled")).toBe("inconclusive");
+});
+
+test("unconfirmed workspace logs never echo arbitrary tree values", async () => {
+  const native = tree.replace("Accessibility Internals", "PRIVATE https://example.invalid") + "\n" + spaces.replace("Spaces", "PRIVATE");
+  expect(await checkWorkspace(native, "Enabled", (detail) => {
+    expect(detail).not.toMatch(/PRIVATE|example|https/);
+    expect(detail).toContain("WorkspacesTabStripButton#102/87");
+    expect(detail.length).toBeLessThan(700);
+  })).toBe("inconclusive");
 });
 
 test("workspaces absence requires a disabled flag and a working reference button", async () => {

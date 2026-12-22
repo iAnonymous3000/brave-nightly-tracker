@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { serve } from "./feed.js";
-import { runtimeBatch } from "./runtime-feed.js";
+import { generatedBatch, runtimeBatch } from "./runtime-feed.js";
 
 test("touch review keeps coverage and build evidence readable without scrolling sideways", async ({ page }) => {
   await serve(page);
@@ -40,5 +40,15 @@ test("availability checks, filters and PR details fit at enlarged text size", as
   const detail = page.getByRole("region", { name: "Details for PR 42842" });
   await expect(detail).toContainText("brave://flags/#brave-shared-pinned-tabs");
   await expect(detail.getByRole("link", { name: "View browser test" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("generated tests remain usable on narrow screens", async ({ page }) => {
+  await serve(page, generatedBatch());
+  const panel = page.getByRole("region", { name: "Feature availability" });
+  await panel.getByRole("button", { name: "Check details" }).tap();
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  await panel.getByLabel("Platform").selectOption("Android");
+  await expect(panel.getByRole("listitem")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
