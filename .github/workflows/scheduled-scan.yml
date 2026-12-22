@@ -14,7 +14,9 @@ concurrency:
 
 jobs:
   scan:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    outputs:
+      runtime: ${{ steps.runtime.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -50,7 +52,29 @@ jobs:
         run: |
           npm run scan:scheduled
           npm run verify:build -- --state-file data/scheduled-scan-state.json
-          npm run snapshot
+
+      - name: Acquire exact public Linux Nightly
+        id: package
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/get-nightly.mjs --state-file data/scheduled-scan-state.json \
+            --directory "$RUNNER_TEMP/nightly" > "$RUNNER_TEMP/nightly.json"
+
+      - name: Exercise fresh Nightly profiles and real flag controls
+        id: runtime
+        if: steps.package.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npm ci --ignore-scripts --no-audit
+          xvfb-run -a node scripts/verify-runtime.mjs --state-file data/scheduled-scan-state.json \
+            --metadata "$RUNNER_TEMP/nightly.json"
+
+      - name: Publish the scan even when browser evidence is unavailable
+        run: npm run snapshot
 
       - name: Upload scheduled scan artifact
         if: always()
@@ -63,7 +87,9 @@ jobs:
             data/queue-snapshot.json
             data/base-sha
 
+  # Manual test branches can run the checks but can never publish data.
   commit-state:
+    if: github.ref == 'refs/heads/main'
     needs: scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -102,3 +128,17 @@ jobs:
           git add data/scheduled-scan-state.json data/latest-scheduled-scan.json data/queue-snapshot.json
           git commit -m "chore: update scheduled scan state"
           git push origin HEAD:scan-data
+
+  runtime-health:
+    needs: scan
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require conclusive runtime checks
+        env:
+          OUTCOME: ${{ needs.scan.outputs.runtime }}
+        run: |
+          if [ "$OUTCOME" != success ]; then
+            echo "::error::Nightly browser verification was incomplete. Inspect the package and runtime steps."
+            exit 1
+          fi
