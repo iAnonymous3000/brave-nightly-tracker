@@ -1,3 +1,4 @@
+import { buildTestPlan } from "../../src/lib/test-plan.js";
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -18,6 +19,8 @@ if (dirname(directory) !== await realpath(env.RUNNER_TEMP)) throw new Error("Exp
 const state = JSON.parse(await readFile(values["state-file"], "utf8"));
 const snapshot = buildQueueSnapshot(state);
 const proof = snapshotRelease(snapshot);
+const selected = buildTestPlan(snapshot.prs).filter((spec) => spec.platform === "Android").map((spec) => spec.id);
+if (!selected.length) throw new Error("There are no eligible Android checks.");
 const { version } = proof;
 if (!snapshot.prs.some((pr) => pr.build_evidence?.status === "included"
   && pr.build_evidence?.release_platforms?.includes("Android"))) throw new Error("No verified Android release.");
@@ -42,5 +45,5 @@ const sha256 = asset.digest.slice(7);
 await mkdir(directory, { mode: 0o700 });
 await pipeline(verifiedPackage({ asset_url: url, size: asset.size, sha256 }),
   createWriteStream(join(directory, "nightly.apk"), { flags: "wx", mode: 0o600 }));
-await writeFile(join(directory, "asset.json"), JSON.stringify({ version, sha256 }), { flag: "wx", mode: 0o600 });
+await writeFile(join(directory, "asset.json"), JSON.stringify({ version, sha256, selected }), { flag: "wx", mode: 0o600 });
 console.log("Verified BraveMonox64.apk", version, sha256);

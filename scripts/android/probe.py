@@ -15,8 +15,19 @@ IDS = (
     "android-sync-flag", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
 )
+SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
+            "android-url-bar", "android-frequent"}
 observed = set()
 UI_ERRORS = (RuntimeError, subprocess.SubprocessError, ET.ParseError)
+
+
+def selected_checks(asset):
+    keys = asset.get("selected", list(IDS))
+    if (not isinstance(keys, list) or len(keys) > len(IDS)
+            or not all(isinstance(key, str) and key in IDS for key in keys)
+            or len(set(keys)) != len(keys)):
+        raise ValueError("Invalid Android UI test selection")
+    return frozenset(keys)
 
 
 def mark(check):
@@ -134,19 +145,44 @@ def scroll_to(ui, pattern, pages=4):
     return ui
 
 
-def onboarding():
+def decline_diagnostics(ui):
+    for key in ("send_crash_reports", "send_p3a_reports"):
+        switch = ui.find(resource=key)
+        if switch is None:
+            raise RuntimeError("Expected both diagnostics choices")
+        state = [n.get("checked") for n in switch.iter() if n.get("checkable") == "true"]
+        print("Optional diagnostics", key, state)
+        if state == ["true"] and ui.tap(switch):
+            ui = screen("diagnostics disabled")
+            switch = ui.find(resource=key)
+            state = [] if switch is None else [
+                n.get("checked") for n in switch.iter() if n.get("checkable") == "true"
+            ]
+        if state != ["false"]:
+            raise RuntimeError("Could not confirm analytics opt-out")
+    return ui
+
+
+def onboarding(selected):
     for _ in range(13):
         ui = screen("first run")
         if ui.find(resource="url_bar|location_bar|menu_button") is not None:
             return ui
-        if re.search(r"customi[sz]e (?:your |the )?(?:brave |app )?menu|menu customi[sz]ation", ui.text, re.I):
+        if "android-onboard-menu" in selected and re.search(r"customi[sz]e (?:your |the )?(?:brave |app )?menu|menu customi[sz]ation", ui.text, re.I):
             mark("android-onboard-menu")
-        if re.search(r"toolbar shortcut|shortcut (?:on|to) (?:your |the )?toolbar", ui.text, re.I):
+        if "android-onboard-toolbar" in selected and re.search(r"toolbar shortcut|shortcut (?:on|to) (?:your |the )?toolbar", ui.text, re.I):
             mark("android-onboard-toolbar")
+        if selected.issubset(observed):
+            return ui
         if ui.tap(ui.find("not now|no,? thanks|maybe later|skip(?: for now)?|no thank you")):
             continue
+        if ui.find(resource="send_crash_reports|send_p3a_reports") is not None:
+            ui = decline_diagnostics(ui)
+            if ui.tap(ui.find(resource="onboarding_start_browsing")):
+                continue
+            break
         # Never approve a permission, account, telemetry or default-browser prompt.
-        if re.search(r"permission|sign in|help improve|send .*data|usage data|default browser|agree to", ui.text, re.I):
+        if re.search(r"permission|sign in|help improve|send .*data|usage data|default browser|agree to|crash reports|product insights", ui.text, re.I):
             break
         if not ui.tap(ui.find("next|continue|done|get started|start browsing|let.s go")):
             break
@@ -154,7 +190,7 @@ def onboarding():
 
 
 def open_menu(ui):
-    if ui.tap(ui.find("more options|(?:open )?(?:brave )?menu", "menu_button")):
+    if ui.tap(ui.find(resource="menu_button")):
         return screen("menu")
     shell("input", "keyevent", "KEYCODE_MENU")
     return screen("menu key")
@@ -170,33 +206,40 @@ def main_settings(ui):
     return ui
 
 
-def lock_rows(ui):
+def lock_rows(ui, selected):
     row = ui.control(ui.find("browser lock"))
     if row is None or not (200 < bounds(row)[1] and bounds(row)[3] < 2130):
         return
     texts = [s for node in row.iter() for s in labels(node) if s]
     if texts and all(s.lower() == "browser lock" for s in texts):
-        mark("android-lock-row")
+        if "android-lock-row" in selected:
+            mark("android-lock-row")
+        if "android-lock-no-pin" not in selected:
+            return
         # No PIN has been provisioned on this wiped AVD.
         policy = shell("dumpsys", "window", "policy")
         if re.search(r"\b(?:isSecure|secure|mSecure)=false\b", policy):
             mark("android-lock-no-pin")
 
 
-def inspect_settings(ui):
+def inspect_settings(ui, selected):
     visited = set()
+    sections = {"Accessibility": "android-url-bar", "New tab page": "android-frequent"}
     for _ in range(6):
-        lock_rows(ui)
+        if (selected - {"android-lock-search"}).issubset(observed):
+            break
+        if selected & {"android-lock-row", "android-lock-no-pin"}:
+            lock_rows(ui, selected)
         icon = ui.find("change app icon")
-        if icon is not None and "android-icon" not in observed and ui.tap(icon):
+        if "android-icon" in selected and "android-icon" not in observed and ui.tap(icon):
             picker = screen("icon picker")
             if (picker.text != ui.text and picker.find("change app icon") is not None
                     and picker.find("(?:brave )?(?:origin.*|classic|default)") is not None):
                 mark("android-icon")
             shell("input", "keyevent", "BACK")
             ui = screen("back to settings")
-        for title in ("Accessibility", "New tab page"):
-            if title in visited or not ui.tap(ui.find(title)):
+        for title, key in sections.items():
+            if key not in selected or title in visited or not ui.tap(ui.find(title)):
                 continue
             section = screen(title)
             visited.add(title)
@@ -212,7 +255,8 @@ def inspect_settings(ui):
         if following.text == ui.text:
             break
         ui = following
-    if ui.tap(ui.find("search(?: settings)?", "search_button|menu_search|search_menu_id|search_settings")):
+    search = ui.find("search(?: settings)?", "search_button|menu_search|search_menu_id|search_settings")
+    if "android-lock-search" in selected and ui.tap(search):
         time.sleep(0.8)
         shell("input", "text", "lock")
         result = screen("settings search")
@@ -227,7 +271,7 @@ def inspect_settings(ui):
 
 def navigate(path):
     ui = screen("toolbar")
-    if not ui.tap(ui.find(resource="url_bar|search_box_text|search_box|location_bar")):
+    if not ui.tap(ui.find(resource="url_bar")):
         raise RuntimeError("No address bar")
     time.sleep(0.8)
     shell("input", "text", "brave://" + path)
@@ -246,15 +290,18 @@ def sync_flag():
         shell("input", "keyevent", "BACK")
 
 
-def extension_page():
+def extension_page(selected):
     extensions = navigate("extensions")
     title = extensions.find("extensions")
     toggle = extensions.find("developer mode")
     if title is not None and toggle is not None:
         x, y, right, bottom = bounds(toggle)
-        if (0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
+        if ("android-extension-toolbar" in selected
+                and 0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
                 and extensions.control(toggle) is not None):
             mark("android-extension-toolbar")
+        if "android-extension-menu" not in selected:
+            return
         menu = open_menu(extensions)
         if menu.find("settings|history|bookmarks") is not None and menu.control(menu.find("extensions")) is not None:
             mark("android-extension-menu")
@@ -271,6 +318,32 @@ def return_to_browser():
     return False
 
 
+def exercise(selected):
+    if not selected:
+        return
+    launch = shell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
+    print("Launcher", launch[:300])
+    time.sleep(6)
+    try:
+        ui = onboarding(selected)
+        steps = []
+        if selected & SETTINGS:
+            steps.append(lambda: inspect_settings(main_settings(ui), selected & SETTINGS))
+        if "android-sync-flag" in selected:
+            steps.append(sync_flag)
+        if selected & {"android-extension-menu", "android-extension-toolbar"}:
+            steps.append(lambda: extension_page(selected))
+        for check in steps:
+            try:
+                check()
+            except UI_ERRORS as error:
+                print("UI check incomplete:", str(error)[:200])
+                if not return_to_browser():
+                    break
+    except UI_ERRORS as error:
+        print("Stopped browser checks:", str(error)[:200])
+
+
 def main():
     # The entry point is inert on a workstation, even if ADB is installed.
     if os.getuid() == 0 or os.environ.get("TRACKER_AVD") != "tracker35":
@@ -280,6 +353,7 @@ def main():
         raise RuntimeError("Expected a private loopback-only namespace")
     directory = Path(sys.argv[1])
     asset = json.loads((directory / "asset.json").read_text())
+    selected = selected_checks(asset)
     if shell("getprop", "ro.boot.qemu") != "1":
         raise RuntimeError("Expected emulator")
     package = shell("dumpsys", "package", PACKAGE)
@@ -287,28 +361,15 @@ def main():
     if not version or version.group(1) != asset["version"][1:]:
         raise RuntimeError("Installed Nightly version mismatch: " + str(version))
     print("Installed", PACKAGE, version.group(1))
-    launch = shell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
-    print("Launcher", launch[:300])
-    time.sleep(6)
-    try:
-        ui = onboarding()
-        for check in (lambda: inspect_settings(main_settings(ui)), sync_flag, extension_page):
-            try:
-                check()
-            except UI_ERRORS as error:
-                print("UI check incomplete:", str(error)[:200])
-                if not return_to_browser():
-                    break
-    except UI_ERRORS as error:
-        print("Stopped browser checks:", str(error)[:200])
-    asset["results"] = [
+    exercise(selected)
+    results = [
         dict(id=key, baseline="present" if key in observed else "inconclusive",
              positive=None, negative=None, enabled=None, flag_id=None)
-        for key in IDS
+        for key in IDS if key in selected
     ]
     with (directory / "results.json").open("x") as output:
-        json.dump(asset, output)
-    print("Confirmed", len(observed), "of", len(IDS), "Android UI checks")
+        json.dump({"version": asset["version"], "sha256": asset["sha256"], "results": results}, output)
+    print("Confirmed", len(observed & selected), "of", len(selected), "Android UI checks")
 
 
 if __name__ == "__main__":

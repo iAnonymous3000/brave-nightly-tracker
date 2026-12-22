@@ -5,10 +5,14 @@ on:
     - cron: "0 16 * * *"
   workflow_dispatch:
     inputs:
-      desktop_only:
-        description: Skip the emulator on a test branch. Main always checks every target.
-        type: boolean
-        default: false
+      target:
+        description: Narrow test branch trials. Main always checks every target.
+        type: choice
+        default: all
+        options:
+          - all
+          - android
+          - desktop
 
 permissions:
   contents: read
@@ -58,6 +62,11 @@ jobs:
           npm run scan:scheduled
           npm run verify:build -- --state-file data/scheduled-scan-state.json
 
+      - name: Generate a bounded plan from included merges
+        id: plan
+        continue-on-error: true
+        run: node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --output data/test-plan.json
+
       - name: Acquire exact public Linux Nightly
         id: package
         continue-on-error: true
@@ -70,7 +79,7 @@ jobs:
 
       - name: Acquire the verified public Android Nightly
         id: apk
-        if: steps.package.outcome == 'success' && (github.ref == 'refs/heads/main' || !inputs.desktop_only)
+        if: steps.package.outcome == 'success' && steps.plan.outputs.android == 'true' && (github.ref == 'refs/heads/main' || inputs.target != 'desktop')
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -88,15 +97,27 @@ jobs:
 
       - name: Exercise fresh Nightly profiles and real flag controls
         id: runtime
-        if: steps.package.outcome == 'success'
+        if: steps.package.outcome == 'success' && (github.ref == 'refs/heads/main' || inputs.target != 'android')
         continue-on-error: true
         timeout-minutes: 9
+        env:
+          TARGET: ${{ inputs.target }}
         run: |
           npm ci --ignore-scripts --no-audit
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xdotool tesseract-ocr imagemagick
+          if ! (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xdotool tesseract-ocr imagemagick); then
+            echo "::warning::Native test utilities unavailable. Other browser tests can continue."
+          fi
+          if [[ "$GITHUB_REF" != refs/heads/main && "$TARGET" == desktop ]]; then
+            export DESKTOP_TRIAL=1
+          fi
           xvfb-run -a env TRACKER_TAB_XVFB=1 node scripts/verify-runtime.mjs --state-file data/scheduled-scan-state.json \
             --metadata "$RUNNER_TEMP/nightly.json"
+
+      - name: Require the selected test branch trial to finish
+        if: github.ref != 'refs/heads/main' && inputs.target != 'all'
+        env:
+          OUTCOME: ${{ inputs.target == 'android' && steps.android.outcome || steps.runtime.outcome }}
+        run: test "$OUTCOME" = success
 
       - name: Publish the scan even when browser evidence is unavailable
         run: npm run snapshot
@@ -111,6 +132,7 @@ jobs:
             data/latest-scheduled-scan.json
             data/queue-snapshot.json
             data/base-sha
+            data/test-plan.json
 
   # Manual test branches can run the checks but can never publish data.
   commit-state:
@@ -155,6 +177,7 @@ jobs:
           git push origin HEAD:scan-data
 
   runtime-health:
+    if: github.ref == 'refs/heads/main' || inputs.target == 'all'
     needs: scan
     runs-on: ubuntu-latest
     permissions: {}

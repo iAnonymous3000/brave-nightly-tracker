@@ -1,0 +1,133 @@
+import { now, hour } from "../../tests/e2e/feed.js";
+import { generatedBatch } from "../../tests/e2e/runtime-feed.js";
+import { readRuntimeReport } from "./availability.js";
+import { planImport, reviewViews } from "./review-queue.js";
+import { buildTestPlan, recipeFor, testBinding, MAX_GENERATED } from "./test-plan.js";
+import { probeLabel } from "../../scripts/probes/labels.mjs";
+import { sanitizeScheduledScanArtifact } from "./scheduled-scan.js";
+
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now); });
+afterEach(() => vi.useRealTimers());
+
+function labelPr(overrides = {}) {
+  const example = generatedBatch().prs.find((row) => row.pr_number === 14);
+  return {
+    ...example, pr_number: 70891, title: "Update a Settings label",
+    file_paths: ["app/brave_settings_strings.grdp"],
+    body_excerpt: 'Changed from "Open links" to "Open links in a new tab".',
+    ...overrides,
+  };
+}
+
+function read(feed) {
+  return readRuntimeReport(feed.runtime_report, feed.prs.find((p) => p.pr_number === 10).build_evidence,
+    feed.batch_id, new Date(), feed.prs);
+}
+
+test("a previously unseen merge creates a new literal check without editing the catalog", async () => {
+  const pr = labelPr();
+  const [spec] = buildTestPlan([pr]);
+  expect(spec).toMatchObject({
+    id: "settings-label-70891", expected: "Open links in a new tab", previous: "Open links",
+    action: "settings-label", platform: "Linux", merges: { 70891: pr.merge_commit_sha },
+  });
+  const page = {
+    goto: vi.fn(), close: vi.fn(async () => {}), url: () => "chrome://settings/",
+    getByText: vi.fn((text) => ({
+      waitFor: vi.fn(), count: () => Number(text === spec.expected), innerText: () => text,
+    })),
+  };
+  const context = { newPage: () => page };
+  expect((await probeLabel(context, spec)).state).toBe("present");
+  expect(page.getByText).toHaveBeenCalledWith(spec.expected, { exact: true });
+  expect(page.getByText).toHaveBeenCalledWith(spec.previous, { exact: true });
+  expect(page.goto).toHaveBeenCalledWith("chrome://settings/", expect.any(Object));
+  page.getByText = () => ({ waitFor: vi.fn(), count: () => 1, innerText: () => spec.expected });
+  expect((await probeLabel(context, spec)).state).toBe("inconclusive");
+});
+
+test.each([
+  { body_excerpt: 'from "before" to "https://example.invalid/"' },
+  { body_excerpt: 'from "before" to "button[disabled]"' },
+  { body_excerpt: 'from "before" to "after" from "one" to "two"' },
+  { body_excerpt: 'from "same" to "same"' }, { body_excerpt: "" },
+  { body_excerpt: 'from "before" to "after\\nextra"' },
+  { title: "[iOS] Rename Settings label" }, { title: "Revert update to label" },
+  { title: "Uplift Settings title" }, { title: "[Android] Change the title" },
+  { file_paths: ["app/brave_settings_strings.grdp.test"] }, { file_paths: [] },
+  { labels: ["no-browser-changes"] },
+])("does not execute ambiguous, unsafe or unrelated change metadata %j", (changes) => {
+  expect(recipeFor(labelPr(changes))).toBeNull();
+});
+
+test("a new matching action tests only its supported platform and identical actions share a browser check", () => {
+  const one = labelPr({
+    title: "[AI Chat] Only open the @ and / menus for typed triggers",
+    file_paths: ["components/ai_chat/resources/page/components/filter_menu/query.ts"],
+  });
+  const two = { ...one, pr_number: 70892, merge_commit_sha: "4".repeat(40),
+    build_evidence: { ...one.build_evidence, merge_sha: "4".repeat(40) } };
+  const plan = buildTestPlan([two, one]);
+  expect(plan).toHaveLength(1);
+  expect(plan[0].id).toBe("leo-triggers");
+  expect(Object.keys(plan[0].merges)).toEqual(["70891", "70892"]);
+  expect(testBinding(plan[0])).toBe(testBinding(buildTestPlan([one, two])[0]));
+  expect(buildTestPlan([{ ...one, file_paths: ["browser/misc.cc"] }])).toEqual([]);
+  expect(buildTestPlan([{ ...one, build_evidence: { ...one.build_evidence, release_platforms: ["Android"] } }])).toEqual([]);
+  expect(buildTestPlan([{ ...one, merge_commit_sha: two.merge_commit_sha }])).toEqual([]);
+  expect(buildTestPlan([{ ...one, build_evidence: { ...one.build_evidence, status: "after" } }])).toEqual([]);
+  expect(buildTestPlan([one, { ...two, title: "Revert UI change", body_excerpt: "Reverts #70891" }])).toEqual([]);
+});
+
+test("bounded generation, even for a flood of different label changes", () => {
+  const pr = labelPr();
+  const rows = Array.from({ length: MAX_GENERATED + 4 }, (_, i) => ({ ...pr, pr_number: i + 1 }));
+  expect(buildTestPlan(rows)).toHaveLength(MAX_GENERATED);
+});
+
+test.each(["missing", "duplicated", "swapped", "new text", "different SHA", "different platform", "different version",
+  "wrong Android API", "wrong Android digest", "no Android package", "wrong flag", "stale"])("rejects %s evidence", (error) => {
+  const feed = generatedBatch();
+  const data = feed.runtime_report, results = data.generated;
+  const pr = feed.prs.find((row) => row.pr_number === 14);
+  if (error === "missing") results.pop();
+  if (error === "duplicated") results[1] = { ...results[0] };
+  if (error === "swapped") results[1].binding = results[0].binding;
+  if (error === "new text") pr.body_excerpt = pr.body_excerpt.replace("bookmarks", "history");
+  if (error === "different SHA") pr.build_evidence.merge_sha = pr.merge_commit_sha = "1".repeat(40);
+  if (error === "different platform") pr.build_evidence.release_platforms = ["Android"];
+  if (error === "different version") data.android.version = "v1.100.1";
+  if (error === "wrong Android API") data.android.api = 33;
+  if (error === "wrong Android digest") data.android.sha256 = data.sha256;
+  if (error === "no Android package") delete data.android;
+  if (error === "wrong flag") results[0].flag_id = "fake-id";
+  if (error === "stale") vi.setSystemTime(now + 37 * hour);
+  expect(read(feed)).toBeNull();
+});
+
+test("an emulator failure cannot hide valid desktop evidence or create Android positives", () => {
+  const feed = generatedBatch();
+  delete feed.runtime_report.android;
+  feed.runtime_report.generated.find((result) => result.id === "android-icon").baseline = "inconclusive";
+  const plan = planImport(sanitizeScheduledScanArtifact(feed), { records: [], pending: [], scanHistory: [], warnings: [] });
+  const view = reviewViews(plan.records, plan.coverage);
+  expect(view.all.find((pr) => pr.pr_number === 10).availability.status).toBe("inconclusive");
+  expect(view.all.find((pr) => pr.pr_number === 14).availability.status).toBe("setup");
+  expect(view.runtime.generatedCount).toBe(2);
+});
+
+test("a flag independent fix requires all three conditions", () => {
+  const feed = generatedBatch();
+  const pr = feed.prs.find((row) => row.pr_number === 14);
+  pr.title = "Reset pinned tabs regardless of flag";
+  pr.file_paths = ["browser/ui/tabs/pinned_tab_reset_utils.cc"];
+  const spec = buildTestPlan(feed.prs).find((test) => test.id === "tab-reset");
+  const observation = feed.runtime_report.generated[1];
+  Object.assign(observation, {
+    binding: testBinding(spec), id: spec.id, flag_id: spec.flagId, positive: "present", negative: "present",
+  });
+  const verdict = () => read(feed).checks.find((item) => item.id === "tab-reset").status;
+  expect(verdict()).toBe("default");
+  observation.negative = "absent";
+  expect(verdict()).toBe("inconclusive");
+});
