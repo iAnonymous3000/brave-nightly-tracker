@@ -40,11 +40,22 @@ export async function probeNamedSwitch(context, spec) {
     if (!url || !spec.expected) throw new Error("Unknown settings view");
     page = await context.newPage();
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    const toggle = page.getByRole("switch", { name: spec.expected, exact: true });
-    await toggle.waitFor({ state: "visible", timeout: 4000 });
-    const checked = await toggle.getAttribute("aria-checked");
-    if (page.url() === url && await toggle.isEnabled() && ["true", "false"].includes(checked)) {
-      return { state: "present", enabled: checked === "true", detail: "Read the single matching enabled Settings switch." };
+    const controls = page.locator("settings-toggle-button:visible");
+    await controls.first().waitFor({ state: "visible", timeout: 4000 });
+    const matches = await controls.evaluateAll((rows, expected) => rows.flatMap((row) => {
+      // Chromium's cr-toggle uses ElementInternals. Require agreement with
+      // its host and preference, including a nonempty visible label.
+      const toggle = row.shadowRoot?.querySelector("cr-toggle");
+      if (toggle?.ariaLabel !== expected) return [];
+      const label = row.shadowRoot.querySelector("#labelWrapper > div:first-child");
+      const visible = (el) => el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
+        && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0;
+      return [visible(toggle) && visible(label) && label.innerText.trim() === expected
+        && !row.disabled && !toggle.disabled && row.pref?.value === toggle.checked
+        && row.checked === toggle.checked ? toggle.checked : null];
+    }), spec.expected);
+    if (page.url() === url && matches.length === 1 && typeof matches[0] === "boolean") {
+      return { state: "present", enabled: matches[0], detail: "Read the single matching enabled Settings switch." };
     }
   } catch {
     // An ambiguous, disabled, missing or hidden setting is insufficient.

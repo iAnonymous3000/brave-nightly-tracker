@@ -45,7 +45,7 @@ const generated = cases.map((spec) => {
   const result = observed.find((item) => item.id === spec.id);
   return {
     ...(result ?? { id: spec.id, baseline: "inconclusive", enabled: null,
-      flag_id: spec.flagId ?? null, positive: null, negative: null }),
+      flag_id: spec.flagId ?? null, positive: spec.flag ? "inconclusive" : null, negative: spec.flag ? "inconclusive" : null }),
     binding: testBinding(spec),
   };
 });

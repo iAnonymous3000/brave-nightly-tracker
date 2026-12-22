@@ -25,6 +25,8 @@ class AndroidChecks(unittest.TestCase):
     def setUp(self):
         probe.observed.clear()
         self.addCleanup(probe.observed.clear)
+        self.addCleanup(probe.controls.clear)
+        self.addCleanup(probe.absent.clear)
         commands = patch.object(probe, "shell")
         self.addCleanup(commands.stop)
         self.shell = commands.start()
@@ -96,6 +98,16 @@ class AndroidChecks(unittest.TestCase):
         self.shell.assert_any_call("input", "tap", 850, 1060)
         self.shell.assert_any_call("input", "tap", 400, 60)
 
+    def test_absence_needs_first_step_diagnostics_and_new_tab(self):
+        home = ui("New tab", element(resource="url_bar"), element(resource="menu_button"))
+        start = ui("Block interruptions when you stream", "Continue")
+        end = ui(element(resource="send_crash_reports"), element(resource="onboarding_start_browsing"))
+        for pages in ([home], [start, home], [end, home], [start, end, home]):
+            with patch.object(probe, "screen", side_effect=pages), patch.object(probe, "decline_diagnostics", return_value=end):
+                probe.onboarding(set(probe.IDS))
+            self.assertEqual(probe.result_for("android-onboard-toolbar")["baseline"],
+                             "absent" if len(pages) == 3 else "inconclusive")
+
     def test_onboarding_stops_at_opt_in_and_records_only_seen_pages(self):
         pages = [
             ui("Choose a toolbar shortcut", "Next"),
@@ -135,10 +147,44 @@ class AndroidChecks(unittest.TestCase):
         for enabled in (False, True):
             toggle = element("Developer mode", rect="[25,620][680,710]" if enabled else "[25,450][680,540]")
             menu = ui("Settings", element("Extensions", enabled=enabled))
-            pages = [ui("Extensions", toggle)]
-            with patch.object(probe, "navigate", side_effect=pages), patch.object(probe, "open_menu", return_value=menu):
-                probe.extension_page(probe.IDS)
-            self.assertEqual(probe.observed, {"android-extension-toolbar", "android-extension-menu"} if enabled else set())
+            self.assertEqual(probe.extension_toolbar(ui("Extensions", toggle)),
+                             "present" if enabled else "inconclusive")
+            with patch.object(probe, "open_menu", return_value=menu):
+                self.assertEqual(probe.extension_menu(ui()), "present" if enabled else "absent")
+
+    def test_flag_selection_rejects_unrelated_or_ambiguous_controls(self):
+        for page in (ui("Unrelated experiment", "Default"), ui("Brave extension support", "Enabled"),
+                     ui("Brave extension support", "Default", "Disabled")):
+            with self.assertRaises(RuntimeError):
+                probe.extension_selector(page, "Default")
+        self.shell.assert_not_called()
+
+    def test_flag_change_requires_restart_and_persistent_value(self):
+        first = ui("Brave extension support", "Default")
+        chosen = ui("Brave extension support", "Enabled", "Relaunch")
+        before = (first, probe.extension_selector(first, "Default"))
+        with patch.object(probe, "read_extension_flag", side_effect=[before, RuntimeError("reset")]) as read, \
+                patch.object(probe, "screen", side_effect=[ui("Enabled", "Disabled"), chosen]), \
+                patch.object(probe.time, "sleep"):
+            self.shell.side_effect = ["", "", "104", "", "105"]
+            with self.assertRaisesRegex(RuntimeError, "reset"):
+                probe.set_extension_flag("Default", "Enabled")
+            read.assert_called_with("Enabled")
+            self.assertEqual(probe.result_for("android-extension-menu")["positive"], "inconclusive")
+
+    def test_all_three_extension_arms_are_measured_separately(self):
+        with patch.object(probe, "read_extension_flag", return_value=(ui(), None)), \
+                patch.object(probe, "set_extension_flag", return_value=ui()) as change, \
+                patch.object(probe, "extension_menu", side_effect=["absent", "present", "absent"]), \
+                patch.object(probe, "navigate") as navigate:
+            probe.extension_page({"android-extension-menu"})
+            self.assertEqual(change.call_count, 2)
+            navigate.assert_not_called()
+            self.assertEqual(probe.result_for("android-extension-menu"), {
+                "id": "android-extension-menu", "flag_id": "brave-android-extensions", "enabled": None,
+                "baseline": "absent", "positive": "present", "negative": "absent",
+            })
+            self.assertEqual(probe.result_for("android-extension-toolbar")["baseline"], "inconclusive")
 
 
 if __name__ == "__main__":

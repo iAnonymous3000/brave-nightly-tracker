@@ -3,7 +3,7 @@ import { generatedBatch } from "../../tests/e2e/runtime-feed.js";
 import { readRuntimeReport } from "./availability.js";
 import { planImport, reviewViews } from "./review-queue.js";
 import { buildTestPlan, recipeFor, testBinding, MAX_GENERATED } from "./test-plan.js";
-import { probeLabel } from "../../scripts/probes/labels.mjs";
+import { probeLabel, probeNamedSwitch } from "../../scripts/probes/labels.mjs";
 import { sanitizeScheduledScanArtifact } from "./scheduled-scan.js";
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now); });
@@ -119,7 +119,7 @@ test("an emulator failure cannot hide valid desktop evidence or create Android p
 test("a flag independent fix requires all three conditions", () => {
   const feed = generatedBatch();
   const pr = feed.prs.find((row) => row.pr_number === 14);
-  pr.title = "Reset pinned tabs regardless of flag";
+  pr.title = "Reset pinned tabs regardless of the shared pinned tabs flag";
   pr.file_paths = ["browser/ui/tabs/pinned_tab_reset_utils.cc"];
   const spec = buildTestPlan(feed.prs).find((test) => test.id === "tab-reset");
   const observation = feed.runtime_report.generated[1];
@@ -130,4 +130,47 @@ test("a flag independent fix requires all three conditions", () => {
   expect(verdict()).toBe("default");
   observation.negative = "absent";
   expect(verdict()).toBe("inconclusive");
+});
+
+test.each([
+  ["[Windows] Add the Spaces button", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
+  ["Remove the Spaces button", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
+  ["Hide the Spaces button on Linux", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
+  ["Prevent reset pinned tabs when using Ctrl+W", "browser/ui/tabs/pinned_tab_reset_utils.cc"],
+  ["[ads] Remove conversion events panel", "components/brave_ads/browser/resources/components/conversions.tsx"],
+])("does not merge opposite intent or unsupported platform with a passing action for %s", (title, path) => {
+  expect(recipeFor(labelPr({ title, file_paths: [path] }))).toBeNull();
+});
+
+test("ambiguous surfaces never select the first match", () => {
+  expect(recipeFor(labelPr({ file_paths: ["app/brave_settings_strings.grdp", "app/brave_new_tab_strings.grdp"] }))).toBeNull();
+});
+
+test("a later local edit to one PR cannot erase independent observations", () => {
+  const plan = planImport(generatedBatch(), { records: [], pending: [], scanHistory: [], warnings: [] });
+  const row = plan.records.find((pr) => pr.pr_number === 14);
+  row.title = "Reword import step";
+  row.merge_commit_sha = "9".repeat(40);
+  const results = reviewViews(plan.records, plan.coverage);
+  expect(results.runtime.checks).toHaveLength(8);
+  expect(results.all.find((pr) => pr.pr_number === 10).availability.status).toBe("default");
+  expect(results.all.find((pr) => pr.pr_number === 14).availability).toBeNull();
+  expect(results.runtime.checks.find((check) => check.id === "welcome-import-14").prNumbers).toEqual([]);
+});
+
+test("a new Settings switch uses its literal label, a fixed page and one matching enabled control", async () => {
+  const file_paths = ["browser/resources/settings/brave_appearance_page/tabs.html.ts"];
+  const [spec] = buildTestPlan([labelPr({ title: 'Add "Shared pinned tabs" toggle', file_paths })]);
+  expect(spec).toMatchObject({ action: "appearance-switch", expected: "Shared pinned tabs", setting: true });
+  const evaluateAll = vi.fn().mockResolvedValueOnce([false]).mockResolvedValueOnce([false, false]).mockResolvedValueOnce([null]);
+  const page = {
+    goto: vi.fn(), close: vi.fn(async () => {}), url: () => "chrome://settings/appearance",
+    locator: () => ({ first: () => ({ waitFor: vi.fn() }), evaluateAll }),
+  };
+  const context = { newPage: () => page };
+  expect(await probeNamedSwitch(context, spec)).toMatchObject({ state: "present", enabled: false });
+  expect(evaluateAll).toHaveBeenCalledWith(expect.any(Function), "Shared pinned tabs");
+  expect((await probeNamedSwitch(context, spec)).state).toBe("inconclusive");
+  expect((await probeNamedSwitch(context, spec)).state).toBe("inconclusive");
+  expect(recipeFor(labelPr({ title: 'Add "Run script()" switch', file_paths: ["other.js"] }))).toBeNull();
 });

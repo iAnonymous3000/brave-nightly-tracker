@@ -44,12 +44,15 @@ const outcomes = new Set(["present", "absent", "inconclusive"]);
 const MAX_AGE = 36 * 3600_000;
 export const runtimeLabels = {
   default: "Available by default", setting: "Setting off by default", flag: "Flag required",
-  setup: "Setup required", inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
+  setup: "Setup required", skipped: "Not observed in setup", listed: "Flag entry only",
+  inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
 };
 
 // A flag verdict requires a working positive control and a working negative
 // control, with one changed flag. Absence alone never proves a gate.
 function classify(spec, result) {
+  if (spec.conditional && result.baseline === "absent") return "skipped";
+  if (spec.listing && result.baseline === "present") return "listed";
   if (spec.independent) {
     return [result.baseline, result.positive, result.negative].every((state) => state === "present")
       ? "default" : "inconclusive";
@@ -88,16 +91,20 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     const generated = Boolean(spec.action);
     const result = (generated ? raw.generated : raw.results).find((item) => item?.id === spec.id);
     if (generated && result?.binding !== testBinding(spec)) return null;
-    if (spec.platform === "Android" && !android && result?.baseline !== "inconclusive") return null;
+    if (spec.platform === "Android" && !android && (result?.baseline !== "inconclusive"
+      || [result?.positive, result?.negative].some((state) => state != null && state !== "inconclusive"))) return null;
     if (!result || !outcomes.has(result.baseline) || result.flag_id !== (spec.flagId ?? null)
       || (spec.flag ? !outcomes.has(result.positive) || !outcomes.has(result.negative)
         : result.positive !== null || result.negative !== null)
       || (result.enabled !== null && (!spec.setting || typeof result.enabled !== "boolean" || result.baseline !== "present"))) return null;
     const status = classify(spec, result);
+    let description = spec.description;
+    if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";
+    if (status === "skipped") description = "This step did not appear in the completed Android onboarding flow. Other experiment groups may see a different flow.";
     checks.push({
       id: spec.id, title: spec.title, generated, platform: spec.platform || "Linux",
       fixture: spec.fixture ?? null, merges: spec.merges, prNumbers: Object.keys(spec.merges).map(Number), status,
-      description: status === "inconclusive" ? "The browser did not establish a consistent result. See the test run." : spec.description,
+      description,
       instruction: status === "flag" ? `Set brave://flags/#${spec.flagId} to Enabled and relaunch Nightly.` : null,
       flag: spec.flag || null, flagId: spec.flagId || null,
       baseline: result.baseline, positive: result.positive, negative: result.negative, enabled: result.enabled,
@@ -128,4 +135,8 @@ export function availabilityFor(pr, report) {
   if (reason) return { status: "code", description: reason };
   const scope = untestedScope(pr);
   return { status: "untested", group: scope.group, description: "No matching browser result. " + scope.description };
+}
+
+export function positiveObservation(result) {
+  return Boolean(result?.runUrl && ["default", "flag", "setup", "setting", "listed"].includes(result.status));
 }

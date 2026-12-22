@@ -17,7 +17,11 @@ IDS = (
 )
 SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
             "android-url-bar", "android-frequent"}
+EXTENSIONS = {"android-extension-toolbar", "android-extension-menu"}
+EXTENSION_FLAG = "brave-android-extensions"
 observed = set()
+absent = set()
+controls = {}
 UI_ERRORS = (RuntimeError, subprocess.SubprocessError, ET.ParseError)
 
 
@@ -164,10 +168,19 @@ def decline_diagnostics(ui):
 
 
 def onboarding(selected):
+    saw_start = False
+    finished = False
+    customized = False
     for _ in range(13):
         ui = screen("first run")
-        if ui.find(resource="url_bar|location_bar|menu_button") is not None:
+        if ui.find(resource="url_bar") is not None and ui.find(resource="menu_button") is not None:
+            if saw_start and finished and not customized and ui.find("New tab") is not None:
+                absent.update(selected & {"android-onboard-toolbar", "android-onboard-menu"})
             return ui
+        if ui.find("Help Brave Search grow|Block interruptions when you stream") is not None:
+            saw_start = True
+        if re.search(r"customi[sz]|toolbar shortcut", ui.text, re.I):
+            customized = True
         if "android-onboard-menu" in selected and re.search(r"customi[sz]e (?:your |the )?(?:brave |app )?menu|menu customi[sz]ation", ui.text, re.I):
             mark("android-onboard-menu")
         if "android-onboard-toolbar" in selected and re.search(r"toolbar shortcut|shortcut (?:on|to) (?:your |the )?toolbar", ui.text, re.I):
@@ -179,6 +192,8 @@ def onboarding(selected):
         if ui.find(resource="send_crash_reports|send_p3a_reports") is not None:
             ui = decline_diagnostics(ui)
             if ui.tap(ui.find(resource="onboarding_start_browsing")):
+                print("Confirmed both diagnostics switches off")
+                finished = True
                 continue
             break
         # Never approve a permission, account, telemetry or default-browser prompt.
@@ -243,9 +258,11 @@ def inspect_settings(ui, selected):
                 continue
             section = screen(title)
             visited.add(title)
-            if title == "Accessibility" and re.search(
-                    r"(?:hide|hiding).*(?:URL|address) bar|(?:URL|address) bar.*(?:hide|hiding)", section.text, re.I):
-                mark("android-url-bar")
+            if title == "Accessibility":
+                setting = "Keep address bar visible for accessibility services"
+                section = scroll_to(section, setting, 2)
+                if section.control(section.find(setting)) is not None:
+                    mark("android-url-bar")
             if title == "New tab page" and section.find("show frequently visited") is not None:
                 mark("android-frequent")
             shell("input", "keyevent", "BACK")
@@ -258,15 +275,20 @@ def inspect_settings(ui, selected):
     search = ui.find("search(?: settings)?", "search_button|menu_search|search_menu_id|search_settings")
     if "android-lock-search" in selected and ui.tap(search):
         time.sleep(0.8)
-        shell("input", "text", "lock")
+        shell("input", "text", "browser%slock")
         result = screen("settings search")
-        if result.find("lock") is not None and result.find("browser lock") is not None:
+        if (result.find(resource="search_query") is not None
+                and result.find(resource="clear_text") is not None
+                and any(n.get("text", "").lower() == "browser lock"
+                        and not n.get("resource-id", "").endswith("/search_query")
+                        and n.get("class") != "android.widget.EditText"
+                        and result.control(n) is not None for n in result.nodes)):
             mark("android-lock-search")
-        shell("input", "keyevent", "BACK")
-        ui = screen("search dismissed")
-        if ui.find("lock") is not None:
+        if not result.tap(result.find(resource="back_arrow_icon")):
             shell("input", "keyevent", "BACK")
-    shell("input", "keyevent", "BACK")
+        ui = screen("search dismissed")
+    if not ui.tap(ui.find(resource="close_menu_id")) and not return_to_browser():
+        raise RuntimeError("Could not close Settings")
 
 
 def navigate(path):
@@ -290,21 +312,110 @@ def sync_flag():
         shell("input", "keyevent", "BACK")
 
 
-def extension_page(selected):
-    extensions = navigate("extensions")
-    title = extensions.find("extensions")
-    toggle = extensions.find("developer mode")
+def extension_selector(ui, expected):
+    # WebUI renders the experimental setting as a native select. Require a
+    # single, unambiguous result for the exact feature before touching it.
+    if ui.find("Brave extension support") is None and ui.find("#?" + EXTENSION_FLAG) is None:
+        raise RuntimeError("The requested extension flag is not visible")
+    choices = [n for n in ui.nodes if any(re.fullmatch(
+        r"(?:Default(?: \(\w+\))?|Disabled|Enabled)", label, re.I) for label in labels(n))
+        and ui.control(n) is not None]
+    if len(choices) != 1 or not any(s.lower().startswith(expected.lower()) for s in labels(choices[0])):
+        raise RuntimeError("Cannot verify extension flag " + expected)
+    return choices[0]
+
+
+def read_extension_flag(expected):
+    flags = navigate("flags")
+    if not flags.tap(flags.find("search flags|search experiments", "search")):
+        raise RuntimeError("Flag search unavailable")
+    time.sleep(0.5)
+    shell("input", "text", EXTENSION_FLAG)
+    time.sleep(0.8)
+    shell("input", "keyevent", "BACK")
+    filtered = screen("extension flag")
+    return filtered, extension_selector(filtered, expected)
+
+
+def set_extension_flag(previous, target):
+    ui, control = read_extension_flag(previous)
+    if not ui.tap(control):
+        raise RuntimeError("Cannot open extension flag control")
+    choices = screen("extension flag choices")
+    if any(choices.find(option) is None for option in ("Enabled", "Disabled")) or not choices.tap(choices.find(target)):
+        raise RuntimeError("Flag choices unavailable")
+    selected = screen("extension flag changed")
+    extension_selector(selected, target)
+    pid = shell("pidof", PACKAGE)
+    if not selected.tap(selected.find("Relaunch|Restart|Relaunch now")):
+        raise RuntimeError("Relaunch action unavailable")
+    time.sleep(7)
+    if not pid.isdigit() or shell("pidof", PACKAGE) == pid:
+        raise RuntimeError("Nightly did not restart")
+    # A selection alone is insufficient: require a fresh read after restart.
+    ui, _ = read_extension_flag(target)
+    print("Verified persisted extension flag", target)
+    return ui
+
+
+def extension_menu(flags):
+    # Test on the loaded internal flags page even in the disabled arm, where
+    # the separate brave://extensions route may be unavailable.
+    menu = open_menu(flags)
+    try:
+        if menu.find("settings|history|bookmarks") is None:
+            return "inconclusive"
+        visible = [menu]
+        if menu.find("extensions") is None and menu.find("settings") is None:
+            visible.append(scroll_to(menu, "extensions", 2))
+        for view in visible:
+            entry = view.find("extensions")
+            if entry is not None:
+                if view.control(entry) is not None:
+                    return "present"
+                return "absent" if entry.get("enabled") == "false" else "inconclusive"
+        if menu.find("new tab") is not None and visible[-1].find("settings") is not None:
+            return "absent"
+        return "inconclusive"
+    finally:
+        shell("input", "keyevent", "BACK")
+
+
+def extension_toolbar(ui):
+    title = ui.find("extensions")
+    toggle = ui.find("developer mode")
     if title is not None and toggle is not None:
         x, y, right, bottom = bounds(toggle)
-        if ("android-extension-toolbar" in selected
-                and 0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
-                and extensions.control(toggle) is not None):
-            mark("android-extension-toolbar")
-        if "android-extension-menu" not in selected:
-            return
-        menu = open_menu(extensions)
-        if menu.find("settings|history|bookmarks") is not None and menu.control(menu.find("extensions")) is not None:
-            mark("android-extension-menu")
+        if (0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
+                and ui.control(toggle) is not None):
+            return "present"
+    if "extensions" in ui.text.lower() and re.search(r"ERR_INVALID_URL|ERR_UNKNOWN_URL_SCHEME|extensions are disabled", ui.text, re.I):
+        return "absent"
+    return "inconclusive"
+
+
+def extension_page(selected):
+    for arm, previous, target in (("baseline", None, "Default"), ("positive", "Default", "Enabled"),
+                                  ("negative", "Enabled", "Disabled")):
+        flags = read_extension_flag(target)[0] if previous is None else set_extension_flag(previous, target)
+        values = {}
+        if "android-extension-menu" in selected:
+            values["android-extension-menu"] = extension_menu(flags)
+        if "android-extension-toolbar" in selected:
+            values["android-extension-toolbar"] = extension_toolbar(navigate("extensions"))
+        controls[arm] = values
+        print("Extension observations", arm, values)
+
+
+def result_for(key):
+    if key in EXTENSIONS:
+        return dict(id=key, flag_id=EXTENSION_FLAG, enabled=None, **{
+            arm: controls.get(arm, {}).get(key, "inconclusive")
+            for arm in ("baseline", "positive", "negative")
+        })
+    baseline = "present" if key in observed else "absent" if key in absent else "inconclusive"
+    return dict(id=key, baseline=baseline,
+                positive=None, negative=None, enabled=None, flag_id=None)
 
 
 def return_to_browser():
@@ -312,9 +423,10 @@ def return_to_browser():
     # preference test should not invalidate an independent internal page.
     for _ in range(4):
         ui = screen("recover toolbar")
-        if ui.find(resource="url_bar|location_bar|search_box_text|search_box") is not None:
+        if ui.find(resource="url_bar") is not None and ui.find(resource="menu_button") is not None:
             return True
-        shell("input", "keyevent", "BACK")
+        if not ui.tap(ui.find(resource="close_menu_id|back_arrow_icon")):
+            shell("input", "keyevent", "BACK")
     return False
 
 
@@ -331,7 +443,7 @@ def exercise(selected):
             steps.append(lambda: inspect_settings(main_settings(ui), selected & SETTINGS))
         if "android-sync-flag" in selected:
             steps.append(sync_flag)
-        if selected & {"android-extension-menu", "android-extension-toolbar"}:
+        if selected & EXTENSIONS:
             steps.append(lambda: extension_page(selected))
         for check in steps:
             try:
@@ -362,14 +474,11 @@ def main():
         raise RuntimeError("Installed Nightly version mismatch: " + str(version))
     print("Installed", PACKAGE, version.group(1))
     exercise(selected)
-    results = [
-        dict(id=key, baseline="present" if key in observed else "inconclusive",
-             positive=None, negative=None, enabled=None, flag_id=None)
-        for key in IDS if key in selected
-    ]
+    results = [result_for(key) for key in IDS if key in selected]
     with (directory / "results.json").open("x") as output:
         json.dump({"version": asset["version"], "sha256": asset["sha256"], "results": results}, output)
-    print("Confirmed", len(observed & selected), "of", len(selected), "Android UI checks")
+    for result in results:
+        print("Android", json.dumps(result))
 
 
 if __name__ == "__main__":

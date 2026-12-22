@@ -1,3 +1,4 @@
+import { positiveObservation } from "./lib/availability.js";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   STORAGE_KEYS,
@@ -707,8 +708,7 @@ export default function BraveNightlyTracker() {
   const effectivePRs = useMemo(() => {
     if (!showViews) return allPRs;
     if (view === "all" && availabilityFilter) {
-      if (availabilityFilter === "verified") return allPRs.filter((pr) =>
-        pr.availability?.runUrl && pr.availability.status !== "inconclusive");
+      if (availabilityFilter === "verified") return allPRs.filter((pr) => positiveObservation(pr.availability));
       return allPRs.filter((pr) => pr.availability?.status === availabilityFilter);
     }
     return views[view];

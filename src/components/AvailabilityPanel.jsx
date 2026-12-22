@@ -8,6 +8,8 @@ const verdicts = {
   setting: "Setting off",
   flag: "Flag required",
   setup: "Needs setup",
+  listed: "Flag entry only",
+  skipped: "Not seen in setup",
   inconclusive: "Inconclusive",
 };
 
@@ -72,7 +74,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               <span>{report.checks.length} checks</span>
               {Object.entries(verdicts).map(([key, label]) => {
                 const count = report.checks.filter((check) => check.status === key).length;
-                if (!count && key === "setup") return null;
+                if (!count && ["setup", "listed", "skipped"].includes(key)) return null;
                 return <span key={key}>{label} <strong data-verdict={count ? key : undefined}>{count}</strong></span>;
               })}
             </div>

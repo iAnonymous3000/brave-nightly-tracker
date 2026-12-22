@@ -1,9 +1,10 @@
+import { publishedTestInputs } from "./test-plan.js";
 import {
   hasNightlyIntent, isoDate, mergePRRecords, mergeScanHistory, pruneCachedRecords,
   prMatchesQuery, refreshHeuristicClassification, sortPRs,
 } from "./tracker-core.js";
 import { editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
-import { readRuntimeReport, availabilityFor } from "./availability.js";
+import { readRuntimeReport, availabilityFor, positiveObservation } from "./availability.js";
 import { sanitizeStoredRecords } from "./queue-state.js";
 
 export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
@@ -63,6 +64,7 @@ export function planImport(artifact, current, protectedNumbers = []) {
     from: artifact.merged_since, through, publishedAt: stamp,
     source: "scheduled", batchId: artifact.batch_id, ids: [...ids],
     runtime: artifact.runtime_report ?? null,
+    runtimeInputs: artifact.runtime_report?.schema === 2 ? publishedTestInputs(rows) : null,
     batchChanges: artifact.source_run?.changed_pr_numbers || [],
     batchNew: artifact.source_run?.new_count, batchUpdated: artifact.source_run?.updated_count,
     complete: true, gaps: gaps.slice(-5),
@@ -118,7 +120,7 @@ export function reviewViews(records, coverage, now = new Date()) {
   const hasLinux = proofs.some((entry) => sameRelease(entry) && entry.status === "included"
     && entry.release_platforms?.includes("Linux") && entry.checked_at === proof.checked_at);
   const report = hasLinux && Date.parse(proof.checked_at) >= Date.parse(coverage?.publishedAt)
-    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, recent) : null;
+    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, Array.isArray(coverage.runtimeInputs) ? coverage.runtimeInputs : recent) : null;
   const reverted = new Map();
   for (const group of families.filter(hasRevert)) {
     const ids = [...new Set([...group.revert_pr_numbers,
@@ -136,7 +138,7 @@ export function reviewViews(records, coverage, now = new Date()) {
       && sameRelease(verifiedBuildEvidence(pr));
     const availability = current ? availabilityFor(pr, report) : null;
     if (Object.hasOwn(counts, availability?.status)) counts[availability.status]++;
-    if (availability?.runUrl && availability.status !== "inconclusive") counts.verified++;
+    if (positiveObservation(availability)) counts.verified++;
     return { ...pr, availability, revert_pr_numbers: reverted.get(pr.pr_number) ?? [] };
   });
   const byId = new Map(all.map((pr) => [pr.pr_number, pr.availability]));

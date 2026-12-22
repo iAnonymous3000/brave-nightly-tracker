@@ -6,19 +6,20 @@ const verbose = { flagId: "ads-internals-verbose-mode", flag: "AdsInternalsVerbo
 const aliases = { flagId: "brave-email-aliases", flag: "EmailAliases" };
 const tabs = { flagId: "brave-shared-pinned-tabs", flag: "BraveSharedPinnedTabs", fixture: "tabs" };
 const android = { platform: "Android" };
+const extensions = { ...android, flag: "BraveAndroidExtensions", flagId: "brave-android-extensions" };
 const conversions = "/brave_ads/browser/resources/components/conversions.tsx";
 const lock = "/browser/settings/BraveMainPreferencesBase.java";
 const onboarding = "/firstrun/BraveAppearanceCustomizerActivity.java";
 const recipes = [
-  ["conversion-patterns", /checkout URL.*thank you URL/i, conversions,
+  ["conversion-patterns", /\bshow checkout URL and rename thank you URL\b/i, conversions,
     "Checkout and thank-you URL columns", "The Conversions page in Ads internals displays both URL column headings."],
-  ["conversion-events", /conversion events panel/i, conversions,
+  ["conversion-events", /\badd (?:a )?conversion events panel\b/i, conversions,
     "Conversion events filter", "The verbose Conversions view shows a conversion events panel with a date filter. No real conversions were made.", verbose],
-  ["extracted-orders", /extracted orders panel/i, conversions,
+  ["extracted-orders", /\badd (?:an )?extracted orders panel\b/i, conversions,
     "Extracted order details", "The verbose Conversions view shows the extracted orders table and its columns. Live order data is untested.", verbose],
-  ["campaign-orders", /per.campaign extracted orders/i, conversions,
+  ["campaign-orders", /\bshow per.campaign extracted orders\b/i, conversions,
     "Campaign ID in extracted orders", "The verbose extracted orders table has a campaign ID column. Grouping of real orders is untested.", verbose],
-  ["account-search", /account section.*(own view|get started)/i, "/getting_started_page/brave_account_section.ts",
+  ["account-search", /\bmove the account section into its own view\b/i, "/getting_started_page/brave_account_section.ts",
     "Account search in Get started", "Settings search displays the account and profile sections separately.", aliases],
   ["alias-promo", /email aliases promo.*design/i, "/email_aliases_promo.tsx",
     "Email aliases preview", "Opening the promo directly shows its example cards, forwarding illustration and Get started action. Sign-up and automatic display are untested.", aliases],
@@ -36,39 +37,39 @@ const recipes = [
     "Leo input triggers", "Typing @ and / opened the matching menus. Mid-word characters and simulated paste events kept them closed. No message was sent."],
   ["leo-files", /(?:AI Chat|Leo).*support.*text files/i, "/ai_chat/ai_chat_ui_page_handler.cc",
     "Local CSV attachment in Leo", "The input accepts a synthetic text CSV and rejects a binary control with the same extension. No file was sent."],
-  ["spaces", /workspaces phase 2|spaces (?:tab strip )?button/i, "browser/ui/views/frame/brave_tab_strip_region_view.cc",
+  ["spaces", /^(?:workspaces phase 2|(?:add|show|introduce) (?:the )?Spaces (?:tab strip )?button)[.!]?$/i, "browser/ui/views/frame/brave_tab_strip_region_view.cc",
     "Spaces button", "The native tab strip exposes a focusable Spaces button. Creating or restoring a workspace is untested.",
     { flagId: "brave-workspace", flag: "Workspaces", fixture: "native-ui" }],
-  ["tab-reset", /reset pinned tabs/i, "/tabs/pinned_tab_reset_utils.cc",
+  ["tab-reset", /^reset pinned tabs (?:regardless of the shared pinned tabs flag|instead of closing them with the close tab shortcut)[.!]?$/i, "/tabs/pinned_tab_reset_utils.cc",
     "Reset a pinned tab with the close shortcut", "Ctrl+W resets the pinned tab in a synthetic session, including when sharing is explicitly disabled.",
     { ...tabs, independent: true }],
-  ["shared-duplicate", /shared pinned.*duplicat.*mov/i, "/tabs/shared_pinned_tab_service.cc",
+  ["shared-duplicate", /^fix shared pinned tab crashes when duplicating or moving pinned tabs[.!]?$/i, "/tabs/shared_pinned_tab_service.cc",
     "Duplicate and transfer shared pins", "With sharing switched on, duplicating a pinned test tab and activating it in another window preserves both tabs.", { ...tabs, setting: true }],
   ["tab-cycle", /tabcycling.*(?:cycle passes|most recently used)/i, "/tabs/tab_cycling_controller.cc",
     "Cycle through tabs by recent use", "With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab.", { fixture: "keyboard", setting: true }],
   ["copy-selection", /omnibox selection.*Copy Clean Link/i, "/omnibox/brave_omnibox_view_views.cc",
     "Copy Clean Link from selected address", "The address bar action copies the selected URL, even when it differs from the address of the open tab.", { fixture: "keyboard" }],
-  ["android-icon", /custom (?:app )?icon/i, "/settings/BraveAppIconPreferences.java",
+  ["android-icon", /\badd custom (?:app )?icon/i, "/settings/BraveAppIconPreferences.java",
     "App icon picker", "Settings opens the icon picker. Changing the launcher icon is untested.", android],
   ["android-onboard-menu", /menu customization.*onboarding/i, onboarding,
-    "Menu customization during onboarding", "The Android setup flow displays the menu customization step.", android],
+    "Menu customization during onboarding", "The Android setup flow displays the menu customization step.", { ...android, conditional: true }],
   ["android-onboard-toolbar", /toolbar shortcut customization.*onboarding/i, onboarding,
-    "Toolbar shortcut during onboarding", "The Android setup flow displays the toolbar shortcut step.", android],
-  ["android-sync-flag", /AndroidSyncPasswordsInProfileStore.*flag/i, "browser/about_flags.cc",
-    "Password sync experiment entry", "The Android flags page lists the profile-store experiment. Password migration and sync are untested.", android],
-  ["android-lock-search", /browser.lock.*search/i, lock,
+    "Toolbar shortcut during onboarding", "The Android setup flow displays the toolbar shortcut step.", { ...android, conditional: true }],
+  ["android-sync-flag", /\badd kBraveAndroidSyncPasswordsInProfileStore feature flag/i, "browser/about_flags.cc",
+    "Password sync experiment entry", "The Android flags page lists the profile-store experiment. Password migration and sync are untested.", { ...android, listing: true }],
+  ["android-lock-search", /integrate browser.lock settings.*search/i, lock,
     "Browser lock in Settings search", "Searching Settings returns the browser lock option.", android],
   ["android-lock-row", /remove browser lock description/i, lock,
     "Browser lock row", "Main Settings displays the browser lock row without its previous description.", android],
-  ["android-lock-no-pin", /browser lock summary.*no screen lock/i, lock,
+  ["android-lock-no-pin", /remove browser lock summary.*no screen lock/i, lock,
     "Browser lock on an unsecured emulator", "The browser lock row has no summary when the virtual device has no screen lock.", android],
   ["android-extension-toolbar", /extensions toolbar.*phones/i, "/resources/extensions/toolbar.css",
-    "Extensions toolbar at phone width", "The Developer mode control fits in the narrow Extensions toolbar.", android],
-  ["android-extension-menu", /extensions on internal pages/i, "/appmenu/BraveExtensionsMenuItemViewBinder.java",
-    "Extensions menu on internal pages", "The Extensions menu is enabled on an internal page. No extension was installed.", android],
+    "Extensions toolbar at phone width", "The Developer mode control fits in the narrow Extensions toolbar.", extensions],
+  ["android-extension-menu", /allow extensions on internal pages/i, "/appmenu/BraveExtensionsMenuItemViewBinder.java",
+    "Extensions menu on internal pages", "The Extensions menu is enabled on an internal page. No extension was installed.", extensions],
   ["android-url-bar", /autohide.*URL bar/i, "/accessibility/BraveAccessibilitySettings.java",
     "Address bar accessibility preference", "The Accessibility screen exposes the option to hide the address bar.", android],
-  ["android-frequent", /Show frequently visited/i, "/android/strings/android_brave_strings.grd",
+  ["android-frequent", /remove "sites" from "Show frequently visited sites"/i, "/android/strings/android_brave_strings.grd",
     "Frequently visited setting", "The Settings label reads “Show frequently visited” without the previous suffix.", android],
 ];
 
@@ -104,8 +105,10 @@ const surfaces = [
 // A new copy change creates its own assertion, without a PR number, a
 // previously known literal or a new code deployment. Avoid ambiguous edits.
 function labelChange(pr, paths) {
-  const surface = surfaces.find(([, suffix]) => paths.some((path) => path.endsWith(suffix)));
-  if (!surface || !/title|label|heading|rename|wording|text|copy/i.test(pr.title)) return null;
+  const candidates = surfaces.filter(([, suffix]) => paths.some((path) => path.endsWith(suffix)));
+  if (candidates.length !== 1) return null;
+  const [surface] = candidates;
+  if (!/title|label|heading|rename|wording|text|copy/i.test(pr.title)) return null;
   const [id, , name] = surface;
   if (id === "welcome-import" && !/\bimport\b/i.test(pr.title)) return null;
   const text = (pr.title + " " + (pr.body_excerpt || "")).slice(0, 1200);
@@ -125,13 +128,16 @@ function labelChange(pr, paths) {
 export function recipeFor(pr) {
   const paths = Array.isArray(pr.file_paths) ? pr.file_paths : [];
   const title = String(pr.title || "").slice(0, 300);
-  if (!paths.length || /\b(?:ios|ipad|iphone|macos|windows.only|tests?.only|revert|uplift|backport)\b/i.test(title)
+  if (!paths.length || /\b(?:ios|ipad|iphone|macos|win32|windows.only|tests?.only|revert|uplift|backport)\b/i.test(title)
+    || /\[(?:win|windows|mac|macos)\]|^(?:win|windows|mac):|\bon (?:windows|mac)\b/i.test(title)
+    || /\b(?:disable|prevent|revert|back out|hide|stop|undo|do not|no longer|drop|delete)\b/i.test(title)
     || codeOnlyReason(pr) || ["revert", "uplift"].includes(editorialFor(pr).type)) return null;
   const mobile = /\bandroid\b/i.test(title);
   const matches = recipes.filter(([, pattern, suffix, , , options]) =>
     (!mobile || options?.platform === "Android") && pattern.test(title)
       && paths.some((path) => path.endsWith(suffix)));
   if (matches.length > 1) return null;
+  if (/\bremove\b/i.test(title) && !["news-nav", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
   if (!matches.length) return mobile ? null : newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
   return { id, title: name, description, ...options };
@@ -165,4 +171,16 @@ export function buildTestPlan(prs) {
 
 export function testBinding(spec) {
   return JSON.stringify([1, spec.id, spec.platform, spec.merges, spec.expected ?? null, spec.previous ?? null]);
+}
+
+// Keep only the bounded source inputs that generated checks. Manual scans
+// can subsequently refine a row without changing the publication's test plan.
+export function publishedTestInputs(rows) {
+  const included = new Set(buildTestPlan(rows).flatMap((spec) => Object.keys(spec.merges).map(Number)));
+  return rows.filter((pr) => included.has(pr.pr_number)).map((pr) => ({
+    pr_number: pr.pr_number, merge_commit_sha: pr.merge_commit_sha, build_evidence: pr.build_evidence,
+    title: pr.title, body_excerpt: pr.body_excerpt, labels: pr.labels, file_paths: pr.file_paths,
+    changed_files_count: pr.changed_files_count, files_truncated: pr.files_truncated,
+    file_evidence_complete: pr.file_evidence_complete,
+  }));
 }
