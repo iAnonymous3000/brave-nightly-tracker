@@ -2,14 +2,16 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-12-22T22:14:42.421Z",
-  "merged_since": "2026-12-22T15:49:39.631Z",
-  "incoming_count": 10,
-  "total_cached_records": 794,
+  "generated_at": "2026-12-22T23:10:09.933Z",
+  "merged_since": "2026-12-22T16:14:42.421Z",
+  "incoming_count": 11,
+  "total_cached_records": 795,
   "latest_scan": {
-    "scan_at": "2026-12-22T22:14:42.421Z",
-    "total_results": 10,
-    "new_pr_numbers": [],
+    "scan_at": "2026-12-22T23:10:09.933Z",
+    "total_results": 11,
+    "new_pr_numbers": [
+      42956
+    ],
     "updated_pr_numbers": [
       42946,
       42899,
@@ -30,75 +32,83 @@
   "warnings": [],
   "prs": [
     {
-      "pr_number": 42946,
-      "title": "Roll perf profiles update (update-perf-profile-2026-12-22-16-16)",
-      "author": "brave-builds",
+      "pr_number": 42956,
+      "title": "Explain the WebIDL schema boilerplate and check `.webidl` files out with LF",
+      "author": "szilardszaloki",
       "merged_at": "2026-12-22",
-      "merged_at_full": "2026-12-22T21:24:53.000Z",
+      "merged_at_full": "2026-12-22T22:52:38.000Z",
       "merged_at_from_search": true,
-      "updated_at": "2026-12-22T21:25:04.000Z",
-      "base_branch": "master",
-      "merge_commit_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
-      "url": "https://github.com/brave/brave-core/pull/42946",
-      "labels": [],
+      "updated_at": "2026-12-22T22:52:48.000Z",
+      "base_branch": null,
+      "merge_commit_sha": null,
+      "url": "https://github.com/brave/brave-core/pull/42956",
+      "labels": [
+        "feature/web3/wallet",
+        "feature/web3/wallet/core"
+      ],
       "milestone": "1.104.x - Nightly",
-      "body_excerpt": "Automated perf profile update via CI Pre-approval checklist: - Wait all expected profiles are update (currently 6 profiles). - Review the changes in .size files. Notes: * Multiple pushes are expected after the PR is created. * Until the PR is merged it has no effect, so CI/skip is added. [See details](https://github...",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42946",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/63100 Every schema ends with an empty exposed on , which is only there because doesn't support types-only WebIDL schemas yet. Comment this in each schema, pointing to the \"shared types\" TODO in . The generated code is unchanged. forces LF for but not for , so...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42956",
       "file_evidence_complete": true,
       "files_truncated": false,
-      "nightly_intent_observed_at": "2026-12-22T21:49:39.631Z",
+      "nightly_intent_observed_at": "2026-12-22T23:10:09.933Z",
       "nightly_intent_milestone": "1.104.x - Nightly",
-      "changed_files_count": 12,
-      "observed_files_count": 12,
+      "changed_files_count": 33,
+      "observed_files_count": 33,
       "key_paths": [
-        "tools/perf/profiles/brave-typical-mac.zip.sizes",
-        "tools/perf/profiles/brave-typical-win.zip.sizes",
-        "tools/perf/profiles/brave-typical-android.zip.sizes",
-        "tools/perf/profiles/chrome-typical-mac.zip.sizes",
-        "tools/perf/profiles/chrome-typical-win.zip.sizes",
-        "tools/perf/profiles/chrome-typical-android.zip.sizes",
-        "tools/perf/profiles/brave-typical-android.zip.sha1",
-        "tools/perf/profiles/brave-typical-mac.zip.sha1"
+        "components/brave_wallet/api/asset_ratio.webidl",
+        "components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl",
+        "components/ai_chat/core/browser/brave_search_responses.webidl",
+        "components/brave_wallet/browser/bitcoin/bitcoin_rpc_responses.webidl",
+        "components/brave_wallet/browser/blockchain_list_schemas.webidl",
+        "components/brave_wallet/browser/json_rpc_responses.webidl",
+        "components/brave_wallet/browser/meld_integration_responses.webidl",
+        "components/brave_wallet/browser/polkadot/polkadot_substrate_rpc_responses.webidl"
       ],
       "file_paths": [
-        "tools/perf/profiles/brave-typical-android.zip.sha1",
-        "tools/perf/profiles/brave-typical-android.zip.sizes",
-        "tools/perf/profiles/brave-typical-mac.zip.sha1",
-        "tools/perf/profiles/brave-typical-mac.zip.sizes",
-        "tools/perf/profiles/brave-typical-win.zip.sha1",
-        "tools/perf/profiles/brave-typical-win.zip.sizes",
-        "tools/perf/profiles/chrome-typical-android.zip.sha1",
-        "tools/perf/profiles/chrome-typical-android.zip.sizes",
-        "tools/perf/profiles/chrome-typical-mac.zip.sha1",
-        "tools/perf/profiles/chrome-typical-mac.zip.sizes",
-        "tools/perf/profiles/chrome-typical-win.zip.sha1",
-        "tools/perf/profiles/chrome-typical-win.zip.sizes"
+        ".gitattributes",
+        "components/ai_chat/core/browser/brave_search_responses.webidl",
+        "components/brave_account/endpoints/accounts_delete_bodies.webidl",
+        "components/brave_account/endpoints/auth_validate_bodies.webidl",
+        "components/brave_account/endpoints/error_body.webidl",
+        "components/brave_account/endpoints/login_finalize_bodies.webidl",
+        "components/brave_account/endpoints/login_init_bodies.webidl",
+        "components/brave_account/endpoints/password_finalize_bodies.webidl",
+        "components/brave_account/endpoints/password_init_bodies.webidl",
+        "components/brave_account/endpoints/service_token_bodies.webidl",
+        "components/brave_account/endpoints/verify_complete_bodies.webidl",
+        "components/brave_account/endpoints/verify_init_bodies.webidl",
+        "components/brave_account/endpoints/verify_resend_bodies.webidl",
+        "components/brave_news/api/combined_feed.webidl",
+        "components/brave_news/api/publisher.webidl",
+        "components/brave_news/api/topics.webidl",
+        "components/brave_wallet/api/asset_ratio.webidl",
+        "components/brave_wallet/browser/bitcoin/bitcoin_rpc_responses.webidl",
+        "components/brave_wallet/browser/blockchain_list_schemas.webidl",
+        "components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl",
+        "components/brave_wallet/browser/json_rpc_responses.webidl",
+        "components/brave_wallet/browser/meld_integration_responses.webidl",
+        "components/brave_wallet/browser/polkadot/polkadot_substrate_rpc_responses.webidl",
+        "components/brave_wallet/browser/simulation_responses.webidl",
+        "components/brave_wallet/browser/swap_responses.webidl",
+        "components/brave_wallet/common/eth_requests.webidl",
+        "components/brave_wallet/common/json_rpc_requests.webidl",
+        "components/email_aliases/email_aliases_api.webidl",
+        "components/endpoint_client/json_test_endpoint_bodies.webidl",
+        "components/extension_malware_blocklist/common/schema.webidl",
+        "components/psst/core/common/psst_metadata_schema.webidl",
+        "components/psst/core/common/psst_script_responses.webidl",
+        "components/query_filter/common/schema.webidl"
       ],
-      "category": "Performance",
+      "category": "Brave Wallet",
       "impact": "medium",
-      "summary": "Roll perf profiles update (update-perf-profile-2026-12-22-16-16).",
+      "summary": "Explain the WebIDL schema boilerplate and check `.webidl` files out with LF.",
       "is_feature": false,
-      "confidence": 0.9299999999999999,
+      "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42946,\"d24f0bab22883db6d59b981d5ab9fd3bbe500a43\",\"Roll perf profiles update (update-perf-profile-2026-12-22-16-16)\",[],\"1.104.x - Nightly\",\"Automated perf profile update via CI Pre-approval checklist: - Wait all expected profiles are update (currently 6 profiles). - Review the changes in .size files. Notes: * Multiple pushes are expected after the PR is created. * Until the PR is merged it has no effect, so CI/skip is added. [See details](https://github...\",\"12\",[\"tools/perf/profiles/brave-typical-mac.zip.sizes\",\"tools/perf/profiles/brave-typical-win.zip.sizes\",\"tools/perf/profiles/brave-typical-android.zip.sizes\",\"tools/perf/profiles/chrome-typical-mac.zip.sizes\",\"tools/perf/profiles/chrome-typical-win.zip.sizes\",\"tools/perf/profiles/chrome-typical-android.zip.sizes\",\"tools/perf/profiles/brave-typical-android.zip.sha1\",\"tools/perf/profiles/brave-typical-mac.zip.sha1\"],null,true]",
-      "first_seen_at": "2026-12-22T21:49:39.631Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
-      "build_evidence": {
-        "version": "v1.104.16",
-        "tag_sha": "9f78581a79b7fe11130d9d24c0d89dbd23208de7",
-        "browser_sha": "a2b665a2a6a46fd3781a4742882be214b8526c54",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.16",
-        "published_at": "2026-12-22T17:17:31Z",
-        "release_platforms": [
-          "Android",
-          "Linux",
-          "macOS",
-          "Windows"
-        ],
-        "status": "after",
-        "merge_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
-        "checked_at": "2026-12-22T21:49:40.915Z"
-      }
+      "classification_input_hash": "[5,42956,null,\"Explain the WebIDL schema boilerplate and check `.webidl` files out with LF\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63100 Every schema ends with an empty exposed on , which is only there because doesn't support types-only WebIDL schemas yet. Comment this in each schema, pointing to the \\\"shared types\\\" TODO in . The generated code is unchanged. forces LF for but not for , so...\",\"33\",[\"components/brave_wallet/api/asset_ratio.webidl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl\",\"components/ai_chat/core/browser/brave_search_responses.webidl\",\"components/brave_wallet/browser/bitcoin/bitcoin_rpc_responses.webidl\",\"components/brave_wallet/browser/blockchain_list_schemas.webidl\",\"components/brave_wallet/browser/json_rpc_responses.webidl\",\"components/brave_wallet/browser/meld_integration_responses.webidl\",\"components/brave_wallet/browser/polkadot/polkadot_substrate_rpc_responses.webidl\"],null,\"change\",true]",
+      "first_seen_at": "2026-12-22T23:10:09.933Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z"
     },
     {
       "pr_number": 42899,
@@ -135,9 +145,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42899,\"9aeda47aef33e0051686e1e96f7d7360909f209c\",\"Query filter: port the IDL schema to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63020 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports to , and fixes the file name in the comment that refers to it. The generated C++ is unchanged. The file ends with an empty and a with one . rej...\",\"3\",[\"components/query_filter/common/schema.webidl\",\"components/query_filter/browser/query_filter_data.h\",\"components/query_filter/common/BUILD.gn\"],null,true]",
+      "classification_input_hash": "[5,42899,\"9aeda47aef33e0051686e1e96f7d7360909f209c\",\"Query filter: port the IDL schema to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63020 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports to , and fixes the file name in the comment that refers to it. The generated C++ is unchanged. The file ends with an empty and a with one . rej...\",\"3\",[\"components/query_filter/common/schema.webidl\",\"components/query_filter/browser/query_filter_data.h\",\"components/query_filter/common/BUILD.gn\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T21:19:24.923Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "9aeda47aef33e0051686e1e96f7d7360909f209c",
       "base_branch": "master",
       "build_evidence": {
@@ -154,7 +164,7 @@
         ],
         "status": "after",
         "merge_sha": "9aeda47aef33e0051686e1e96f7d7360909f209c",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -207,9 +217,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42893,\"db01beccb5aab3f70110c507293716223066a844\",\"Account: port the IDL schemas to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63014 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports Brave Account's schemas to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface...\",\"13\",[\"components/brave_account/endpoints/service_token_bodies.webidl\",\"components/brave_account/endpoints/verify_init_bodies.webidl\",\"components/brave_account/endpoints/BUILD.gn\",\"components/brave_account/endpoints/login_init_bodies.webidl\",\"components/brave_account/endpoints/password_init_bodies.webidl\",\"components/brave_account/endpoints/verify_complete_bodies.webidl\",\"components/brave_account/endpoints/login_finalize_bodies.webidl\",\"components/brave_account/endpoints/password_finalize_bodies.webidl\"],null,true]",
+      "classification_input_hash": "[5,42893,\"db01beccb5aab3f70110c507293716223066a844\",\"Account: port the IDL schemas to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63014 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports Brave Account's schemas to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface...\",\"13\",[\"components/brave_account/endpoints/service_token_bodies.webidl\",\"components/brave_account/endpoints/verify_init_bodies.webidl\",\"components/brave_account/endpoints/BUILD.gn\",\"components/brave_account/endpoints/login_init_bodies.webidl\",\"components/brave_account/endpoints/password_init_bodies.webidl\",\"components/brave_account/endpoints/verify_complete_bodies.webidl\",\"components/brave_account/endpoints/login_finalize_bodies.webidl\",\"components/brave_account/endpoints/password_finalize_bodies.webidl\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T21:19:24.923Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "db01beccb5aab3f70110c507293716223066a844",
       "base_branch": "master",
       "build_evidence": {
@@ -226,7 +236,7 @@
         ],
         "status": "after",
         "merge_sha": "db01beccb5aab3f70110c507293716223066a844",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -264,9 +274,9 @@
       "is_feature": false,
       "confidence": 0.77,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42927,\"ecf9b59c5e85032d975d0ad6945916e8daa47d78\",\"Drop the `none_as_absent_optional` patch for the old IDL parser\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63057 With the News and Wallet schemas ported to WebIDL, no schema uses anymore, so no longer needs to read it. The WebIDL override and the patch keep handling it for the ported schemas.\",\"2\",[\"patches/tools-json_schema_compiler-idl_schema.py.patch\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"],null,true]",
+      "classification_input_hash": "[5,42927,\"ecf9b59c5e85032d975d0ad6945916e8daa47d78\",\"Drop the `none_as_absent_optional` patch for the old IDL parser\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63057 With the News and Wallet schemas ported to WebIDL, no schema uses anymore, so no longer needs to read it. The WebIDL override and the patch keep handling it for the ported schemas.\",\"2\",[\"patches/tools-json_schema_compiler-idl_schema.py.patch\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "ecf9b59c5e85032d975d0ad6945916e8daa47d78",
       "base_branch": "szilard/63021-wallet-port-idl-schemas-to-webidl",
       "build_evidence": {
@@ -283,7 +293,7 @@
         ],
         "status": "after",
         "merge_sha": "ecf9b59c5e85032d975d0ad6945916e8daa47d78",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -354,9 +364,9 @@
       "is_feature": false,
       "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42900,\"107a9fa5d57f919a1df1d419c9fb9253f33dd187\",\"Wallet: port the IDL schemas to WebIDL\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63021 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports the Wallet schemas, including Polkadot's, to , and updates the references to them. The generated C++ is unchanged apart from comments (see belo...\",\"28\",[\"components/brave_wallet/api/asset_ratio.webidl\",\"components/brave_wallet/api/asset_ratio.idl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.idl\",\"components/brave_wallet/browser/simulation_responses.webidl\",\"components/brave_wallet/browser/simulation_responses.idl\",\"components/brave_wallet/browser/swap_responses.webidl\",\"components/brave_wallet/browser/swap_responses.idl\"],null,true]",
+      "classification_input_hash": "[5,42900,\"107a9fa5d57f919a1df1d419c9fb9253f33dd187\",\"Wallet: port the IDL schemas to WebIDL\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63021 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports the Wallet schemas, including Polkadot's, to , and updates the references to them. The generated C++ is unchanged apart from comments (see belo...\",\"28\",[\"components/brave_wallet/api/asset_ratio.webidl\",\"components/brave_wallet/api/asset_ratio.idl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.idl\",\"components/brave_wallet/browser/simulation_responses.webidl\",\"components/brave_wallet/browser/simulation_responses.idl\",\"components/brave_wallet/browser/swap_responses.webidl\",\"components/brave_wallet/browser/swap_responses.idl\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "107a9fa5d57f919a1df1d419c9fb9253f33dd187",
       "base_branch": "szilard/63018-news-port-idl-schemas-to-webidl",
       "build_evidence": {
@@ -373,7 +383,7 @@
         ],
         "status": "after",
         "merge_sha": "107a9fa5d57f919a1df1d419c9fb9253f33dd187",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -425,9 +435,9 @@
       "is_feature": false,
       "confidence": 0.69,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42897,\"64651ef4a751f5a03fa12e99bae9930bcdd21531\",\"News: port the IDL schemas to WebIDL\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63018 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports , and to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface (types-only schem...\",\"10\",[\"components/brave_news/api/combined_feed.webidl\",\"components/brave_news/api/publisher.webidl\",\"components/brave_news/api/combined_feed.idl\",\"components/brave_news/api/publisher.idl\",\"components/brave_news/api/topics.webidl\",\"components/brave_news/api/topics.idl\",\"components/brave_news/api/BUILD.gn\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"],null,true]",
+      "classification_input_hash": "[5,42897,\"64651ef4a751f5a03fa12e99bae9930bcdd21531\",\"News: port the IDL schemas to WebIDL\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63018 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports , and to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface (types-only schem...\",\"10\",[\"components/brave_news/api/combined_feed.webidl\",\"components/brave_news/api/publisher.webidl\",\"components/brave_news/api/combined_feed.idl\",\"components/brave_news/api/publisher.idl\",\"components/brave_news/api/topics.webidl\",\"components/brave_news/api/topics.idl\",\"components/brave_news/api/BUILD.gn\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "64651ef4a751f5a03fa12e99bae9930bcdd21531",
       "base_branch": "master",
       "build_evidence": {
@@ -444,7 +454,7 @@
         ],
         "status": "after",
         "merge_sha": "64651ef4a751f5a03fa12e99bae9930bcdd21531",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -483,9 +493,9 @@
       "is_feature": false,
       "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42916,\"4d7488b9227de093db519cba8d0960fa9878667d\",\"[Wallet] Use whole milliseconds for wallet_getPermissions date\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"returned a microsecond-precision wall-clock timestamp, finer than , to any page. Return whole milliseconds instead. Part of https://github.com/brave/brave-browser/issues/62788\",\"2\",[\"components/brave_wallet/common/value_conversion_utils.cc\",\"components/brave_wallet/common/value_conversion_utils_unittest.cc\"],null,true]",
+      "classification_input_hash": "[5,42916,\"4d7488b9227de093db519cba8d0960fa9878667d\",\"[Wallet] Use whole milliseconds for wallet_getPermissions date\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"returned a microsecond-precision wall-clock timestamp, finer than , to any page. Return whole milliseconds instead. Part of https://github.com/brave/brave-browser/issues/62788\",\"2\",[\"components/brave_wallet/common/value_conversion_utils.cc\",\"components/brave_wallet/common/value_conversion_utils_unittest.cc\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "4d7488b9227de093db519cba8d0960fa9878667d",
       "base_branch": "master",
       "build_evidence": {
@@ -502,7 +512,7 @@
         ],
         "status": "after",
         "merge_sha": "4d7488b9227de093db519cba8d0960fa9878667d",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -585,9 +595,9 @@
       "is_feature": false,
       "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42917,\"f896e4b6bf00a928888589cb32712c0abd7fc146\",\"adblock-rust v0.14.0\",[\"pr/risk/dependencies\",\"pr/risk/privacy-promises-affected\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/62983 full changelog: https://github.com/brave/adblock-rust/blob/master/CHANGELOG.md\",\"78\",[\"components/brave_shields/core/browser/ad_block_service.cc\",\"components/brave_shields/core/browser/ad_block_service.h\",\"components/brave_shields/core/common/adblock/rs/src/convert.rs\",\"components/brave_shields/core/common/adblock/rs/src/engine.rs\",\"components/brave_shields/core/browser/ad_block_engine.h\",\"components/brave_shields/core/common/adblock/rs/src/lib.rs\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.cc\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.h\"],null,true]",
+      "classification_input_hash": "[5,42917,\"f896e4b6bf00a928888589cb32712c0abd7fc146\",\"adblock-rust v0.14.0\",[\"pr/risk/dependencies\",\"pr/risk/privacy-promises-affected\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/62983 full changelog: https://github.com/brave/adblock-rust/blob/master/CHANGELOG.md\",\"78\",[\"components/brave_shields/core/browser/ad_block_service.cc\",\"components/brave_shields/core/browser/ad_block_service.h\",\"components/brave_shields/core/common/adblock/rs/src/convert.rs\",\"components/brave_shields/core/common/adblock/rs/src/engine.rs\",\"components/brave_shields/core/browser/ad_block_engine.h\",\"components/brave_shields/core/common/adblock/rs/src/lib.rs\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.cc\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.h\"],null,\"change\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "f896e4b6bf00a928888589cb32712c0abd7fc146",
       "base_branch": "master",
       "build_evidence": {
@@ -604,7 +614,78 @@
         ],
         "status": "after",
         "merge_sha": "f896e4b6bf00a928888589cb32712c0abd7fc146",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
+      }
+    },
+    {
+      "pr_number": 42946,
+      "title": "Roll perf profiles update (update-perf-profile-2026-12-22-16-16)",
+      "author": "brave-builds",
+      "merged_at": "2026-12-22",
+      "merged_at_full": "2026-12-22T21:24:53.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2026-12-22T21:25:04.000Z",
+      "base_branch": "master",
+      "merge_commit_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
+      "url": "https://github.com/brave/brave-core/pull/42946",
+      "labels": [],
+      "milestone": "1.104.x - Nightly",
+      "body_excerpt": "Automated perf profile update via CI Pre-approval checklist: - Wait all expected profiles are update (currently 6 profiles). - Review the changes in .size files. Notes: * Multiple pushes are expected after the PR is created. * Until the PR is merged it has no effect, so CI/skip is added. [See details](https://github...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42946",
+      "file_evidence_complete": true,
+      "files_truncated": false,
+      "nightly_intent_observed_at": "2026-12-22T21:49:39.631Z",
+      "nightly_intent_milestone": "1.104.x - Nightly",
+      "changed_files_count": 12,
+      "observed_files_count": 12,
+      "key_paths": [
+        "tools/perf/profiles/brave-typical-mac.zip.sizes",
+        "tools/perf/profiles/brave-typical-win.zip.sizes",
+        "tools/perf/profiles/brave-typical-android.zip.sizes",
+        "tools/perf/profiles/chrome-typical-mac.zip.sizes",
+        "tools/perf/profiles/chrome-typical-win.zip.sizes",
+        "tools/perf/profiles/chrome-typical-android.zip.sizes",
+        "tools/perf/profiles/brave-typical-android.zip.sha1",
+        "tools/perf/profiles/brave-typical-mac.zip.sha1"
+      ],
+      "file_paths": [
+        "tools/perf/profiles/brave-typical-android.zip.sha1",
+        "tools/perf/profiles/brave-typical-android.zip.sizes",
+        "tools/perf/profiles/brave-typical-mac.zip.sha1",
+        "tools/perf/profiles/brave-typical-mac.zip.sizes",
+        "tools/perf/profiles/brave-typical-win.zip.sha1",
+        "tools/perf/profiles/brave-typical-win.zip.sizes",
+        "tools/perf/profiles/chrome-typical-android.zip.sha1",
+        "tools/perf/profiles/chrome-typical-android.zip.sizes",
+        "tools/perf/profiles/chrome-typical-mac.zip.sha1",
+        "tools/perf/profiles/chrome-typical-mac.zip.sizes",
+        "tools/perf/profiles/chrome-typical-win.zip.sha1",
+        "tools/perf/profiles/chrome-typical-win.zip.sizes"
+      ],
+      "category": "Performance",
+      "impact": "noise",
+      "summary": "Roll perf profiles update (update-perf-profile-2026-12-22-16-16).",
+      "is_feature": false,
+      "confidence": 0.9299999999999999,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[5,42946,\"d24f0bab22883db6d59b981d5ab9fd3bbe500a43\",\"Roll perf profiles update (update-perf-profile-2026-12-22-16-16)\",[],\"1.104.x - Nightly\",\"Automated perf profile update via CI Pre-approval checklist: - Wait all expected profiles are update (currently 6 profiles). - Review the changes in .size files. Notes: * Multiple pushes are expected after the PR is created. * Until the PR is merged it has no effect, so CI/skip is added. [See details](https://github...\",\"12\",[\"tools/perf/profiles/brave-typical-mac.zip.sizes\",\"tools/perf/profiles/brave-typical-win.zip.sizes\",\"tools/perf/profiles/brave-typical-android.zip.sizes\",\"tools/perf/profiles/chrome-typical-mac.zip.sizes\",\"tools/perf/profiles/chrome-typical-win.zip.sizes\",\"tools/perf/profiles/chrome-typical-android.zip.sizes\",\"tools/perf/profiles/brave-typical-android.zip.sha1\",\"tools/perf/profiles/brave-typical-mac.zip.sha1\"],null,\"maintenance\",true]",
+      "first_seen_at": "2026-12-22T21:49:39.631Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
+      "build_evidence": {
+        "version": "v1.104.16",
+        "tag_sha": "9f78581a79b7fe11130d9d24c0d89dbd23208de7",
+        "browser_sha": "a2b665a2a6a46fd3781a4742882be214b8526c54",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.16",
+        "published_at": "2026-12-22T17:17:31Z",
+        "release_platforms": [
+          "Android",
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "status": "after",
+        "merge_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -640,9 +721,9 @@
       "is_feature": false,
       "confidence": 0.5,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,42932,\"f85c4fb877528d9bb70a83fddd74e02541c8e977\",\"[ads] Fix flaky BraveAdsTabHelperPinnedRetryDelayTest.CancelsPendingRetryTimerOnNavigationToIneligiblePage\",[],\"1.104.x - Nightly\",\"The test's retry delay was short enough to elapse before the next navigation committed on slow bots, so the retry legitimately fired before it could be cancelled. Use a delay long enough that it never fires during the test, and check whether the retry is pending instead of waiting on real time. No behavioral changes...\",\"2\",[\"browser/brave_ads/tabs/ads_tab_helper.h\",\"browser/brave_ads/tabs/ads_tab_helper_browsertest.cc\"],null,true]",
+      "classification_input_hash": "[5,42932,\"f85c4fb877528d9bb70a83fddd74e02541c8e977\",\"[ads] Fix flaky BraveAdsTabHelperPinnedRetryDelayTest.CancelsPendingRetryTimerOnNavigationToIneligiblePage\",[],\"1.104.x - Nightly\",\"The test's retry delay was short enough to elapse before the next navigation committed on slow bots, so the retry legitimately fired before it could be cancelled. Use a delay long enough that it never fires during the test, and check whether the retry is pending instead of waiting on real time. No behavioral changes...\",\"2\",[\"browser/brave_ads/tabs/ads_tab_helper.h\",\"browser/brave_ads/tabs/ads_tab_helper_browsertest.cc\"],null,\"maintenance\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "f85c4fb877528d9bb70a83fddd74e02541c8e977",
       "base_branch": "master",
       "build_evidence": {
@@ -659,7 +740,7 @@
         ],
         "status": "after",
         "merge_sha": "f85c4fb877528d9bb70a83fddd74e02541c8e977",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     },
     {
@@ -711,9 +792,9 @@
       "is_feature": false,
       "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[4,41948,\"a9c7f438cc14e6a66dc2b7360d41ff015bba044e\",\"[ads] Test search result ad conversions with the real ads service\",[\"feature/ads\",\"pr/risk/dependencies\"],\"1.104.x - Nightly\",\"Search result ad conversions were only tested against a mocked ads service, so nothing checked that clicking an ad and then reaching the advertiser's page actually sends a conversion. These tests run the real ads service, click an ad, visit the conversion page, and watch for the conversion request, including on sing...\",\"9\",[\"browser/brave_ads/creatives/search_result_ad/BUILD.gn\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_conversion_interactive_uitest.cc\",\"browser/brave_ads/creatives/search_result_ad/DEPS\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_tab_helper_browsertest.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.h\",\"test/data/brave_ads/creative_search_result_ad_with_conversion.html\",\"test/data/brave_ads/single_page_application_conversion.html\"],null,true]",
+      "classification_input_hash": "[5,41948,\"a9c7f438cc14e6a66dc2b7360d41ff015bba044e\",\"[ads] Test search result ad conversions with the real ads service\",[\"feature/ads\",\"pr/risk/dependencies\"],\"1.104.x - Nightly\",\"Search result ad conversions were only tested against a mocked ads service, so nothing checked that clicking an ad and then reaching the advertiser's page actually sends a conversion. These tests run the real ads service, click an ad, visit the conversion page, and watch for the conversion request, including on sing...\",\"9\",[\"browser/brave_ads/creatives/search_result_ad/BUILD.gn\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_conversion_interactive_uitest.cc\",\"browser/brave_ads/creatives/search_result_ad/DEPS\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_tab_helper_browsertest.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.h\",\"test/data/brave_ads/creative_search_result_ad_with_conversion.html\",\"test/data/brave_ads/single_page_application_conversion.html\"],null,\"maintenance\",true]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T22:14:42.421Z",
+      "last_scanned_at": "2026-12-22T23:10:09.933Z",
       "merge_commit_sha": "a9c7f438cc14e6a66dc2b7360d41ff015bba044e",
       "base_branch": "master",
       "build_evidence": {
@@ -730,7 +811,7 @@
         ],
         "status": "after",
         "merge_sha": "a9c7f438cc14e6a66dc2b7360d41ff015bba044e",
-        "checked_at": "2026-12-22T21:49:40.915Z"
+        "checked_at": "2026-12-22T22:14:43.344Z"
       }
     }
   ]
