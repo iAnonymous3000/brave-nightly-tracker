@@ -4,7 +4,12 @@ const expected = ["Leo AI", "Brave Talk", "Brave Wallet", "Bookmarks", "Reading 
 // Linux can omit name_from and offset_container_id. Accept a bounded
 // attribute or a bounds tuple as the end of an accessible name.
 function accessibleName(row) {
-  return row.match(/\bname=(.{1,55}?)(?=\s+(?:\w+=|\(|$)|$)/)?.[1];
+  return [ ...expected, "Playlist", "Brave News", "News", "Leo", "Wallet", "Talk" ].find((name) =>
+    new RegExp("\\bname=" + name + "(?=\\s+(?:[\\w-]+=|[A-Z_]{3,}\\b|\\(|$)|$)").test(row));
+}
+
+function identifier(row, attr) {
+  return row.match(new RegExp("\\b" + attr + "=(-?\\d{1,12})\\b"))?.[1];
 }
 
 // Never emit raw native tree text. Other controls can contain page titles.
@@ -15,13 +20,16 @@ export function sidebarDiagnostic(tree) {
     const kind = row.match(/\bclass_name=(SidebarItemsContentsView|SidebarControlView|SidebarItemView|SidebarItemAddButton|SidebarContainerView|SidePanelButton)\b/)?.[1];
     if (!kind) continue;
     const name = accessibleName(row);
-    const known = [...expected, "Playlist", "Brave News", "News", "Leo", "Wallet", "Talk", "Show Sidebar", "Hide Sidebar"];
-    const label = known.includes(name) ? name : "?";
+    const label = name ?? "?";
+    const attributes = [...row.matchAll(/\b([a-z_]+)=/g)].map((m) => m[1]).filter((key) =>
+      ["name", "name_from", "description", "tooltip", "offset_container_id"].includes(key));
+    const hints = [...expected, "Playlist", "News", "Leo", "Wallet", "Talk"].filter((word) => row.includes(word));
     const size = row.match(/-\((\d{1,5}),\s*(\d{1,5})\)/);
     const states = ["button", "FOCUSABLE", "INVISIBLE", "action=press", "restriction=disabled"]
       .filter((state) => row.includes(state));
     const indent = row.match(/^\+*/)[0].length;
-    entries.push([indent, kind, label, size ? size[1] + "x" + size[2] : "?", ...states].join(" "));
+    entries.push([indent, kind, label, size ? size[1] + "x" + size[2] : "?", ...states,
+      identifier(row, "id"), identifier(row, "offset_container_id"), attributes.join("/"), hints.join("/")].join(" "));
     if (entries.length === 12) break;
   }
   return rows.length + " rows, " + (entries.join(", ") || "no sidebar controls");
@@ -37,9 +45,16 @@ export function sidebarMatches(tree) {
   const depth = (line) => line.match(/^\+*/)[0].length;
   const level = depth(containers[0]);
   const names = [];
-  for (const row of rows.slice(index + 1)) {
-    if (depth(row) <= level) break;
+  const container = identifier(containers[0], "id");
+  for (const [i, row] of rows.entries()) {
     if (!/\bclass_name=SidebarItemView\b/.test(row)) continue;
+    // Linux can cap the indentation of deep native controls. Require
+    // explicit parent identity there, or an unambiguous nested tree.
+    if (i <= index) return false;
+    const parent = identifier(row, "offset_container_id");
+    if (parent && parent !== container) return false;
+    const nested = rows.slice(index + 1, i + 1).every((line) => depth(line) > level);
+    if (!nested && !(level === 22 && depth(row) === 22 && parent && parent === container)) return false;
     if (!/\bbutton\b/.test(row) || !/\bFOCUSABLE\b/.test(row)
       || /INVISIBLE|restriction=disabled/.test(row) || !/\baction=press\b/.test(row)
       || !/-\([1-9]\d*,\s*[1-9]\d*\)/.test(row)) return false;
