@@ -57,6 +57,9 @@ export default function HealthPanel({
   sourcePath,
   trusted,
   onRefresh,
+  manualScan,
+  scanLabel,
+  busy,
 }) {
   return (
     <section className="panel" aria-labelledby="health-heading">
@@ -149,6 +152,12 @@ export default function HealthPanel({
           </>
         )}
 
+        {manualScan && (
+          <div className="setting">
+            <p className="setting__desc">Manual scans query GitHub directly and retry missing file details. The scheduled snapshot refreshes automatically.</p>
+            <button type="button" className="btn" onClick={manualScan} disabled={busy}>{scanLabel}</button>
+          </div>
+        )}
         <div className="meterlist">
           <div className="stat__label">GitHub budget</div>
           {useFixtures ? (

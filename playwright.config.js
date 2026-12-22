@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const testDist = process.env.PLAYWRIGHT_DIST === "1";
+const baseURL = testDist ? "http://localhost:4173/" : "http://localhost:5173/";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   timeout: 30_000,
@@ -7,13 +10,13 @@ export default defineConfig({
     timeout: 10_000,
   },
   use: {
-    baseURL: "http://localhost:5173/",
+    baseURL,
     trace: "retain-on-failure",
   },
   webServer: {
-    command: "npm run dev -- --strictPort",
-    url: "http://localhost:5173/",
-    reuseExistingServer: !process.env.CI,
+    command: testDist ? "npm run preview -- --strictPort" : "npm run dev -- --strictPort",
+    url: baseURL,
+    reuseExistingServer: !testDist && !process.env.CI,
     timeout: 120_000,
   },
   projects: [

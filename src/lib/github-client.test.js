@@ -41,20 +41,20 @@ function rateLimitHeaders(resource, { limit = 60, remaining = 55, reset = 177000
   };
 }
 
-function makeSearchItem(number) {
+function makeSearchItem(number, mergedAt = "2026-03-24T00:00:00Z") {
   return {
     number,
     title: `PR ${number}`,
     html_url: `https://github.com/brave/brave-core/pull/${number}`,
     updated_at: "2026-03-24T00:00:00Z",
-    closed_at: "2026-03-24T00:00:00Z",
+    closed_at: mergedAt,
     body: "",
     user: { login: "dev" },
     labels: [],
     milestone: null,
     pull_request: {
       url: `https://api.github.com/repos/brave/brave-core/pulls/${number}`,
-      merged_at: "2026-03-24T00:00:00Z",
+      merged_at: mergedAt,
     },
   };
 }
@@ -365,7 +365,7 @@ describe("fetchMergedSearchResults", () => {
   test.each([{}, { total_count: -1, incomplete_results: false, items: [] },
     { total_count: 0, incomplete_results: false, items: null },
     { total_count: 0, items: [] }])("rejects malformed search evidence instead of accepting an empty checkpoint: %j", async (payload) => {
-    await expect(fetchMergedSearchResults({ owner: "brave", repo: "brave-core",
+    await expect(fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core",
       fetchImpl: async () => makeResponse(payload) })).rejects.toThrow("Malformed GitHub search");
   });
 
@@ -380,6 +380,7 @@ describe("fetchMergedSearchResults", () => {
     const onRateLimit = vi.fn();
 
     const result = await fetchMergedSearchResults({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       onRateLimit,
@@ -403,6 +404,7 @@ describe("fetchMergedSearchResults", () => {
     );
 
     const result = await fetchMergedSearchResults({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       fetchImpl,
@@ -420,7 +422,7 @@ describe("fetchMergedSearchResults", () => {
       )
     );
 
-    await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
@@ -440,7 +442,7 @@ describe("fetchMergedSearchResults", () => {
       );
     });
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl });
     expect(result.incompleteResults).toBe(true);
   });
 
@@ -453,6 +455,7 @@ describe("fetchMergedSearchResults", () => {
     );
 
     const result = await fetchMergedSearchResults({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       fetchImpl,
@@ -480,12 +483,13 @@ describe("fetchMergedSearchResults", () => {
       }
 
       return makeResponse(
-        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex)] },
+        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex, queryIndex === 1 ? "2026-01-20T00:00:00Z" : "2026-03-24T00:00:00Z")] },
         { headers: rateLimitHeaders("search") }
       );
     });
 
     const result = await fetchMergedSearchResults({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       mergedSince: "2026-01-01T00:00:00Z",
@@ -516,7 +520,7 @@ describe("fetchMergedSearchResults", () => {
       );
     });
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
     expect(result.prs).toHaveLength(100); // deduplicated
   });
 
@@ -534,7 +538,7 @@ describe("fetchMergedSearchResults", () => {
       );
     });
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
 
     expect(result.prs).toHaveLength(100);
     expect(result.totalCount).toBe(250);
@@ -551,7 +555,7 @@ describe("fetchMergedSearchResults", () => {
       )
     );
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.prs).toHaveLength(60);
@@ -575,7 +579,7 @@ describe("fetchMergedSearchResults", () => {
       );
     });
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
 
     expect(result.prs).toHaveLength(199);
     expect(result.totalCount).toBe(200);
@@ -590,7 +594,7 @@ describe("fetchMergedSearchResults", () => {
       )
     );
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
 
     expect(result.prs).toHaveLength(2);
     expect(result.assemblyIncomplete).toBe(false);
@@ -604,7 +608,7 @@ describe("fetchMergedSearchResults", () => {
       )
     );
 
-    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 1 });
+    const result = await fetchMergedSearchResults({ now: new Date("2026-03-25T12:00:00Z"), owner: "brave", repo: "brave-core", fetchImpl, searchPages: 1 });
 
     expect(result.prs).toHaveLength(100);
     expect(result.truncated).toBe(true);
@@ -625,12 +629,13 @@ describe("fetchMergedSearchResults", () => {
         );
       }
       return makeResponse(
-        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex)] },
+        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex, queryIndex === 1 ? "2026-01-20T00:00:00Z" : "2026-03-24T00:00:00Z")] },
         { headers: rateLimitHeaders("search") }
       );
     });
 
     const result = await fetchMergedSearchResults({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       mergedSince: "2026-01-01T00:00:00Z",
@@ -969,5 +974,112 @@ describe("enrichPRDetails", () => {
 
     expect(onRateLimit).toHaveBeenCalled();
     expect(onRateLimit.mock.calls[0][0].resource).toBe("core");
+  });
+});
+
+describe("source consistency", () => {
+  const now = new Date("2026-03-25T12:00:00.123Z");
+  const fetchWindow = (fetchImpl, options) => fetchMergedSearchResults({
+    owner: "brave", repo: "brave-core", now, fetchImpl, ...options,
+  });
+
+  test.each([201, 199])("holds a window when a later count drifts to %i despite 200 unique rows", async (count) => {
+    const result = await fetchWindow(async (url) => {
+      const page = Number(new URL(url).searchParams.get("page"));
+      return makeResponse({
+        total_count: page === 1 ? 200 : count, incomplete_results: false,
+        items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1 + (page - 1) * 100)),
+      });
+    });
+    expect(result.prs).toHaveLength(200);
+    expect(result.countChanged).toBe(true);
+    expect(result.assemblyIncomplete).toBe(true);
+  });
+
+  test.each([
+    ["stale", { merged_at: "2026-01-01T12:00:00Z" }],
+    ["after window", { merged_at: "2026-03-25T12:00:01Z" }],
+    ["closed without merge evidence", { merged_at: null }],
+    ["calendar rollover", { merged_at: "2026-02-30T00:00:00Z" }],
+    ["wrong API repository", { url: "https://api.github.com/repos/other/repo/pulls/1" }],
+    ["wrong HTML identity", {}, { html_url: "https://github.com/brave/brave-core/pull/2" }],
+    ["malformed update time", {}, { updated_at: "yesterday" }],
+    ["non-canonical revision", { merge_commit_sha: "not-a-commit" }],
+    ["empty title", {}, { title: " " }],
+  ])("rejects search rows with %s", async (_label, fields, overrides) => {
+    const item = makeSearchItem(1);
+    Object.assign(item.pull_request, fields);
+    Object.assign(item, overrides);
+    await expect(fetchWindow(async () => makeResponse({
+      total_count: 1, incomplete_results: false, items: [item],
+    }))).rejects.toThrow("Malformed GitHub search");
+  });
+
+  test("passes through revision metadata when the search producer supplies it", async () => {
+    const item = makeSearchItem(1);
+    item.pull_request.base = { ref: "master" };
+    item.pull_request.merge_commit_sha = "a".repeat(40);
+    const result = await fetchWindow(async () => makeResponse({
+      total_count: 1, incomplete_results: false, items: [item],
+    }));
+    expect(result.prs[0]).toMatchObject({ base_branch: "master", merge_commit_sha: "a".repeat(40) });
+  });
+
+  test("refuses inverted or invalid bounds before requesting any data", async () => {
+    const fetchImpl = vi.fn();
+    await expect(fetchWindow(fetchImpl, { mergedSince: "not-a-date" })).rejects.toThrow("Invalid GitHub merge window");
+    await expect(fetchWindow(fetchImpl, { mergedSince: "2026-04-01T00:00:00Z" })).rejects.toThrow("Invalid GitHub merge window");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("shared changed-file request budget", () => {
+  const prs = Array.from({ length: 75 }, (_, i) => ({ pr_number: i + 1 }));
+  const collect = (options) => enrichPRDetails({ owner: "brave", repo: "brave-core", prs, ...options });
+
+  test.each([0, 1, 60])("dispatches no more than %i reserved requests", async (budget) => {
+    const fetchImpl = vi.fn(async () => makeResponse([{ filename: "a" }]));
+    const result = await collect({ fetchImpl, coreRemaining: budget });
+    expect(fetchImpl).toHaveBeenCalledTimes(budget);
+    expect(result.quotaExhausted).toBe(true);
+    expect(result.failedPRNumbers).toHaveLength(prs.length - budget);
+    expect(result.prs.filter((r) => r.file_evidence_complete)).toHaveLength(budget);
+    expect(result.prs.at(-1).changed_files_count).toBeNull();
+  });
+
+  test("a zero response stops scheduling new requests even if older responses arrive later", async () => {
+    const fetchImpl = vi.fn(async (url) => {
+      const first = url.includes("/pulls/1/");
+      if (!first) await Promise.resolve();
+      return makeResponse(first ? {} : [{ filename: "a" }], {
+        status: first ? 403 : 200, headers: rateLimitHeaders("core", { remaining: first ? 0 : 58 }),
+      });
+    });
+    const result = await collect({ fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(4);
+    expect(result.failedPRNumbers).toHaveLength(prs.length - 3);
+    expect(result.quotaExhausted).toBe(true);
+  });
+
+  test("an exhausted quota between file pages never reports a partial list as complete", async () => {
+    const fetchImpl = vi.fn(async () => makeResponse([{ filename: "a" }], {
+      headers: rateLimitHeaders("core", { remaining: 0 }),
+    }));
+    const result = await collect({ fetchImpl, prs: [prs[0]], filesPageSize: 1 });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.failedPRNumbers).toEqual([1]);
+    expect(result.prs[0].file_evidence_complete).toBe(false);
+  });
+
+  test("changed revisions invalidate cached paths, even with the same timestamp", async () => {
+    const original = {
+      pr_number: 1, merge_commit_sha: "a".repeat(40), changed_files_count: 2,
+      file_evidence_complete: true, file_paths: ["a", "b"], key_paths: ["a"],
+    };
+    const result = await collect({
+      coreRemaining: 0, prs: [{ pr_number: 1, merge_commit_sha: "b".repeat(40) }],
+      existingByNumber: new Map([[1, original]]),
+    });
+    expect(result.prs[0]).toMatchObject({ file_evidence_complete: false, changed_files_count: null, file_paths: [], key_paths: [] });
   });
 });

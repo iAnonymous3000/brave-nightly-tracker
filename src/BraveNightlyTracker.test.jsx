@@ -38,7 +38,7 @@ vi.mock("./lib/scan-service.js", () => ({
   runScan: vi.fn(async () => ({
     mergedRecords: [],
     nextHistory: [],
-    scanAt: "2026-03-24T12:00:00.000Z",
+    checkpointSafe: true, scanAt: new Date().toISOString(),
     warnings: [],
     incomingCount: 0,
   })),
@@ -175,6 +175,15 @@ async function setInputValue(input, value) {
 }
 
 async function renderAndInit(root) {
+  // The transaction adapter reads the latest committed value before applying
+  // each edit. Model those reads as well as the initial legacy fixture.
+  const readSeed = storageGetJSON.getMockImplementation();
+  const writes = new Map();
+  storageGetJSON.mockImplementation((key, ...args) => writes.has(key) ? writes.get(key) : readSeed(key, ...args));
+  storageSetJSON.mockImplementation(async (key, value) => {
+    writes.set(key, structuredClone(value));
+    return { ok: true };
+  });
   await act(async () => { root.render(<BraveNightlyTracker />); });
   await act(async () => {
     await Promise.resolve();
@@ -232,9 +241,10 @@ describe("BraveNightlyTracker", () => {
     expect(container.textContent).not.toContain(MOCK_FEATURE_PR.title);
     await click(findButton(container, "Close settings"));
     await click(findButton(container, "Run sample scan"));
+    expect(container.textContent).toContain(MOCK_PRIVACY_PR.title);
     await click(findByLabel(container, "Star PR 86111"));
     expect(storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v3:cache" || key === "brave-nightly-v3:starred")).toEqual([]);
-    expect(storageSetJSON.mock.calls.some(([key]) => key === "brave-nightly-v3:cache:sample")).toBe(true);
+    expect(storageSetJSON.mock.calls.some(([key]) => key === "brave-nightly-v4:scan:sample")).toBe(true);
     expect(storageSetJSON.mock.calls.some(([key]) => key === "brave-nightly-v3:starred:sample")).toBe(true);
     await click(findButton(container, "Return to live queue"));
     expect(container.textContent).toContain(MOCK_FEATURE_PR.title);
@@ -524,7 +534,7 @@ describe("BraveNightlyTracker", () => {
     expect(fetchRepoJsonFile).toHaveBeenCalledWith(expect.objectContaining({
       owner: "iAnonymous3000",
       repo: "brave-nightly-tracker",
-      path: "data/latest-scheduled-scan.json",
+      path: "data/queue-snapshot.json",
       ref: "scan-data",
     }));
   });
@@ -574,12 +584,14 @@ describe("BraveNightlyTracker", () => {
       await Promise.resolve();
     });
 
-    expect(container.textContent).toContain("already imported");
-    expect(storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v3:cache")).toHaveLength(1);
+    expect(container.textContent).toContain("Imported scheduled scan results: 1 new");
+    expect(storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v4:scan")).toHaveLength(1);
     expect(container.textContent).toContain("Add wallet network health indicator in panel");
-    expect(storageSetJSON).toHaveBeenCalledWith("brave-nightly-v3:cache", expect.arrayContaining([
-      expect.objectContaining({ pr_number: 86123 }),
-    ]));
+    expect(storageSetJSON).toHaveBeenCalledWith("brave-nightly-v4:scan", expect.objectContaining({
+      records: expect.arrayContaining([expect.objectContaining({ pr_number: 86123 })]),
+      scanHistory: [expect.objectContaining({ scanned_at: MOCK_SCHEDULED_AT })],
+      lastFetch: MOCK_SCHEDULED_AT,
+    }));
 
     // The prompt retires once its artifact is folded in, so a second import is
     // not reachable from the UI at all.
@@ -800,7 +812,7 @@ describe("BraveNightlyTracker", () => {
     runScan.mockResolvedValue({
       mergedRecords: [],
       nextHistory: [],
-      scanAt: "2026-03-24T12:00:00.000Z",
+      checkpointSafe: true, scanAt: new Date().toISOString(),
       warnings: ["Classifier fell back to heuristics for 2 chunk(s)."],
       incomingCount: 0,
     });
@@ -824,7 +836,7 @@ describe("BraveNightlyTracker", () => {
     runScan.mockResolvedValueOnce({
       mergedRecords: [MOCK_NOISE_PR],
       nextHistory: [],
-      scanAt: "2026-03-25T12:00:00.000Z",
+      checkpointSafe: true, scanAt: new Date().toISOString(),
       warnings: [],
       incomingCount: 1,
     });
@@ -847,9 +859,9 @@ describe("BraveNightlyTracker", () => {
       return fallback;
     });
     runScan.mockResolvedValueOnce({
-      mergedRecords: [MOCK_PRIVACY_PR],
+      mergedRecords: [{ ...MOCK_PRIVACY_PR, merged_at_full: new Date().toISOString() }],
       nextHistory: [],
-      scanAt: "2026-03-25T12:00:00.000Z",
+      checkpointSafe: true, scanAt: new Date().toISOString(),
       warnings: [],
       incomingCount: 1,
     });
@@ -916,8 +928,8 @@ describe("BraveNightlyTracker", () => {
 
     await renderAndInit(root);
 
-    // Repo labels are on the collapsed row; key paths are detail-only.
-    expect(container.textContent).toContain("feature/web3/wallet/ui");
+    // Keep long repository labels and paths inside the detail panel.
+    expect(container.textContent).not.toContain("feature/web3/wallet/ui");
     expect(container.textContent).not.toContain("components/brave_wallet_ui/panel/network_health.tsx");
 
     const disclosure = findByLabel(container, "Details for PR 86123");
@@ -1313,7 +1325,7 @@ describe("BraveNightlyTracker", () => {
 
     const home = container.querySelector(".brand__home");
     expect(home.getAttribute("href")).toBe("./");
-    expect(home.textContent).toContain("brave-core / nightly tracker");
+    expect(home.textContent).toContain("Brave Nightly Tracker");
     await click(home);
 
     expect(search.value).toBe("");
@@ -1384,8 +1396,8 @@ describe("BraveNightlyTracker", () => {
     expect(container.textContent).toContain("From your last scan: GitHub search returned incomplete results.");
     const dismiss = [...container.querySelectorAll("button")].find((node) => /dismiss/i.test(node.getAttribute("aria-label") || node.textContent));
     await click(dismiss);
-    const writes = storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v3:last-scan-warnings");
-    expect(writes.at(-1)[1]).toEqual([]);
+    const writes = storageSetJSON.mock.calls.filter(([key]) => key === "brave-nightly-v4:scan");
+    expect(writes.at(-1)[1].warnings).toEqual([]);
   });
 
   test("undoing a bulk review keeps a PR that was reviewed earlier", async () => {

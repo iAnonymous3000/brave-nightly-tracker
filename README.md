@@ -1,139 +1,90 @@
-# Brave Nightly Change Tracker
+# Brave Nightly Tracker
 
-[Open Nightly Tracker](https://ianonymous3000.github.io/brave-nightly-tracker/)
+[Open the tracker](https://ianonymous3000.github.io/brave-nightly-tracker/) · [Daily collector](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/scheduled-scan.yml) · [Feed health](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/monitor.yml) · [Pages releases](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/deploy-pages.yml)
 
-Track merged pull requests in `brave/brave-core`, surface what looks user-facing, suppress maintenance noise, and turn the strongest changes into Leo-assisted review and X-posting prompts.
+An independent review queue for public [brave-core](https://github.com/brave/brave-core) pull requests. It helps a reviewer find changes and check what reached the source for a named Nightly release. A merge alone cannot tell you whether the change runs on a particular platform, requires a flag or has rolled out.
 
-This project is built for a fast daily workflow:
+## Daily review
 
-- fetch recent merged PRs from `brave/brave-core`
-- enrich them with labels, milestones, changed file counts, and key file paths
-- classify them heuristically into Brave product areas
-- star, filter, select, and review the interesting ones
-- copy structured prompts into Brave Leo for editorial review and X drafting
+Open the tracker. It loads a public snapshot covering up to 14 UTC calendar dates through the last successful checkpoint. The dates above the queue are the actual interval. Refresh checks the publication again. A visible tab checks every 15 minutes, including when you return after that interval. Reconnecting triggers a fresh check.
 
-## Why this exists
+| View | What it shows |
+| --- | --- |
+| What’s new | Changes with recorded Nightly intent. Known reverts and standalone uplifts stay out of the shortlist. Maintenance is hidden by default. |
+| In Nightly source | Changes with positive ancestry evidence for the displayed core tag, excluding reported reverts. |
+| Needs review | Changes with uncertain user impact, incomplete evidence, unclear intent or a reported revert. |
+| All activity | Individual PRs across all channels, including maintenance and older locally retained records. Use this view to inspect excluded work or find an older star. |
 
-Brave ships quickly, and many Nightly-bound changes land in `brave-core` long before they’re formally announced.
+The first three views group related PRs using explicit references. Open a row for the explanation, source links, original milestone, file evidence and reviewer overrides. Counts above the filters are view totals. The remaining filter counts respond to your current search and filters. **Latest batch** narrows to new or updated records in the collector’s latest run. Your local additions can span several batches.
 
-This tracker helps you:
+Use **Settings** to export and merge backups of read marks, stars, reviews and overrides. **Recover older PRs** looks for missing starred, reviewed or edited records in the public archive and adds them to All activity without changing your scan time. Existing overrides win on restore. Sample data has its own queue, settings for the view, and backups.
 
-- spot meaningful Nightly changes early
-- separate real user-facing work from churn
-- build a persistent queue of items worth covering
-- hand the best candidates to Brave Leo for final editorial refinement
+The keyboard help lists shortcuts. Search with `/` and move with `j` or `k`. Select PRs, then copy a review or drafting prompt if you use Brave Leo. You choose what to paste and publish. The tracker sends no prompts and makes no social posts.
 
-## Current workflow
+## What to trust
 
-The app now uses a hybrid approach:
+- A milestone records development intent. A later milestone change need not erase the earlier observation.
+- Features, fixes, platforms and priorities are heuristic. A matching file path does not establish user impact. The classifier considers explicit maintenance labels, author statements, complete file evidence, test paths, reverts and uplift references.
+- The build verifier resolves the public Nightly release, browser commit, its manifest, core tag and each matched PR merge commit. **Included** requires the merge on the tag’s history. **After** requires a proven descendant. Unresolved revisions, divergent branches and unavailable sources remain unknown. An equivalent cherry-pick can have a different SHA.
+- Release assets indicate which packages were listed. An observed runtime result requires a separate platform, version, flag configuration, timestamp and source comment on the same PR. The scheduled job does not run Nightly binaries or invent runtime observations.
+- The [small historical evaluation](src/fixtures/editorial-holdout.json) has 12 manually labeled review candidates and 12 maintenance PRs. The current rules retain 12 candidates and suppress six maintenance items. The prior rules retained 11 and suppressed eight. These are measurements on a specific sample. Keep inspecting excluded items and evaluate new rules on fresh samples.
 
-- deterministic work happens in the UI
-  - GitHub fetching
-  - enrichment
-  - heuristic categorization
-  - noise suppression
-  - filtering
-  - starring
-  - reviewed state
-- editorial work happens in Brave Leo
-  - sharpen summaries
-  - identify what matters most to users
-  - draft X posts or thread ideas
+## Failure and recovery
 
-This avoids shipping third-party LLM API keys inside the frontend while still giving you a strong AI-assisted review loop.
+Open the scan status next to Refresh for the collector result, timestamps and API limits. A stale, malformed, wrong-source or blocked publication leaves the last saved queue in place. A gap older than the rolling window is identified separately. If a save fails, free storage or restore access and retry. Export your reviews before clearing site data.
 
-## What it does
+**Scan brave-core** runs a more expensive manual search from 00:00 UTC seven days ago, including today. Complete searches can save with pending file requests. Retry after the GitHub budget resets. Incomplete searches cannot advance local coverage. No token is required. A read-only token in Settings raises GitHub's API budget and stays in this tab's memory until cleared or reloaded. Only the GitHub API receives it. When the API budget is exhausted the app can fetch the exact same public snapshot via GitHub's raw file host without credentials.
 
-- Fetches merged PRs from `brave/brave-core` using the GitHub REST API
-- Enriches PRs with changed file count and key file paths
-- Uses heuristics to classify PRs into categories like Wallet, Shields, Search, Leo AI, Privacy, Origin, UI/UX, Networking, and Infrastructure
-- Suppresses maintenance noise such as dependency rolls, CI churn, and localization-only updates
-- Merges each new scan into a local running cache instead of replacing history
-- Persists seen, starred, manual override, and reviewed state locally
-- Generates copy-ready prompts for Brave Leo review and X drafting
-- Supports queue search across titles, PR numbers, authors, labels, categories, summaries, and key paths
-- Copies visible queue summaries for quick handoff outside the app
-- Surfaces the latest scheduled scan artifact in the app with latest-run, new-count, updated-count, and warning status
-- Flags stale scheduled scan artifacts so daily automation drift is visible in the UI
-- Uses accessible labeled switches, visible keyboard focus states, larger touch targets, and mobile-friendly horizontal filter rails
-- Supports fixture mode for demos and testing
+IndexedDB stores each queue’s records, coverage, history, warnings and retries in one transaction. Review fields merge across tabs. The previous localStorage keys remain available after migration. Without IndexedDB, a single localStorage item holds the scan and concurrent annotation writes lack transaction guarantees. After migrating, the app refuses to silently use old data if the database becomes unavailable.
 
-## Current architecture
+The browser targets 500 cached records and protects the current window, incoming results, stars and pending work even when that exceeds the target. Review decisions live separately. Browser profiles and site origins do not automatically synchronize.
 
-- `src/BraveNightlyTracker.jsx`: React UI, settings, filters, selection, Leo prompt workflow
-- `src/lib/github-client.js`: GitHub API calls, enrichment, rate-limit handling
-- `src/lib/scan-service.js`: fetch -> enrich -> score -> merge pipeline
-- `src/lib/tracker-core.js`: heuristics, PR normalization, prompt generation, merge logic, storage keys
-- `src/lib/storage.js`: browser/app storage adapter
-- `src/lib/queue-state.js` keeps the live queue separate from sample data.
-- `src/lib/scheduled-scan.js` validates daily scan state and rejects incomplete or stale imports.
+## Collection and publication
 
-This instance runs independently. It does not post to social accounts. A merge or Nightly milestone indicates development activity. Confirm availability in a specific build before describing a feature as shipped.
+The [public scan-data branch](https://github.com/iAnonymous3000/brave-nightly-tracker/tree/scan-data/data) is separate from the app on `main`.
 
-## Local development
+| File | Purpose |
+| --- | --- |
+| `scheduled-scan-state.json` | Durable PR history, last successful checkpoint and outstanding retries |
+| `latest-scheduled-scan.json` | Changes observed in the latest collection run before build verification |
+| `queue-snapshot.json` | Bounded reader feed with schema, batch ID, exact dates, counts and source evidence |
 
-Use Node.js 24 and npm. Run these commands from the repository root.
+The scheduled workflow runs daily at 16:00 UTC or by dispatch on main. It overlaps the preceding six hours to catch indexing delays and validates distinct results against search totals. The collector uses read-only permissions. A separate job publishes all three files together only after validation and a check that the data branch has not moved. A failed build lookup leaves unavailable source evidence marked unknown.
 
-```bash
+The independent monitor runs at 06:17 UTC. It checks the public files against each other, reconstructs the snapshot, compares the stable interval with an independent public search and samples up to 100 IDs and merge timestamps. It fails on missing or stale data (over 36 hours), blocked checkpoints, retries outstanding over 48 hours or widespread loss of source proof. Inspect its JSON summary in Actions. GitHub Actions delivers failure notifications according to each account's notification settings. No separate notification service is configured.
+
+If collection fails, inspect the retained workflow diagnostics, repair the cause and rerun **Scheduled Scan**. A corrupt checkpoint must be restored from a known-good public revision before resuming. Check **Monitor public scan and queue** after recovery. Correct inaccurate data in a new commit. Public history retains earlier excerpts and revisions. Do not submit private content or credentials.
+
+## Development and release
+
+Use Node.js 24 and npm.
+
+```sh
 npm ci
+npx playwright install chromium
 npm run dev
 ```
 
-Open [the local tracker](http://localhost:5173/).
+Open [localhost](http://localhost:5173/). To reproduce the release checks, run the following from the project root.
 
-## Settings
-
-You can scan public pull requests without a token. GitHub limits anonymous requests. For higher limits or to read the private `scan-data` branch, enter an optional GitHub token with read-only access to the tracker’s contents in Settings. The token stays in tab memory until you clear it or reload. The app sends it only to the GitHub API.
-
-Review state lives in browser storage for this site. A different site or browser profile has its own queue, stars, overrides and reviewed items. Use sample data to try the controls without changing the live queue.
-
-## How to use Brave Leo with this app
-
-1. Run a scan.
-2. Filter or star the PRs that look interesting.
-3. Select one or more PRs in the UI.
-4. Click `copy Leo review prompt` or `copy X draft prompt`.
-5. Open Brave Leo in the browser sidebar.
-6. Paste the copied prompt into Leo.
-7. Review Leo’s output.
-8. Mark the PRs as reviewed in the tracker.
-
-What Leo is good for here:
-
-- deciding which changes are most post-worthy
-- rewriting summaries in cleaner English
-- grouping related PRs
-- drafting candidate X posts
-
-What the app itself should keep doing:
-
-- data collection
-- filtering
-- classification
-- persistence
-- queue management
-
-## GitHub Pages
-
-Pushing to `main` runs CI and builds the public site with GitHub Actions. Only the contents of `dist/` are deployed. Keep private data, tokens and reports out of the build. The site reads its scheduled results from the personal repository at runtime.
-
-## Scheduled scans
-
-The Scheduled Scan workflow runs daily at 16:00 UTC and also supports manual runs. It reads the last successful checkpoint from `scan-data` and fetches merged `brave/brave-core` PRs with a six-hour overlap. The scan uses the read-only GitHub Actions token. Incomplete searches block checkpoint advancement. Records needing enrichment can be retried on later scans.
-
-A separate job checks that the previous scan has not changed and writes two files to `scan-data` on success.
-
-- `data/scheduled-scan-state.json` holds scan history, cached records and retries.
-- `data/latest-scheduled-scan.json` holds the latest changes for the UI. Import requires a valid checkpoint from the past 36 hours.
-
-A daily scan does not change the application or trigger a new Pages build.
-
-## Testing
-
-Run lint, static checks, dependency audit, unit and integration tests, and the production build. Then run the desktop and mobile browser tests.
-
-```bash
+```sh
 npm run check
-npx playwright install chromium
-npm run test:e2e
+PLAYWRIGHT_DIST=1 npm run test:e2e
 ```
+
+Pull requests and main use the same workflow. Main deploys the production artifact only after lint, static checks, dependency audit, unit and integration tests, build, Chromium tests and asset digest checks pass. A fresh browser checks the deployed assets against the tested manifest and opens the public queue. A failed post-deploy check requires investigation. Revert the app change through main to deploy a previous version.
+
+For a local collector run, start with a copy of the current public checkpoint in an ignored directory. This can use significant GitHub API quota. The commands below never push.
+
+```sh
+git fetch origin scan-data
+mkdir -p data
+git show origin/scan-data:data/scheduled-scan-state.json > data/scheduled-scan-state.json
+npm run scan:scheduled
+npm run verify:build -- --state-file data/scheduled-scan-state.json
+npm run snapshot
+```
+
+The scan accepts `BRAVE_SCAN_GITHUB_TOKEN` or `GITHUB_TOKEN` from the environment. Verification uses `GITHUB_TOKEN` or `--gh` with the authenticated GitHub CLI. Add `--require-source` to stop instead of recording unavailable source evidence. `node scripts/monitor-feed.mjs` checks the deployed public data.
+
+The historical repair tool requires a full clone and the GitHub CLI. Run `node scripts/repair-history.mjs .cache/repair origin/scan-data` to reconstruct milestone observations from the public delta history and validate suspect file counts against public PR metadata. The tool writes resumable scratch results, never a branch. Recheck the source revision, evidence and snapshot before publishing any corrections.

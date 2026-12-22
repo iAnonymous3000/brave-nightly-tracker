@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { runScan } from "../src/lib/scan-service.js";
@@ -45,16 +44,7 @@ function parseArgs(argv) {
 async function readJsonFileOrNull(filePath) {
   try {
     const raw = await readFile(filePath, "utf8");
-    const state = JSON.parse(raw);
-    // The last pre-retry checkpoint on the personal scan-data branch lacked
-    // both queue fields. Upgrade only that exact file in memory. A damaged
-    // modern checkpoint must still fail validation rather than lose retries.
-    if (createHash("sha256").update(raw).digest("hex") ===
-        "f2136159ab8d9030941f2a17d4fc930d26e7a045f7b0fb3e299d7777cc72bd43") {
-      state.pending_enrichment_pr_numbers = [];
-      state.last_run.pending_enrichment_pr_numbers = [];
-    }
-    return state;
+    return JSON.parse(raw);
   } catch (error) {
     if (error?.code === "ENOENT") return undefined;
     if (error instanceof SyntaxError) {
@@ -102,7 +92,6 @@ if (options["merged-since"] && !isoDate(options["merged-since"])) {
   throw new Error(`--merged-since value "${options["merged-since"]}" is not a parseable date.`);
 }
 
-const startupWarnings = [];
 const previousRaw = await readJsonFileOrNull(stateFile);
 if (previousRaw !== undefined) assertScheduledScanStateSafeToUpdate(previousRaw, { owner, repo, now });
 const previousState = sanitizeScheduledScanState(previousRaw ?? null, { owner, repo });
@@ -133,8 +122,6 @@ const result = await runScan({
   // evidence that no replay can rebuild.
   pruneOptions: { enabled: false },
 });
-
-result.warnings = [...startupWarnings, ...result.warnings];
 
 const nextState = buildNextScheduledScanState({
   previousState,

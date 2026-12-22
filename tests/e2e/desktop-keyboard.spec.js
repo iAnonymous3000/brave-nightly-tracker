@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./offline-tracker.js";
 
 /**
  * The queue is keyboard-driven, and the two failure modes that matter cannot be
@@ -6,8 +6,9 @@ import { expect, test } from "@playwright/test";
  * firing while the search field has focus.
  */
 test("keyboard layer drives the queue without stealing native keys", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
     localStorage.setItem("brave-nightly-v3:settings", JSON.stringify({ useFixtures: true }));
     localStorage.setItem("brave-nightly-v3:cache:sample", JSON.stringify([
       { pr_number: 1001, title: "First PR", author: "a", merged_at: "2026-03-24", merged_at_full: "2026-03-24T07:00:00Z", url: "https://example.com/1001", labels: [], key_paths: [], file_paths: [], category: "UI/UX", impact: "high", summary: "one", is_feature: false, confidence: 0.9 },
@@ -64,6 +65,6 @@ test("keyboard layer drives the queue without stealing native keys", async ({ pa
   const popup = page.waitForEvent("popup", { timeout: 4000 });
   await page.keyboard.press("Enter");
   const opened = await popup;
-  expect(opened.url()).toContain("/1001");
+  await expect(opened).toHaveURL("https://github.com/brave/brave-core/pull/1001");
   await opened.close();
 });

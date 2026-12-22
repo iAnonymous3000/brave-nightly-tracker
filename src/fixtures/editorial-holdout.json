@@ -1,0 +1,472 @@
+{
+  "revision": "aae2322b910e73c66bde903acbb57c1c6069b97f",
+  "rows": [
+    {
+      "expected": "maintenance",
+      "pr_number": 39225,
+      "title": "Upgrade from Chromium 153 to Chromium 154",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/58260 Resolves https://github.com/brave/brave-browser/issues/50011 Resolves https://github.com/brave/brave-browser/issues/58996 Resolves https://github.com/brave/brave-browser/issues/58997",
+      "labels": [
+        "needs-security-review",
+        "feature/web3/wallet"
+      ],
+      "milestone": "1.97.x - Beta",
+      "key_paths": [
+        "browser/resources/settings/br/people_page.ts",
+        "browser/resources/settings/br/sync_account_control.ts",
+        "browser/ui/sidebar/sidebar_web_panel_controller.cc",
+        "browser/brave_search/backup_results_service_impl.cc",
+        "browser/brave_vpn/win/brave_vpn_wireguard_service/BUILD.gn",
+        "android/javatests/org/chromium/chrome/browser/settings/BraveSettingsSearchTest.java",
+        "browser/ui/toolbar/app_menu_icons.cc",
+        "browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/suggestions/editurl/BraveEditUrlSuggestionProcessor.java"
+      ],
+      "changed_files_count": 885
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39480,
+      "title": "Test that pinned certificate hosts are successfully being trusted.",
+      "body_excerpt": "This test needs to be directly run; it does not run as part of typical unit tests. This commit does not wire it up in any way; that will come laster. This test MAY fail due to environmental issues, or due to changes on the hosts. There are internal retries on top of the test harness retry functionality, to reduce fl...",
+      "labels": [
+        "needs-security-review"
+      ],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "net/http/brave_cert_pinning_test.cc",
+        "net/BUILD.gn",
+        "BUILD.gn",
+        "build/.ci_features",
+        "net/http/brave_cert_pinning_test_main.cc"
+      ],
+      "changed_files_count": 5
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39505,
+      "title": "Fix `pnpm run sync`",
+      "body_excerpt": "The step of the brave-core build failed with the following error:",
+      "labels": [
+        "QA/No"
+      ],
+      "milestone": "1.96.x - Nightly",
+      "key_paths": [
+        "DEPS"
+      ],
+      "changed_files_count": 1
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39600,
+      "title": "Remove #define macros in //c/b/u/browser*",
+      "body_excerpt": "As #define macros silently replace new occurences, we should prefer plaster - part of https://github.com/brave/brave-browser/issues/55655",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "chromium_src/chrome/browser/ui/browser_commands.cc",
+        "chromium_src/chrome/browser/ui/browser_tab_strip_model_delegate.h",
+        "patches/chrome-browser-ui-browser_commands.cc.patch",
+        "rewrite/chrome/browser/ui/browser_commands.cc.yaml",
+        "rewrite/chrome/browser/ui/browser_location_bar_model_delegate.h.yaml",
+        "rewrite/chrome/browser/ui/browser_tab_strip_model_delegate.h.yaml",
+        "patches/chrome-browser-ui-browser_location_bar_model_delegate.h.patch",
+        "patches/chrome-browser-ui-browser_tab_strip_model_delegate.h.patch"
+      ],
+      "changed_files_count": 9,
+      "file_paths": [
+        "chromium_src/chrome/browser/ui/browser_commands.cc",
+        "chromium_src/chrome/browser/ui/browser_location_bar_model_delegate.h",
+        "chromium_src/chrome/browser/ui/browser_tab_strip_model_delegate.h",
+        "patches/chrome-browser-ui-browser_commands.cc.patch",
+        "patches/chrome-browser-ui-browser_location_bar_model_delegate.h.patch",
+        "patches/chrome-browser-ui-browser_tab_strip_model_delegate.h.patch",
+        "rewrite/chrome/browser/ui/browser_commands.cc.yaml",
+        "rewrite/chrome/browser/ui/browser_location_bar_model_delegate.h.yaml",
+        "rewrite/chrome/browser/ui/browser_tab_strip_model_delegate.h.yaml"
+      ]
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39617,
+      "title": "Upgrade from Chromium 152.0.7977.76 to Chromium 152.0.7977.83 (1.94.x)",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58701",
+      "labels": [],
+      "milestone": "1.94.x - Release #3",
+      "key_paths": [
+        "chromium_src/net/tools/transport_security_state_generator/input_file_parsers.cc",
+        "package.json",
+        "patches/DEPS.patch"
+      ],
+      "changed_files_count": 3
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39635,
+      "title": "Remove #define macros: //c/b/u/color/*",
+      "body_excerpt": "Replace #define-based override macros in chromium_src/chrome/browser/ui/color/ with plaster rewrite configs under rewrite/chrome/browser/ui/color/: - chrome_color_mixer.cc, material_chrome_color_mixer.cc, material_side_panel_color_mixer.cc, omnibox_color_mixer.cc, and tab_strip_color_mixer.cc: append Brave mixer cal...",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "patches/chrome-browser-ui-color-material_side_panel_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-omnibox_color_mixer.cc.patch",
+        "rewrite/chrome/browser/ui/color/material_side_panel_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/omnibox_color_mixer.cc.yaml",
+        "chromium_src/chrome/browser/ui/color/material_side_panel_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/omnibox_color_mixer.cc",
+        "rewrite/chrome/browser/ui/color/chrome_color_mixers.cc.yaml",
+        "chromium_src/chrome/browser/ui/color/chrome_color_provider_utils.cc"
+      ],
+      "changed_files_count": 27,
+      "file_paths": [
+        "chromium_src/chrome/browser/ui/color/chrome_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/chrome_color_mixers.cc",
+        "chromium_src/chrome/browser/ui/color/chrome_color_provider_utils.cc",
+        "chromium_src/chrome/browser/ui/color/material_chrome_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/material_side_panel_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/material_tab_strip_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/omnibox_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/tab_strip_color_mixer.cc",
+        "chromium_src/chrome/browser/ui/color/win/native_chrome_color_mixer_win.cc",
+        "patches/chrome-browser-ui-color-chrome_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-chrome_color_mixers.cc.patch",
+        "patches/chrome-browser-ui-color-chrome_color_provider_utils.cc.patch",
+        "patches/chrome-browser-ui-color-material_chrome_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-material_side_panel_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-material_tab_strip_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-omnibox_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-tab_strip_color_mixer.cc.patch",
+        "patches/chrome-browser-ui-color-win-native_chrome_color_mixer_win.cc.patch",
+        "rewrite/chrome/browser/ui/color/chrome_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/chrome_color_mixers.cc.yaml",
+        "rewrite/chrome/browser/ui/color/chrome_color_provider_utils.cc.yaml",
+        "rewrite/chrome/browser/ui/color/material_chrome_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/material_side_panel_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/material_tab_strip_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/omnibox_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/tab_strip_color_mixer.cc.yaml",
+        "rewrite/chrome/browser/ui/color/win/native_chrome_color_mixer_win.cc.yaml"
+      ]
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39671,
+      "title": "[bootstrap] Update to `pnpm@11.25.0`",
+      "body_excerpt": "Bug: https://github.com/brave/brave-browser/issues/56529",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "EXTRA_DEPS"
+      ],
+      "changed_files_count": 1
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39678,
+      "title": "Update l10n for 1.95.x (Chromium 153) (master).",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58725",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "app/resources/brave_origin_strings_ca.xtb",
+        "app/resources/brave_origin_strings_it.xtb",
+        "app/resources/brave_origin_strings_af.xtb",
+        "app/resources/brave_origin_strings_am.xtb",
+        "app/resources/brave_origin_strings_ar.xtb",
+        "app/resources/brave_origin_strings_as.xtb",
+        "app/resources/brave_origin_strings_az.xtb",
+        "app/resources/brave_origin_strings_be.xtb"
+      ],
+      "changed_files_count": 0
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39704,
+      "title": "Fix FlowBaseTest leak",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58823 before: after:",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "components/brave_account/flows/flow_base_unittest.cc"
+      ],
+      "changed_files_count": 1
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39884,
+      "title": "[flakes] Update last 30 days flake list",
+      "body_excerpt": "This is not quite an exhaustive list, but it is an updated one, and it has more tolerance than the previous one.",
+      "labels": [],
+      "milestone": "1.97.x - Beta",
+      "key_paths": [
+        "test/filters/generated/browser_tests-windows.filter",
+        "test/filters/generated/browser_tests-linux.filter",
+        "test/filters/generated/browser_tests-macos.filter",
+        "test/filters/generated/browser_tests-linux-asan.filter",
+        "test/filters/generated/browser_tests-linux-msan.filter",
+        "test/filters/generated/unit_tests-linux.filter",
+        "test/filters/generated/browser_tests-windows-asan.filter",
+        "test/filters/generated/unit_tests-linux-asan.filter"
+      ],
+      "changed_files_count": 62
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 39973,
+      "title": "[iOS] Add translation for 1.95.x",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/59110 Screens to check: 1. VPN paywall 2. Crash Report Alert 3. Rewards settings 4. Cardano sign request 5. Tab Tray 6. onboarding",
+      "labels": [],
+      "milestone": "1.95.x - Release #3",
+      "key_paths": [
+        "ios/brave-ios/Sources/BraveWallet/Resources/ar.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/bg.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/bs.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/ca.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/cs.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/da.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/de.lproj/BraveWallet.strings",
+        "ios/brave-ios/Sources/BraveWallet/Resources/el.lproj/BraveWallet.strings"
+      ],
+      "changed_files_count": 190
+    },
+    {
+      "expected": "maintenance",
+      "pr_number": 40139,
+      "title": "Clean up NTP test helper naming and assertion style",
+      "body_excerpt": "Improves readability so a future test failure is easier to diagnose. No logic change; test-only renames and assertion style updates with equivalent coverage. Part of https://github.com/brave/brave-browser/issues/59161 - Resolves",
+      "labels": [
+        "feature/ads"
+      ],
+      "milestone": "1.98.x - Nightly",
+      "key_paths": [
+        "components/ntp_background_images/browser/view_counter_service_unittest.cc",
+        "components/ntp_background_images/browser/ntp_sponsored_images_data_unittest.cc",
+        "components/ntp_background_images/browser/ntp_sponsored_rich_media_data_unittest.cc",
+        "components/ntp_background_images/browser/wallpapers/ntp_brave_background_wallpaper_provider_unittest.cc"
+      ],
+      "changed_files_count": 4
+    },
+    {
+      "expected": "review",
+      "pr_number": 39469,
+      "title": "[Sync] Fix Tabs from other devices on the History page",
+      "body_excerpt": "This PR fixes / for synced tabs at UI page. This is done by forcing call to false instead an original . Resolves https://github.com/brave/brave-browser/issues/58511",
+      "labels": [],
+      "milestone": "1.96.x - Nightly",
+      "key_paths": [
+        "rewrite/components/sync/base/features.cc.yaml",
+        "patches/components-sync-base-features.cc.patch",
+        "test/filters/components_unittests.filter",
+        "test/filters/unit_tests.filter",
+        "test/filters/browser_tests.filter"
+      ],
+      "changed_files_count": 5
+    },
+    {
+      "expected": "review",
+      "pr_number": 39517,
+      "title": "[Polkadot] [Wallet] update ui to support sending Polkadot assets",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58580 Enable front-end support for Asset Hub assets, including adding user-defined assets via the UI. Front-end support includes holding and sending only. # Test Plan Enable Polkadot asset discovery via brave://flags/#brave-wallet-polkadot Register Paseo Asset...",
+      "labels": [
+        "feature/web3/wallet",
+        "feature/web3/wallet/core"
+      ],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "components/brave_wallet_ui/common/slices/endpoints/token_balances.endpoints.ts",
+        "components/brave_wallet_ui/components/shared/add-custom-token-form/add-custom-token-form.tsx",
+        "components/brave_wallet_ui/utils/tx-utils.ts",
+        "components/brave_wallet_ui/page/screens/send/send_screen/send_screen.tsx",
+        "components/brave_wallet_ui/common/hooks/use_get_custom_asset_supported_networks.ts",
+        "components/brave_wallet_ui/utils/tx-utils.test.ts",
+        "components/brave_wallet_ui/common/slices/endpoints/token_balances.endpoints.test.ts",
+        "components/brave_wallet_ui/common/async/__mocks__/bridge.ts"
+      ],
+      "changed_files_count": 16,
+      "file_paths": [
+        "components/brave_wallet/browser/brave_wallet_constants.h",
+        "components/brave_wallet_ui/common/async/__mocks__/bridge.ts",
+        "components/brave_wallet_ui/common/hooks/use_get_custom_asset_supported_networks.ts",
+        "components/brave_wallet_ui/common/hooks/use_get_custom_asset_supported_networks.tsx",
+        "components/brave_wallet_ui/common/slices/endpoints/token_balances.endpoints.test.ts",
+        "components/brave_wallet_ui/common/slices/endpoints/token_balances.endpoints.ts",
+        "components/brave_wallet_ui/common/slices/endpoints/transaction.endpoints.ts",
+        "components/brave_wallet_ui/components/extension/confirm_send_transaction/confirm_send_transaction.tsx",
+        "components/brave_wallet_ui/components/shared/add-custom-token-form/add-custom-token-form.tsx",
+        "components/brave_wallet_ui/components/shared/add-custom-token-form/add-nft-form.tsx",
+        "components/brave_wallet_ui/constants/types.ts",
+        "components/brave_wallet_ui/page/screens/send/send_screen/send_screen.tsx",
+        "components/brave_wallet_ui/utils/asset-utils.ts",
+        "components/brave_wallet_ui/utils/tx-utils.test.ts",
+        "components/brave_wallet_ui/utils/tx-utils.ts",
+        "components/resources/wallet_strings.grdp"
+      ]
+    },
+    {
+      "expected": "review",
+      "pr_number": 39586,
+      "title": "[iOS] Show one-time confirmation alert for QuickView links",
+      "body_excerpt": "Ask the user once, after their first QuickView dismissal, whether to keep opening Ask Brave/Search links in QuickView or switch to regular tabs. The choice remains changeable in settings. - Resolves https://github.com/brave/brave-browser/issues/58591",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BVC+TabManagerDelegate.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/QuickView/QuickViewController.swift",
+        "ios/brave-ios/Sources/BraveStrings/BraveStrings.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/ClientPreferences.swift"
+      ],
+      "changed_files_count": 4
+    },
+    {
+      "expected": "review",
+      "pr_number": 39610,
+      "title": "[iOS] Add topsites mode preference and one-time setup",
+      "body_excerpt": "New iOS NTP tile mode (Most Visited vs Favourites) needs a persisted preference. Default is nil until first resolved: existing users with favourites keep .favourite, everyone else starts on .mostVisited. - Resolves",
+      "labels": [],
+      "milestone": null,
+      "key_paths": [
+        "ios/brave-ios/Sources/Brave/Frontend/ClientPreferences.swift",
+        "ios/brave-ios/App/iOS/Delegates/AppDelegate.swift"
+      ],
+      "changed_files_count": 2
+    },
+    {
+      "expected": "review",
+      "pr_number": 39661,
+      "title": "[iOS] Update reader mode bar background on iOS 26",
+      "body_excerpt": "Updates to a rounded glass floating bar on 26+ since there is no longer any status bar overlay on bottom bar mode Resolves https://github.com/brave/brave-browser/issues/58745",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/ReaderModeBarView.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BrowserViewController.swift"
+      ],
+      "changed_files_count": 2
+    },
+    {
+      "expected": "review",
+      "pr_number": 39759,
+      "title": "[Vertical Tabs] Fix permission prompts dropping clicks.",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58850",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "browser/ui/views/frame/brave_tab_strip_region_view.cc"
+      ],
+      "changed_files_count": 1
+    },
+    {
+      "expected": "review",
+      "pr_number": 39819,
+      "title": "[Android] Hide multi-select \"Add tabs to new group\" when tab groups are off",
+      "body_excerpt": "Resolves https://github.com/brave/brave-browser/issues/58880",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/BraveTabListEditorManager.java",
+        "android/junit/src/org/chromium/chrome/browser/tasks/tab_management/BraveTabListEditorManagerTest.java",
+        "android/features/tab_ui/brave_tab_management_java_sources.gni",
+        "android/junit/BUILD.gn",
+        "rewrite/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabSwitcherPaneCoordinator.java.yaml",
+        "patches/chrome-android-features-tab_ui-java-src-org-chromium-chrome-browser-tasks-tab_management-TabListEditorManager.java.patch",
+        "patches/chrome-android-features-tab_ui-java-src-org-chromium-chrome-browser-tasks-tab_management-TabSwitcherPaneCoordinator.java.patch",
+        "rewrite/chrome/android/features/tab_ui/java/src/org/chromium/chrome/browser/tasks/tab_management/TabListEditorManager.java.yaml"
+      ],
+      "changed_files_count": 8
+    },
+    {
+      "expected": "review",
+      "pr_number": 39836,
+      "title": "[iOS] Cosmetic filtering tab helper crashes",
+      "body_excerpt": "Speculative fix (can't reproduce) by moving class to main actor, only some methods were executing on Main Actor previously - Resolves https://github.com/brave/brave-browser/issues/58967",
+      "labels": [],
+      "milestone": "1.97.x - Nightly",
+      "key_paths": [
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/Helpers/CosmeticFilteringTabHelper.swift"
+      ],
+      "changed_files_count": 1
+    },
+    {
+      "expected": "review",
+      "pr_number": 39870,
+      "title": "[Android] Fix YouTube fullscreen margins bug",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/56763. ### Overview Entering fullscreen on mobile YouTube can leave the video shifted sideways or clipped at an edge. This opt-in workaround fits the full picture within the available fullscreen viewport. ### Testing This code only applies on . I tested these...",
+      "labels": [
+        "needs-security-review"
+      ],
+      "milestone": "1.97.x - Beta",
+      "key_paths": [
+        "browser/android/youtube_script_injector/youtube_script_injector_tab_helper.cc",
+        "browser/about_flags.cc",
+        "browser/android/youtube_script_injector/features.cc",
+        "browser/android/youtube_script_injector/features.h"
+      ],
+      "changed_files_count": 4
+    },
+    {
+      "expected": "review",
+      "pr_number": 39949,
+      "title": "[Settings] Fixes search page settings not persisting.",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/58943",
+      "labels": [],
+      "milestone": "1.98.x - Nightly",
+      "key_paths": [
+        "chromium_src/chrome/browser/resources/settings/search_page/search_page.ts",
+        "chromium_src/chrome/browser/resources/settings/search_page/search_page.html.ts.lit_mangler.ts",
+        "tools/chromium_src/lit_mangler/__snapshots__/mangle.test.ts.snap"
+      ],
+      "changed_files_count": 3
+    },
+    {
+      "expected": "review",
+      "pr_number": 39991,
+      "title": "[Android] Let users request more Origin activations at the device limit",
+      "body_excerpt": "An Origin order caps how many devices it can be activated on. Once that budget is spent, the credential fetch fails with a bare 400 and the user is locked out of a subscription they still pay for: the order ID is only persisted on success, so prefs stay in the \"fetching\" state, the settings screen closes itself, and...",
+      "labels": [],
+      "milestone": "1.98.x - Nightly",
+      "key_paths": [
+        "android/java/org/chromium/chrome/browser/brave_origin/BraveOriginSubscriptionPrefs.java",
+        "android/java/org/chromium/chrome/browser/settings/BraveOriginPreferences.java",
+        "components/brave_origin/origin_activation_limit_impl.cc",
+        "components/brave_origin/origin_activation_limit_impl.h",
+        "android/java/brave-res/layout/origin_restart_snackbar.xml",
+        "browser/brave_origin/android/java/src/org/chromium/brave/browser/brave_origin/BraveOriginServiceFactory.java",
+        "browser/brave_origin/android/brave_origin_service_factory_android.cc",
+        "components/brave_origin/mojom/brave_origin_settings.mojom"
+      ],
+      "changed_files_count": 15,
+      "file_paths": [
+        "android/java/brave-res/drawable/origin_restart_snackbar_bg.xml",
+        "android/java/brave-res/layout/origin_restart_snackbar.xml",
+        "android/java/org/chromium/chrome/browser/brave_origin/BraveOriginSubscriptionPrefs.java",
+        "android/java/org/chromium/chrome/browser/settings/BraveOriginPreferences.java",
+        "android/junit/src/org/chromium/chrome/browser/brave_origin/BraveOriginSubscriptionPrefsTest.java",
+        "browser/brave_origin/BUILD.gn",
+        "browser/brave_origin/android/brave_origin_service_factory_android.cc",
+        "browser/brave_origin/android/java/src/org/chromium/brave/browser/brave_origin/BraveOriginServiceFactory.java",
+        "browser/ui/android/strings/android_brave_strings.grd",
+        "components/brave_origin/BUILD.gn",
+        "components/brave_origin/DEPS",
+        "components/brave_origin/mojom/brave_origin_settings.mojom",
+        "components/brave_origin/origin_activation_limit_impl.cc",
+        "components/brave_origin/origin_activation_limit_impl.h",
+        "components/brave_origin/origin_activation_limit_impl_unittest.cc"
+      ]
+    },
+    {
+      "expected": "review",
+      "pr_number": 40202,
+      "title": "[iOS] Move add tab button from tabs bar to toolbar on iPad",
+      "body_excerpt": "This updates the current toolbar add tabs toolbar item to match the new upcoming design changes. In the past this toolbar button was only visible in the past when the user hid the tab bar entirely or on iPhone landscape. - Resolves https://github.com/brave/brave-browser/issues/59312",
+      "labels": [],
+      "milestone": "1.98.x - Nightly",
+      "key_paths": [
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/Tabs/TabBar/TabsBarViewController.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BVC+TabManagerDelegate.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/BrowserViewController/BrowserViewController.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/Browser/Toolbars/UrlBar/TopToolbarView.swift",
+        "ios/brave-ios/Sources/Brave/Frontend/UX.swift"
+      ],
+      "changed_files_count": 5
+    }
+  ]
+}

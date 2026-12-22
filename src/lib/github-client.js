@@ -5,6 +5,7 @@ import {
   isoDate,
   startOfUtcDayDaysAgo,
 } from "./tracker-core.js";
+import { isTimestampString, matchesPullRequest, validRevision } from "./pr-evidence.js";
 
 export const GITHUB_API_BASE = "https://api.github.com";
 export const GITHUB_API_VERSION = "2022-11-28";
@@ -63,7 +64,7 @@ export function bucketFromHeaders(response, explicitResource) {
     resource,
     limit,
     remaining,
-    reset_at: Number.isFinite(reset) ? new Date(reset * 1000).toISOString() : null,
+    reset_at: resetHeader && Number.isFinite(reset) ? new Date(reset * 1000).toISOString() : null,
   };
 }
 
@@ -293,10 +294,13 @@ function splitSearchWindow(mergedSince, mergedUntil) {
   const end = new Date(mergedUntil).getTime();
   if (!Number.isFinite(start) || !Number.isFinite(end) || end - start <= 1_000) return null;
 
-  const midpoint = Math.floor((start + end) / 2);
+  // Merge timestamps have whole-second precision. GitHub can discard the
+  // fractional part of the query, so +1 millisecond could put a boundary
+  // record in both partitions.
+  const midpoint = Math.floor((start + end) / 2_000) * 1_000;
   return [
     { mergedSince, mergedUntil: new Date(midpoint).toISOString() },
-    { mergedSince: new Date(midpoint + 1).toISOString(), mergedUntil },
+    { mergedSince: new Date(midpoint + 1_000).toISOString(), mergedUntil },
   ];
 }
 
@@ -312,11 +316,18 @@ export async function fetchMergedSearchResults({
   partitionSearch = true,
   now = new Date(),
 } = {}) {
-  const pageLimit = Math.max(1, Math.min(searchPages, GITHUB_SEARCH_PAGE_CAP));
-  const normalizedSince = normalizeMergedSinceValue(mergedSince, now);
-  const normalizedUntil = normalizeMergedUntilValue(mergedUntil, now);
+  if (!Number.isSafeInteger(searchPages) || searchPages < 1) throw new Error("Invalid search page limit.");
+  const pageLimit = Math.min(searchPages, GITHUB_SEARCH_PAGE_CAP);
+  const since = normalizeMergedSinceValue(mergedSince, now);
+  const until = normalizeMergedUntilValue(mergedUntil, now);
+  if ((mergedSince != null && !isoDate(mergedSince)) || (mergedUntil != null && !isoDate(mergedUntil))
+    || !since || !until || since > until) {
+    throw new Error("Invalid GitHub merge window.");
+  }
+  const normalizedSince = since.slice(0, 19) + ".000Z";
+  const normalizedUntil = until.slice(0, 19) + ".000Z";
 
-  async function fetchPage(query, page) {
+  async function fetchPage(query, page, windowSince, windowUntil) {
     const params = new URLSearchParams({
       q: query,
       sort: "updated",
@@ -333,8 +344,19 @@ export async function fetchMergedSearchResults({
     });
     if (!Number.isSafeInteger(payload?.total_count) || payload.total_count < 0
       || typeof payload.incomplete_results !== "boolean" || !Array.isArray(payload.items)
-      || !payload.items.every((item) => Number.isSafeInteger(item?.number) && item.number > 0
-        && typeof item.title === "string" && item.pull_request && isoDate(item.pull_request.merged_at || item.closed_at))) {
+      || payload.items.length > 100
+      || !payload.items.every((item) => {
+        const merged = item?.pull_request?.merged_at;
+        return matchesPullRequest(owner, repo, item?.number, item?.html_url, item?.pull_request?.url)
+          && typeof item.title === "string" && item.title.trim()
+          && isTimestampString(merged) && isoDate(merged) >= windowSince && isoDate(merged) <= windowUntil
+          && isTimestampString(item.updated_at)
+          && validRevision(item.base?.ref ?? item.pull_request.base?.ref,
+            item.merge_commit_sha ?? item.pull_request.merge_commit_sha)
+          && Array.isArray(item.labels)
+          && item.labels.every((label) => typeof label === "string" || typeof label?.name === "string")
+          && (item.milestone == null || typeof item.milestone.title === "string");
+      })) {
       throw new Error("Malformed GitHub search evidence; refusing an incomplete checkpoint.");
     }
     return payload;
@@ -346,7 +368,7 @@ export async function fetchMergedSearchResults({
       mergedSince: windowSince,
       mergedUntil: windowUntil,
     });
-    const firstPayload = await fetchPage(query, 1);
+    const firstPayload = await fetchPage(query, 1, windowSince, windowUntil);
     const totalCount = Number(firstPayload.total_count || 0);
     const capacity = pageLimit * 100;
     const split = partitionSearch && pageLimit === GITHUB_SEARCH_PAGE_CAP
@@ -366,7 +388,8 @@ export async function fetchMergedSearchResults({
         truncated: left.truncated || right.truncated,
         // Disjoint time partitions must also cover the parent query. Successful
         // leaves alone cannot justify a checkpoint if the union lost records.
-        assemblyIncomplete: left.assemblyIncomplete || right.assemblyIncomplete || prs.length < totalCount,
+        assemblyIncomplete: left.assemblyIncomplete || right.assemblyIncomplete || prs.length !== totalCount,
+        countChanged: left.countChanged || right.countChanged || prs.length > totalCount,
         partitioned: true,
         windowCount: left.windowCount + right.windowCount,
       };
@@ -374,11 +397,13 @@ export async function fetchMergedSearchResults({
 
     const results = [];
     let incompleteResults = Boolean(firstPayload.incomplete_results);
+    let countChanged = false;
     const firstItems = Array.isArray(firstPayload.items) ? firstPayload.items : [];
     results.push(...firstItems.map(normalizeSearchItem));
 
     for (let page = 2; page <= pageLimit && results.length < totalCount && firstItems.length === 100; page += 1) {
-      const payload = await fetchPage(query, page);
+      const payload = await fetchPage(query, page, windowSince, windowUntil);
+      if (payload.total_count !== totalCount) countChanged = true;
       incompleteResults = incompleteResults || Boolean(payload.incomplete_results);
       const items = Array.isArray(payload.items) ? payload.items : [];
       results.push(...items.map(normalizeSearchItem));
@@ -393,7 +418,7 @@ export async function fetchMergedSearchResults({
     // starts. Neither shows up in `truncated`, which only reports the 1000-result
     // cap, so compare what we actually assembled against what GitHub said exists.
     const expectedCount = Math.min(totalCount, capacity);
-    const assemblyIncomplete = prs.length < expectedCount;
+    const assemblyIncomplete = countChanged || prs.length !== expectedCount || prs.length !== results.length;
 
     return {
       prs,
@@ -401,6 +426,7 @@ export async function fetchMergedSearchResults({
       incompleteResults,
       truncated: totalCount > capacity,
       assemblyIncomplete,
+      countChanged: countChanged || prs.length > expectedCount,
       partitioned: false,
       windowCount: 1,
     };
@@ -460,6 +486,7 @@ export async function enrichPRDetails({
   onProgress,
   fetchImpl = fetch,
   detailConcurrency = 4,
+  coreRemaining,
   filesPageSize = 100,
   filesPageLimit = 2,
   shouldEnrich = () => true,
@@ -468,14 +495,40 @@ export async function enrichPRDetails({
     if (!shouldEnrich(pr)) return false;
     const existing = existingByNumber.get(pr.pr_number);
     return !existing
+      || (pr.merge_commit_sha && existing.merge_commit_sha && pr.merge_commit_sha !== existing.merge_commit_sha)
       || existing.updated_at !== pr.updated_at
       || (existing.changed_files_count == null && existing.files_truncated !== true)
       || (existing.file_evidence_complete !== true && existing.files_truncated !== true);
   });
 
   const failedPRNumbers = [];
+  // All workers, later file pages and HTTP retries share the same budget.
+  // Reserve before dispatch and never reopen an exhausted bucket on receipt
+  // of a slower, older response. Only requests already in flight can finish.
+  let remaining = Number.isSafeInteger(coreRemaining) ? Math.max(0, coreRemaining) : Infinity;
+  let inFlight = 0;
+  const fetchWithinQuota = async (url, options) => {
+    if (!remaining) throw new Error("GitHub file requests paused until quota resets.");
+    remaining -= 1;
+    inFlight += 1;
+    try {
+      const response = await fetchImpl(url, options);
+      const bucket = bucketFromHeaders(response, "core");
+      if (bucket) remaining = Math.min(remaining, Math.max(0, bucket.remaining - (inFlight - 1)));
+      if (response.status === 429 || (response.status === 403 && parseRetryAfterMs(response) != null)) {
+        remaining = 0;
+      }
+      return response;
+    } finally {
+      inFlight -= 1;
+    }
+  };
 
   const enrichedEntries = await mapWithConcurrency(detailTargets, detailConcurrency, async (pr, index) => {
+    if (!remaining) {
+      failedPRNumbers.push(pr.pr_number);
+      return [pr.pr_number, { ...cachedDetails(pr), file_evidence_complete: false }];
+    }
     onProgress?.({
       index,
       total: detailTargets.length,
@@ -489,7 +542,7 @@ export async function enrichPRDetails({
         prNumber: pr.pr_number,
         token,
         onRateLimit,
-        fetchImpl,
+        fetchImpl: fetchWithinQuota,
         filesPageSize,
         filesPageLimit,
       });
@@ -510,41 +563,40 @@ export async function enrichPRDetails({
         },
       ];
     } catch (error) {
-      console.warn(`Failed to enrich PR #${pr.pr_number}:`, error?.message || error);
+      if (remaining) console.warn(`Failed to enrich PR #${pr.pr_number}:`, error?.message || error);
       failedPRNumbers.push(pr.pr_number);
       return [
         pr.pr_number,
         {
-          merged_at: pr.merged_at,
-          merged_at_full: pr.merged_at_full,
-          // null means "unknown", and fetchPullFiles writes it deliberately for a
-          // truncated listing so no exact count is ever claimed. Coercing to 0 here
-          // both asserts a false count and strands the record: the re-enrichment
-          // filter only re-targets records whose count is null.
-          changed_files_count: existingByNumber.get(pr.pr_number)?.changed_files_count ?? null,
-          observed_files_count: existingByNumber.get(pr.pr_number)?.observed_files_count ?? 0,
-          key_paths: existingByNumber.get(pr.pr_number)?.key_paths || [],
-          file_paths: existingByNumber.get(pr.pr_number)?.file_paths || [],
-          files_truncated: existingByNumber.get(pr.pr_number)?.files_truncated === true,
+          ...cachedDetails(pr),
           file_evidence_complete: false,
         },
       ];
     }
   });
 
+  function cachedDetails(pr) {
+    const existing = existingByNumber.get(pr.pr_number);
+    const changed = pr.merge_commit_sha && existing?.merge_commit_sha && pr.merge_commit_sha !== existing.merge_commit_sha;
+    const cached = changed ? null : existing;
+    return {
+      // Null is deliberately distinct from an exact count of zero.
+      changed_files_count: cached?.changed_files_count ?? null,
+      observed_files_count: cached?.observed_files_count ?? 0,
+      key_paths: cached?.key_paths || [],
+      file_paths: cached?.file_paths || [],
+      files_truncated: cached?.files_truncated === true,
+      file_evidence_complete: cached?.file_evidence_complete === true,
+    };
+  }
+
   const detailsByNumber = new Map(enrichedEntries);
   return {
     prs: prs.map((pr) => ({
       ...pr,
-      ...(detailsByNumber.get(pr.pr_number) || {
-        changed_files_count: existingByNumber.get(pr.pr_number)?.changed_files_count ?? null,
-        observed_files_count: existingByNumber.get(pr.pr_number)?.observed_files_count ?? 0,
-        key_paths: existingByNumber.get(pr.pr_number)?.key_paths || [],
-        file_paths: existingByNumber.get(pr.pr_number)?.file_paths || [],
-        files_truncated: existingByNumber.get(pr.pr_number)?.files_truncated === true,
-        file_evidence_complete: existingByNumber.get(pr.pr_number)?.file_evidence_complete === true,
-      }),
+      ...(detailsByNumber.get(pr.pr_number) || cachedDetails(pr)),
     })),
     failedPRNumbers,
+    quotaExhausted: !remaining && failedPRNumbers.length > 0,
   };
 }

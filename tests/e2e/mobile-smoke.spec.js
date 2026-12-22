@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./offline-tracker.js";
 
 async function expectMobileLayoutToHold(page) {
   const result = await page.evaluate(() => {
@@ -66,7 +66,7 @@ async function expectNothingCovers(page, labels) {
 
 test("fixture workflow stays usable on mobile", async ({ page }, testInfo) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "brave-core / nightly tracker" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Brave Nightly Tracker" })).toBeVisible();
   await expectMobileLayoutToHold(page);
 
   await page.getByRole("button", { name: "Settings" }).click();
@@ -109,8 +109,9 @@ test("fixture workflow stays usable on mobile", async ({ page }, testInfo) => {
 });
 
 test("long titles and paths remain readable at enlarged text size", async ({ page }, testInfo) => {
-  await page.goto("/");
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("seeded")) return;
+    sessionStorage.setItem("seeded", "1");
     localStorage.setItem("brave-nightly-v3:settings", JSON.stringify({ useFixtures: true }));
     localStorage.setItem("brave-nightly-v3:cache:sample", JSON.stringify([
       { pr_number: 1001, title: `Fix ${"unbroken".repeat(35)}`, category: "UI/UX", impact: "high", confidence: 0.9,
@@ -118,7 +119,7 @@ test("long titles and paths remain readable at enlarged text size", async ({ pag
         key_paths: [`components/${"long_path_".repeat(25)}.tsx`], file_paths: [] },
     ]));
   });
-  await page.reload();
+  await page.goto("/");
   await page.getByRole("button", { name: "Details for PR 1001" }).click();
   await page.addStyleTag({ content: "html { font-size: 200%; }" });
   await expectMobileLayoutToHold(page);

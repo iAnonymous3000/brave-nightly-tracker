@@ -1,6 +1,7 @@
 import React from "react";
 import { CATEGORY_NAMES, IMPACT_NAMES, categoryStyle, impactStyle } from "../lib/presentation.js";
-import { isLowConfidence } from "../lib/tracker-core.js";
+import { editorialFor, runtimeObservationsFor, verifiedBuildEvidence } from "../lib/editorial.js";
+import "../styles/change-row.css";
 import {
   IconCheck,
   IconCheckCircle,
@@ -9,8 +10,13 @@ import {
   IconStar,
 } from "./icons.jsx";
 
+// Date-only records have no local time to convert. Use noon on the recorded day.
+function readDate(value) {
+  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value || "");
+}
+
 function formatDay(value) {
-  const date = new Date(value || "");
+  const date = readDate(value);
   if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }
@@ -28,7 +34,7 @@ function formatStamp(value) {
 }
 
 function formatShortDate(value) {
-  const date = new Date(value || "");
+  const date = readDate(value);
   if (Number.isNaN(date.getTime())) return null;
   return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
@@ -61,7 +67,8 @@ function echoesTitle(summary, title) {
   const a = normalizeForCompare(summary);
   const b = normalizeForCompare(title);
   if (a === b) return true;
-  const extra = [...tokens(summary)].filter((word) => !tokens(title).has(word));
+  const titleWords = tokens(title);
+  const extra = [...tokens(summary)].filter((word) => !titleWords.has(word));
   return extra.length <= 1;
 }
 
@@ -95,7 +102,9 @@ export function descriptionOnly(excerpt) {
   if (!text) return "";
 
   // 1. Cut at the first non-description section, however it is spelled.
-  text = text.split(SECTION_CUT)[0];
+  text = text.split(SECTION_CUT)[0]
+    .replace(/#{1,6}\s*user impact\b\s*:?\s*/gi, " ")
+    .replace(/:\s*-\s*is now enabled by default\./gi, ".");
 
   // 2. Markup becomes words; links, images and issue numbers become marks.
   text = text
@@ -174,29 +183,116 @@ function capAtWord(text, max = 200) {
   return `${text.slice(0, cut > max * 0.6 ? cut : max - 3).trimEnd()}…`;
 }
 
-export function rowSummary(pr) {
-  const summary = String(pr.summary || "").trim();
-  if (!echoesTitle(summary, pr.title)) return summary;
-  const description = descriptionOnly(pr.body_excerpt);
-  if (!description) return "";
-  const sentence = sentences(description).find(isUsableSentence);
-  return sentence ? capAtWord(sentence) : "";
-}
-
-// True when the row's second line came from the description, so the expanded
-// detail should not repeat it.
+// Heuristic summaries often repeat the title. Prefer the author's description in that case.
 export function summaryIsDerived(pr) {
   return echoesTitle(String(pr.summary || "").trim(), pr.title);
 }
 
+function rowCopy(pr, expanded) {
+  const derived = summaryIsDerived(pr);
+  const title = normalizeForCompare(pr.title);
+  const body = derived || expanded ? sentences(descriptionOnly(pr.body_excerpt))
+    .filter((text) => normalizeForCompare(text) !== title) : [];
+  const lead = derived ? body.find(isUsableSentence) || "" : String(pr.summary).trim();
+  return {
+    summary: expanded ? lead : capAtWord(lead),
+    detailExcerpt: expanded ? body.filter((text) => text !== lead).join(" ") : "",
+  };
+}
+
+export function rowSummary(pr) {
+  return rowCopy(pr, false).summary;
+}
+
+const CORE_URL = "https://github.com/brave/brave-core";
+
 function fileCountLabel(pr) {
-  if (Number.isFinite(pr.changed_files_count)) {
-    return `${pr.changed_files_count} file${pr.changed_files_count === 1 ? "" : "s"}`;
+  if (pr.files_truncated && Number.isSafeInteger(pr.observed_files_count) && pr.observed_files_count > 0) {
+    return `At least ${pr.observed_files_count}`;
   }
-  if (pr.files_truncated && Number.isFinite(pr.observed_files_count)) {
-    return `${pr.observed_files_count}+ files`;
+  if (!pr.files_truncated && pr.file_evidence_complete !== false
+    && Number.isSafeInteger(pr.changed_files_count) && pr.changed_files_count >= 0) {
+    return String(pr.changed_files_count);
   }
-  return null;
+  return "Unknown";
+}
+
+function SourceEvidence({ build }) {
+  const after = build?.status === "after";
+  const base = after ? build.tag_sha : build?.merge_sha;
+  const head = after ? build.merge_sha : build?.tag_sha;
+  return (
+    <div className="detail__group">
+      <div className="stat__label">Nightly source</div>
+      {!build ? <p>Inclusion in a Nightly build is unverified.</p> : (
+        <>
+          <p>
+            {after
+              ? `This merge came after the source revision for ${build.version}. Check a newer build.`
+              : `The source for ${build.version} contains this merge. Check feature flags and rollout before reporting availability.`}
+          </p>
+          {build.release_platforms?.length > 0 && (
+            <p className="change__asset-note">Release files found for {build.release_platforms.join(", ")}.</p>
+          )}
+          <div className="change__links">
+            <a href={build.release_url} target="_blank" rel="noopener noreferrer">Release {build.version}</a>
+            <a href={`https://github.com/brave/brave-browser/blob/${build.browser_sha}/package.json`}
+              target="_blank" rel="noopener noreferrer">Build manifest</a>
+            {base === head ? (
+              <a href={`${CORE_URL}/commit/${head}`} target="_blank" rel="noopener noreferrer">Merge commit</a>
+            ) : (
+              <a href={`${CORE_URL}/compare/${base}...${head}`} target="_blank" rel="noopener noreferrer">Compare commits</a>
+            )}
+            <span>Checked {formatStamp(build.checked_at)}</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RuntimeObservations({ observations }) {
+  return (
+    <div className="detail__group">
+      <div className="stat__label">Browser observations</div>
+      <ul className="change__history">
+        {observations.map(({ result, platform, version, flag, source_url, checked_at }, index) => (
+          <li key={`${source_url}-${index}`}>
+            <strong>{result === "observed" ? "Observed" : "Not observed"}</strong>
+            <span>{platform} {version}</span>
+            <span>{flag}</span>
+            <a href={source_url} target="_blank" rel="noopener noreferrer">View test report</a>
+            <span>{formatStamp(checked_at)}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="detail__note">Each result applies only to the tested setup.</p>
+    </div>
+  );
+}
+
+function RelatedChanges({ changes }) {
+  return (
+    <div className="detail__group">
+      <div className="stat__label">Related changes</div>
+      <ul className="change__history">
+        {changes.map((other) => {
+          const { type, status } = editorialFor(other);
+          return (
+            <li key={other.pr_number}>
+              <span className="change__type" data-type={type}>{type}</span>
+              <a href={`${CORE_URL}/pull/${other.pr_number}`} target="_blank" rel="noopener noreferrer">
+                <span className="mono">#{other.pr_number}</span> {other.title}
+              </a>
+              {type !== "revert" && <span>{status}</span>}
+              {other.base_branch && <span className="mono">{other.base_branch}</span>}
+              <span>{formatShortDate(other.merged_at_full || other.merged_at)}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 function OverrideSelect({ id, legend, options, value, overridden, onPick, onClear, labelFor }) {
@@ -242,6 +338,7 @@ const PRRow = React.memo(function PRRow({
   active,
   expanded,
   reviewedAt,
+  showChannel,
   showMergeDate,
   showImpact,
   showUnreadTag,
@@ -257,25 +354,17 @@ const PRRow = React.memo(function PRRow({
   registerRef,
 }) {
   const category = categoryStyle(pr.category);
-  const impact = impactStyle(pr.impact);
-  const lowConfidence = isLowConfidence(pr);
-  const summary = rowSummary(pr);
-  const rowLabels = (pr.labels || []).slice(0, 2);
-  const description = descriptionOnly(pr.body_excerpt);
-  // When the row line is the description's first sentence, the detail shows
-  // the rest rather than repeating it.
-  const detailExcerpt = summaryIsDerived(pr) && summary && description.startsWith(summary.replace(/\u2026$/, ""))
-    ? description.slice(summary.replace(/\u2026$/, "").length).trim()
-    : description;
+  const { type, reason, platforms, needsReview, status } = editorialFor(pr);
+  const related = pr.related_prs || [];
+  const build = verifiedBuildEvidence(pr);
+  const prUrl = `${CORE_URL}/pull/${pr.pr_number}`;
+  const { summary, detailExcerpt } = rowCopy(pr, expanded);
+  const observations = runtimeObservationsFor(pr);
   const detailId = `pr-detail-${pr.pr_number}`;
   const mergedDay = formatDay(pr.merged_at_full || pr.merged_at);
-  const files = fileCountLabel(pr);
   const reviewed = Boolean(reviewedAt);
 
-  const rowStyle = {
-    "--cat-color": category.color,
-    "--impact-color": impact.color,
-  };
+  const rowStyle = { "--cat-color": category.color };
 
   return (
     <div className="entry">
@@ -295,7 +384,7 @@ const PRRow = React.memo(function PRRow({
       </div>
 
       <div
-        className="row"
+        className="row change"
         style={rowStyle}
         data-active={active ? "true" : "false"}
         data-selected={selected ? "true" : "false"}
@@ -311,7 +400,9 @@ const PRRow = React.memo(function PRRow({
           starred ? "starred" : null,
           reviewed ? "reviewed" : null,
           unseen ? "unread" : null,
-          lowConfidence ? "low confidence" : null,
+          type,
+          status,
+          needsReview && !reviewed ? "needs review" : null,
         ].filter(Boolean).join(", ")}
         onFocusCapture={() => onActivate(pr.pr_number)}
         onClick={(event) => {
@@ -326,7 +417,7 @@ const PRRow = React.memo(function PRRow({
             <div className="row__titleline">
               <a
                 className="row__title"
-                href={pr.url}
+                href={prUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(event) => {
@@ -340,41 +431,25 @@ const PRRow = React.memo(function PRRow({
               {showUnreadTag && unseen && <span className="tag tag--nightly">Unread</span>}
               {/* In the Unread view a read row is the exception: it is being held. */}
               {showReadTag && !unseen && <span className="tag">Read</span>}
-              {lowConfidence && <span className="tag">Low confidence</span>}
               {pr.has_manual_override && <span className="tag">Edited</span>}
-              {/* Repo labels are the strongest signal the repo itself offers. */}
-              {rowLabels.map((label) => (
-                <span className="tag tag--label" key={label}>{label}</span>
-              ))}
             </div>
 
             {summary && <p className="row__summary">{summary}</p>}
 
             <div className="row__meta">
               <b>{category.short}</b>
-              {showImpact && (
-                <>
-                  <span className="row__meta-sep" aria-hidden="true">·</span>
-                  <em>{impact.short}</em>
-                </>
-              )}
-              <span className="row__meta-sep" aria-hidden="true">·</span>
-              <span>@{pr.author}</span>
-              {showMergeDate && mergedDay && (
-                <>
-                  <span className="row__meta-sep" aria-hidden="true">·</span>
-                  <span>{mergedDay}</span>
-                </>
-              )}
-              {files && (
-                <span className="row__meta-optional">
-                  <span className="row__meta-sep" aria-hidden="true">·</span> {files}
-                </span>
-              )}
-              {pr.milestone && (
-                <span className="row__meta-optional">
-                  <span className="row__meta-sep" aria-hidden="true">·</span> {pr.milestone}
-                </span>
+              {showChannel && <span>{pr.milestone || "No milestone"}</span>}
+              <span className="change__type" data-type={type}>{type}</span>
+              <span title="Inferred from the PR title, labels and paths">{platforms.join(", ") || "Platform unclear"}</span>
+              <span className="change__status" data-status={status}>
+                {status}{build && status !== "Revert reported" && <span className="mono"> {build.version}</span>}
+              </span>
+              {observations.length > 0 && <span className="change__related">Browser evidence</span>}
+              {related.length > 0 && <span className="change__related">{related.length} related</span>}
+              {needsReview && !reviewed && <span className="change__review">Needs review</span>}
+              {showMergeDate && mergedDay && <span>{mergedDay}</span>}
+              {showImpact && !needsReview && type !== "maintenance" && (
+                <span className="row__meta-optional">{impactStyle(pr.impact).label}</span>
               )}
             </div>
           </div>
@@ -419,10 +494,27 @@ const PRRow = React.memo(function PRRow({
           <div className="detail" id={detailId} role="region" aria-label={`Details for PR ${pr.pr_number}`}>
             {detailExcerpt && <p className="detail__excerpt">{detailExcerpt}</p>}
 
+            <div className="change__analysis">
+              <div className="detail__group">
+                <div className="stat__label">Assessment</div>
+                <p>{reason}</p>
+                <div className="change__links">
+                  <a href={`${prUrl}/files`} target="_blank" rel="noopener noreferrer">View diff</a>
+                  <span>Files changed · {fileCountLabel(pr)}</span>
+                </div>
+              </div>
+              <SourceEvidence build={build} />
+            </div>
+            {observations.length > 0 && <RuntimeObservations observations={observations} />}
+            {related.length > 0 && <RelatedChanges changes={related} />}
+
             <dl className="detail__grid">
               <div>
                 <dt className="stat__label">Merged</dt>
-                <dd className="stat__value mono">{formatStamp(pr.merged_at_full) || pr.merged_at || "unknown"}</dd>
+                <dd className="stat__value mono">
+                  {formatStamp(pr.merged_at_full) || pr.merged_at || "Unknown"}
+                  {pr.base_branch && <span className="stat__note">into {pr.base_branch}</span>}
+                </dd>
               </div>
               <div>
                 <dt className="stat__label">Added to queue</dt>
@@ -443,8 +535,8 @@ const PRRow = React.memo(function PRRow({
                 </dd>
               </div>
               <div>
-                <dt className="stat__label">Confidence</dt>
-                <dd className="stat__value mono">{Math.round(Number(pr.confidence || 0) * 100)}%</dd>
+                <dt className="stat__label">Author</dt>
+                <dd className="stat__value mono">{pr.author && pr.author !== "unknown" ? `@${pr.author}` : "Unknown"}</dd>
               </div>
               {reviewedAt && (
                 <div>
@@ -453,11 +545,6 @@ const PRRow = React.memo(function PRRow({
                 </div>
               )}
             </dl>
-
-            <p className="detail__note">
-              Category, impact and confidence are the classifier&rsquo;s own estimate from PR
-              metadata. Nothing in this queue checks whether the change shipped in a Nightly build.
-            </p>
 
             {(pr.labels || []).length > 0 && (
               <div className="detail__group">
@@ -507,7 +594,7 @@ const PRRow = React.memo(function PRRow({
             <div className="detail__actions">
               <a
                 className="btn btn--quiet"
-                href={pr.url}
+                href={prUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(event) => {

@@ -1,8 +1,15 @@
 import { runScan } from "./scan-service.js";
 import { loadMockScanResults } from "./mock-data.js";
+import { planImport } from "./review-queue.js";
 import {
+  assertScheduledScanStateSafeToUpdate,
   buildNextScheduledScanState,
+  buildQueueSnapshot,
   buildScheduledScanArtifact,
+  createEmptyScheduledScanState,
+  resolveScheduledMergedSince,
+  sanitizeScheduledScanArtifact,
+  scheduledArtifactImportBlockers,
   scheduledScanExitCode,
 } from "./scheduled-scan.js";
 
@@ -121,6 +128,7 @@ describe("runScan", () => {
   test("runs the live scan pipeline and stores classification input hashes", async () => {
     const fetchImpl = buildFetchMock();
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -140,6 +148,7 @@ describe("runScan", () => {
   test("uses heuristic classification without calling any external model endpoint", async () => {
     const fetchImpl = buildFetchMock();
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -158,6 +167,7 @@ describe("runScan", () => {
   test("reuses cached heuristic classification when the input hash still matches", async () => {
     const firstFetch = buildFetchMock();
     const first = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -170,6 +180,7 @@ describe("runScan", () => {
 
     const secondFetch = buildFetchMock();
     await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: first.mergedRecords,
@@ -190,6 +201,7 @@ describe("runScan", () => {
     const fetchImpl = buildFetchMock({ searchTotalCount: 250 });
 
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -210,6 +222,7 @@ describe("runScan", () => {
   // overwrote real records, and wiped the enrichment retry queue.
   test("never treats a fixture scan as a trustworthy checkpoint", async () => {
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -245,6 +258,7 @@ describe("runScan", () => {
     };
 
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: previousState.records,
@@ -290,6 +304,7 @@ describe("runScan", () => {
     };
 
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -352,6 +367,7 @@ describe("runScan", () => {
     }];
 
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords,
@@ -374,6 +390,7 @@ describe("runScan", () => {
   test("queues failed enrichment without blocking a complete search checkpoint", async () => {
     const fetchImpl = buildFetchMock({ failEnrichment: true });
     const result = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -392,6 +409,7 @@ describe("runScan", () => {
 
   test("retries a pending PR outside the next search window and clears it after success", async () => {
     const first = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -403,6 +421,7 @@ describe("runScan", () => {
     const retryFetch = buildFetchMock({ includeSearchItem: false });
 
     const second = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: first.mergedRecords,
@@ -421,6 +440,7 @@ describe("runScan", () => {
 
   test("retains a persistently failing PR without holding the search checkpoint", async () => {
     const first = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: [],
@@ -431,6 +451,7 @@ describe("runScan", () => {
     });
 
     const second = await runScan({
+      now: new Date("2026-03-25T12:00:00Z"),
       owner: "brave",
       repo: "brave-core",
       existingRecords: first.mergedRecords,
@@ -636,6 +657,12 @@ describe("immutable Nightly intent", () => {
     });
     expect(pruned.mergedRecords.length).toBeLessThan(601);
 
+    const full = await runScan({
+      ...baseArgs, existingRecords: old, starred: old.map((pr) => pr.pr_number),
+      now: new Date("2026-03-24T12:00:00.000Z"), fetchImpl: buildFetchMock(),
+    });
+    expect(full.mergedRecords.some((pr) => pr.pr_number === 86123)).toBe(true);
+
     const durable = await runScan({
       ...baseArgs,
       existingRecords: old,
@@ -644,5 +671,86 @@ describe("immutable Nightly intent", () => {
       pruneOptions: { enabled: false },
     });
     expect(durable.mergedRecords.length).toBe(601);
+  });
+});
+
+describe("quota-aware retry", () => {
+  test("173 merges survive two collector restarts and a reader missing the middle publication", async () => {
+    // Frozen workload: 134 Nightly PRs, one requiring a second page of files.
+    const merged = "2026-12-18T09:22:00Z";
+    const rows = Array.from({ length: 173 }, (_, i) => ({
+      number: i + 1, title: `Change ${i + 1}`, labels: [], user: { login: "dev" },
+      html_url: `https://github.com/brave/brave-core/pull/${i + 1}`,
+      pull_request: { merged_at: merged, url: `https://api.github.com/repos/brave/brave-core/pulls/${i + 1}` },
+      updated_at: merged, milestone: i < 134 ? { title: "1.104.x - Nightly" } : null,
+    }));
+    const emptyReader = { records: [], scanHistory: [], pending: [], warnings: [] };
+    let returning = emptyReader;
+    let state = createEmptyScheduledScanState();
+    const requests = new Set();
+    for (const [day, expectedPending, expectedCalls] of [[22, 75, 60], [23, 15, 60], [24, 0, 15]]) {
+      const now = new Date(`2026-12-${day}T20:35:43.623Z`);
+      const mergedSince = resolveScheduledMergedSince(state, now);
+      const matches = Date.parse(mergedSince) <= Date.parse(merged) ? rows : [];
+      let calls = 0;
+      const fetchImpl = async (url) => {
+        const { pathname, searchParams } = new URL(url);
+        const page = Number(searchParams.get("page"));
+        if (pathname === "/search/issues") {
+          return makeResponse({
+            total_count: matches.length, incomplete_results: false,
+            items: matches.slice((page - 1) * 100, page * 100),
+          });
+        }
+        calls += 1;
+        requests.add(url);
+        const count = pathname.endsWith("/pulls/1/files") && page === 1 ? 100 : 1;
+        return makeResponse(Array.from({ length: count }, (_, i) => ({ filename: `src/file-${page}-${i}.cc` })));
+      };
+      const result = await runScan({
+        now, mergedSince, fetchImpl, coreRemaining: 60, existingRecords: state.records,
+        scanHistory: state.scan_history, pruneOptions: { enabled: false },
+        retryRecords: state.records.filter((row) => state.pending_enrichment_pr_numbers.includes(row.pr_number)),
+      });
+      expect(calls).toBe(expectedCalls);
+      expect(result.quotaExhausted).toBe(expectedPending > 0);
+      state = JSON.parse(JSON.stringify(buildNextScheduledScanState({
+        previousState: state, mergedSince, result, scanAt: result.scanAt,
+      })));
+      assertScheduledScanStateSafeToUpdate(state, { now });
+      expect(state.pending_enrichment_pr_numbers).toHaveLength(expectedPending);
+      const snapshot = sanitizeScheduledScanArtifact(buildQueueSnapshot(state, { now }));
+      expect(scheduledArtifactImportBlockers(snapshot, { now })).toEqual([]);
+      expect(snapshot.row_count).toBe(173);
+      if (day !== 23) returning = planImport(snapshot, returning);
+      const fresh = planImport(snapshot, emptyReader);
+      for (const reader of [fresh, returning]) {
+        expect(reader.records).toHaveLength(173);
+        expect(new Set(reader.coverage.ids)).toEqual(new Set(rows.map((row) => row.number)));
+      }
+      expect(fresh.pending).toHaveLength(expectedPending);
+    }
+    expect(requests.size).toBe(135);
+    expect(returning.pending).toEqual([]);
+    expect(returning.records.filter((row) => row.file_evidence_complete)).toHaveLength(134);
+  });
+
+  test("a deferred result survives the search window and can be retried independently", async () => {
+    const fetchImpl = buildFetchMock();
+    const first = await runScan({ now: new Date("2026-03-25T12:00:00Z"), coreRemaining: 0, fetchImpl });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(first.quotaExhausted).toBe(true);
+    expect(first.checkpointSafe).toBe(true);
+    expect(first.warnings.join(" ")).toContain("rate limit");
+    expect(first.pendingEnrichmentPrNumbers).toEqual([86123]);
+    const second = await runScan({
+      now: new Date("2026-04-12T12:00:00Z"), coreRemaining: 1,
+      fetchImpl: buildFetchMock({ includeSearchItem: false }),
+      retryRecords: first.mergedRecords, existingRecords: first.mergedRecords, scanHistory: first.nextHistory,
+    });
+    expect(second.pendingEnrichmentPrNumbers).toEqual([]);
+    expect(second.mergedRecords[0].last_scanned_at).toBe(second.scanAt);
+    expect(second.mergedRecords[0].file_evidence_complete).toBe(true);
+    expect(second.nextHistory.at(-1).updated_pr_numbers).toEqual([86123]);
   });
 });

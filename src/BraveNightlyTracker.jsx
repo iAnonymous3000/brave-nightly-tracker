@@ -11,11 +11,11 @@ import {
   isLowConfidence,
   isPlainObject,
   isoDate,
-  mergePRRecords,
+  editorialFor,
   mergeScanHistory,
-  pruneCachedRecords,
+  startOfUtcDayDaysAgo,
   refreshHeuristicClassification,
-  prMatchesQuery,
+
 } from "./lib/tracker-core.js";
 import { categoryStyle } from "./lib/presentation.js";
 import {
@@ -23,9 +23,13 @@ import {
   scheduledArtifactImportBlockers,
 } from "./lib/scheduled-scan.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
-import { loadQueueState, queueStorageKey, sanitizeStoredRecords } from "./lib/queue-state.js";
-import { fetchGitHubJson, fetchRepoJsonFile } from "./lib/github-client.js";
+import { loadQueueState, sanitizeStoredRecords } from "./lib/queue-state.js";
+import { fetchGitHubJson } from "./lib/github-client.js";
+import { FEED_BRANCH, FEED_PATH, fetchPublishedFeed } from "./lib/published-feed.js";
 import { runScan } from "./lib/scan-service.js";
+import useQueuePersistence from "./hooks/useQueuePersistence.js";
+import { alreadyApplied, matchesChange, planImport, planScan, reviewViews } from "./lib/review-queue.js";
+import FeedSummary from "./components/FeedSummary.jsx";
 import useQueueKeyboard from "./hooks/useQueueKeyboard.js";
 import PRRow from "./components/PRRow.jsx";
 import SelectionBar from "./components/SelectionBar.jsx";
@@ -49,13 +53,10 @@ import braveNightlyIcon from "./assets/brave-nightly-icon.png";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/review.css";
 
 const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
-const TRACKER_REPO_OWNER = "iAnonymous3000";
-const TRACKER_REPO_NAME = "brave-nightly-tracker";
-const SCHEDULED_SCAN_BRANCH = "scan-data";
-const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
 const SETTINGS_PANEL_ID = "tracker-settings-panel";
 const STALE_ARTIFACT_HOURS = 36;
 const COPY_FAILED_MESSAGE = "Couldn\u2019t copy to the clipboard. Select the text below and copy it yourself.";
@@ -73,7 +74,7 @@ function withOverrideProvenance(prompt, prs) {
     const fields = Object.keys(pr.manual_override || {}).filter((key) => key === "category" || key === "impact");
     const values = fields.map((field) => `${field} "${pr[field]}"`).join(" and ");
     // The value in the prompt is the reviewer's, so the classifier's confidence does not apply to it.
-    return `- PR #${pr.pr_number}: ${values} was set by the reviewer, not the classifier; it is authoritative and its confidence_percent does not apply.`;
+    return `- PR #${pr.pr_number}: ${values} was set by the reviewer, not the classifier; use the reviewer’s judgment for this field.`;
   });
   return `${prompt}\n\nReviewer overrides:\n${lines.join("\n")}`;
 }
@@ -88,7 +89,7 @@ function describeImportPreview(preview, ageLabel) {
 
 function storageReadWarning(label) {
   return `Saved ${label} couldn\u2019t be read, so defaults are shown. The stored copy was left untouched; `
-    + "clear this site\u2019s data in Brave to reset it.";
+    + "retry in this profile before changing any stored data.";
 }
 
 function buildScanErrorMessage(message) {
@@ -115,10 +116,7 @@ const FIXTURE_RATE_LIMITS = {
  * several at once mean OR ("Wallet or Shields"). "All" clears both.
  */
 const STATUS_FILTER_IDS = new Set(["unread", "since-scan", "features", "reviewed", "starred", "low-confidence"]);
-const LAST_SCAN_WARNINGS_KEY = "brave-nightly-v3:last-scan-warnings";
-// Not a queue-state field, so it is not covered by queueStorageKey; the sample
-// and live queues must still not share a scan's warnings.
-const scanWarningsKey = (useFixtures) => (useFixtures ? `${LAST_SCAN_WARNINGS_KEY}:sample` : LAST_SCAN_WARNINGS_KEY);
+const viewKeyFor = (sample) => sample ? `${STORAGE_KEYS.ui}:sample` : STORAGE_KEYS.ui;
 const RESTORED_WARNING_PREFIX = "From your last scan: ";
 
 function statusPredicate(id, context) {
@@ -126,7 +124,8 @@ function statusPredicate(id, context) {
     case "unread":
       return (pr) => !context.seen.has(pr.pr_number);
     case "since-scan":
-      return (pr) => context.latestScanNumbers.has(pr.pr_number);
+      return (pr) => context.latestScanNumbers.has(pr.pr_number)
+        || Boolean(pr.related_prs?.some((p) => context.latestScanNumbers.has(p.pr_number)));
     case "features":
       return (pr) => pr.is_feature === true;
     case "reviewed":
@@ -149,10 +148,6 @@ function toggleInSet(current, value) {
 
 /* ---------------------------------------------------------------- helpers */
 
-function formatConfidence(confidence) {
-  return `${Math.round(Number(confidence || 0) * 100)}%`;
-}
-
 function buildQueueSnapshot(prs) {
   return sortPRs(prs || []).map((pr) => [
     `#${pr.pr_number} ${pr.title}`,
@@ -160,7 +155,7 @@ function buildQueueSnapshot(prs) {
     `Category: ${pr.category}`,
     `Impact: ${pr.impact}`,
     `Feature: ${pr.is_feature ? "yes" : "no"}`,
-    `Confidence: ${formatConfidence(pr.confidence)}`,
+    `Evidence: ${editorialFor(pr).status}. ${editorialFor(pr).reason}`,
     `Merged: ${pr.merged_at || "unknown"}`,
     `Summary: ${pr.summary || "none"}`,
     `Key paths: ${(pr.key_paths || []).join(", ") || "none"}`,
@@ -280,7 +275,7 @@ function buildScheduledArtifactErrorMessage(message, hasToken) {
   if (/not found/i.test(detail)) {
     return hasToken
       ? "Could not read the latest scan on scan-data. Check your token’s repository access or run a scan here."
-      : "Scheduled scan results could not be read. Add a GitHub token in settings if this repo is private.";
+      : "The published snapshot is unavailable. Retry or scan brave-core manually.";
   }
 
   if (/rate limit/i.test(detail)) {
@@ -377,6 +372,11 @@ function buildGroups(prs, sortMode, now = new Date()) {
 /* -------------------------------------------------------------- component */
 
 export default function BraveNightlyTracker() {
+  const [coverage, setCoverage] = useState(null);
+  const [pending, setPending] = useState([]);
+  const [view, setView] = useState("changes");
+  const [showCategories, setShowCategories] = useState(false);
+  const [moreFilters, setMoreFilters] = useState(false);
   const [records, setRecords] = useState([]);
   const [seen, setSeen] = useState(new Set());
   const [starred, setStarred] = useState(new Set());
@@ -401,7 +401,7 @@ export default function BraveNightlyTracker() {
   const [statusFilters, setStatusFilters] = useState(() => new Set());
   const [categoryFilters, setCategoryFilters] = useState(() => new Set());
   const [searchQuery, setSearchQuery] = useState("");
-  const [hideNoise, setHideNoise] = useState(true);
+  const [noisePreference, setHideNoise] = useState(true);
   const [sortMode, setSortMode] = useState("priority");
   const [showSettings, setShowSettings] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -436,12 +436,12 @@ export default function BraveNightlyTracker() {
   const mountRef = useRef(true);
   const scanInFlightRef = useRef(false);
   const tokenRef = useRef("");
-  const recordsRef = useRef(records);
+  const attempted = useRef(null);
+  const checkedAt = useRef(0);
   const seenRef = useRef(seen);
   const starredRef = useRef(starred);
   const reviewedRef = useRef(reviewed);
   const overridesRef = useRef(overrides);
-  const scanHistoryRef = useRef(scanHistory);
   const settingsRef = useRef(settings);
   const filteredPRNumbersRef = useRef([]);
   const manualCopyRef = useRef(null);
@@ -452,38 +452,33 @@ export default function BraveNightlyTracker() {
   const modeSwitchRef = useRef(false);
   const shellRef = useRef(null);
 
-  const applyQueueState = useCallback((queue) => {
-    recordsRef.current = queue.records;
+  const renderScan = useCallback((queue) => {
+    setRecords(queue.records);
+    setScanHistory(queue.scanHistory);
+    setLastFetch(queue.lastFetch);
+    setCoverage(queue.coverage);
+    setPending(queue.pending);
+    setWarnings(queue.warnings.map((warning) => RESTORED_WARNING_PREFIX + warning));
+  }, []);
+
+  const renderAnnotations = useCallback((queue) => {
     seenRef.current = queue.seen;
     starredRef.current = queue.starred;
     reviewedRef.current = queue.reviewed;
     overridesRef.current = queue.overrides;
-    scanHistoryRef.current = queue.scanHistory;
-    setRecords(queue.records);
     setSeen(queue.seen);
     setStarred(queue.starred);
     setReviewed(queue.reviewed);
     setOverrides(queue.overrides);
-    setScanHistory(queue.scanHistory);
-    setLastFetch(queue.lastFetch);
-    setSelected(new Set());
-    setExpandedPR(null);
-    setActivePR(null);
-    activePRRef.current = null;
-    setViewSnapshot(null);
-    setActionStatus(null);
-    setManualCopyText("");
   }, []);
 
   const token = settings.githubToken?.trim() || "";
 
   useEffect(() => { tokenRef.current = token; }, [token]);
-  useEffect(() => { recordsRef.current = records; }, [records]);
   useEffect(() => { seenRef.current = seen; }, [seen]);
   useEffect(() => { starredRef.current = starred; }, [starred]);
   useEffect(() => { reviewedRef.current = reviewed; }, [reviewed]);
   useEffect(() => { overridesRef.current = overrides; }, [overrides]);
-  useEffect(() => { scanHistoryRef.current = scanHistory; }, [scanHistory]);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
   useEffect(() => { activePRRef.current = activePR; }, [activePR]);
 
@@ -518,27 +513,16 @@ export default function BraveNightlyTracker() {
     if (spoken.length) announce(spoken.join(" "));
   }, [announce]);
 
-  const replaceWarnings = useCallback((messages) => {
-    setWarnings(uniqMessages(Array.isArray(messages) ? messages : [messages]));
-  }, []);
+  const { current: queueRef, hydrate, commit, refresh, dismiss, persistJson } = useQueuePersistence({
+    init, sample: settings.useFixtures, settingsRef, renderScan, renderAnnotations, pushWarnings,
+  });
 
-  const dismissWarning = useCallback((warningToRemove) => {
-    setWarnings((current) => current.filter((warning) => warning !== warningToRemove));
-    if (typeof warningToRemove !== "string" || !warningToRemove.startsWith(RESTORED_WARNING_PREFIX)) return;
-    const original = warningToRemove.slice(RESTORED_WARNING_PREFIX.length);
-    const key = scanWarningsKey(settingsRef.current.useFixtures);
-    void (async () => {
-      const stored = await storageGetJSON(key, []);
-      if (!Array.isArray(stored)) return;
-      await storageSetJSON(key, stored.filter((warning) => warning !== original));
-    })();
-  }, []);
-
-  const persistJson = useCallback(async (key, value, failureMessage) => {
-    const result = await storageSetJSON(queueStorageKey(key, settingsRef.current.useFixtures), value);
-    if (!result?.ok && failureMessage) pushWarnings(failureMessage);
-    return result;
-  }, [pushWarnings]);
+  const dismissWarning = useCallback((warning) => {
+    setWarnings((current) => current.filter((message) => message !== warning));
+    const original = warning.startsWith(RESTORED_WARNING_PREFIX)
+      ? warning.slice(RESTORED_WARNING_PREFIX.length) : warning;
+    if (queueRef.current.warnings.includes(original)) void dismiss(original);
+  }, [dismiss, queueRef]);
 
   const refreshRateLimits = useCallback(async (
     overrideToken = tokenRef.current,
@@ -579,18 +563,12 @@ export default function BraveNightlyTracker() {
       const [
         storedSettings,
         storedToken,
-        storedView,
       ] = await Promise.all([
         readStored(STORAGE_KEYS.settings, DEFAULT_SETTINGS, "settings"),
-        // Legacy migration only: newer builds scrub this key and keep tokens in-memory.
         readStored(STORAGE_KEYS.githubToken, "", "GitHub token"),
-        readStored(STORAGE_KEYS.ui, null, "queue view"),
       ]);
-      const storedScanWarnings = await readStored(
-        scanWarningsKey(sanitizeStoredSettings(storedSettings).useFixtures), [], "scan warnings"
-      );
-
       const nextSettings = sanitizeStoredSettings(storedSettings);
+      const storedView = await readStored(viewKeyFor(nextSettings.useFixtures), null, "queue view");
       const queue = await loadQueueState(nextSettings.useFixtures, { onError: ({ label }) => {
         storageReadWarnings.push(storageReadWarning(label));
       } });
@@ -601,7 +579,7 @@ export default function BraveNightlyTracker() {
 
       if (!mountRef.current) return;
       hydratedViewRef.current = nextView;
-      applyQueueState(queue);
+      hydrate(queue);
       settingsRef.current = nextSettings;
       setSettings(nextSettings);
       setDraftToken(nextSettings.githubToken || "");
@@ -610,15 +588,6 @@ export default function BraveNightlyTracker() {
       setStatusFilters(new Set(nextView.statusFilters));
       setInit(true);
       if (storageReadWarnings.length) pushWarnings(storageReadWarnings);
-      // A scan that GitHub said was incomplete stays flagged until a clean one
-      // replaces it; the data it produced is still on screen.
-      if (Array.isArray(storedScanWarnings) && storedScanWarnings.length) {
-        const restored = storedScanWarnings
-          .filter((warning) => typeof warning === "string" && warning)
-          .map((warning) => `${RESTORED_WARNING_PREFIX}${warning}`);
-        // Already heard when the scan ran; the notice is enough the second time.
-        setWarnings((current) => uniqMessages([...current, ...restored]));
-      }
 
       if (hadLegacyStoredToken || hadLegacyTokenInSettings) {
         const cleanupResults = await Promise.all([
@@ -641,13 +610,28 @@ export default function BraveNightlyTracker() {
     })();
 
     return () => { mountRef.current = false; };
-  }, [pushWarnings, applyQueueState]);
+  }, [pushWarnings, hydrate]);
 
   useEffect(() => {
-    const refreshTime = () => setCurrentTime(new Date());
+    const refreshTime = (event) => {
+      const now = new Date();
+      setCurrentTime(now);
+      if (document.visibilityState === "hidden" || settingsRef.current.useFixtures) return;
+      if (event?.type === "online" || now.getTime() - checkedAt.current >= 15 * 60_000) {
+        checkedAt.current = now.getTime();
+        setArtifactRefresh((value) => value + 1);
+      }
+    };
     const timer = window.setInterval(refreshTime, 60_000);
     window.addEventListener("focus", refreshTime);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", refreshTime); };
+    window.addEventListener("online", refreshTime);
+    document.addEventListener("visibilitychange", refreshTime);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshTime);
+      window.removeEventListener("online", refreshTime);
+      document.removeEventListener("visibilitychange", refreshTime);
+    };
   }, []);
 
   useEffect(() => {
@@ -662,20 +646,21 @@ export default function BraveNightlyTracker() {
     viewChosenRef.current = false;
     const nextView = {
       sortMode,
-      hideNoise,
+      hideNoise: noisePreference,
       statusFilters: chosen ? [...statusFilters].sort() : [...(previous?.statusFilters || [])].sort(),
     };
     if (previous?.sortMode === nextView.sortMode
       && previous?.hideNoise === nextView.hideNoise
       && JSON.stringify([...(previous?.statusFilters || [])].sort()) === JSON.stringify(nextView.statusFilters)) return;
     hydratedViewRef.current = nextView;
-    void storageSetJSON(STORAGE_KEYS.ui, nextView);
-  }, [init, sortMode, hideNoise, statusFilters]);
+    void storageSetJSON(viewKeyFor(settings.useFixtures), nextView);
+  }, [init, sortMode, noisePreference, statusFilters, settings.useFixtures]);
 
   useEffect(() => {
     if (!init) return undefined;
 
     let cancelled = false;
+    checkedAt.current = Date.now();
     setScheduledArtifactStatus("loading");
     setScheduledArtifactError("");
 
@@ -686,16 +671,10 @@ export default function BraveNightlyTracker() {
             const { loadMockScheduledScanArtifact } = await import("./lib/mock-data.js");
             return loadMockScheduledScanArtifact();
           })()
-          : await fetchRepoJsonFile({
-            owner: TRACKER_REPO_OWNER,
-            repo: TRACKER_REPO_NAME,
-            path: SCHEDULED_SCAN_ARTIFACT_PATH,
-            ref: SCHEDULED_SCAN_BRANCH,
-            token,
-            onRateLimit: updateRateLimitBucket,
-          });
+          : await fetchPublishedFeed({ token, onRateLimit: updateRateLimitBucket });
 
         if (cancelled || !mountRef.current) return;
+        setCurrentTime(new Date());
         setScheduledArtifact(sanitizeScheduledScanArtifact(nextArtifact, {
           owner: GITHUB_OWNER,
           repo: GITHUB_REPO,
@@ -716,13 +695,22 @@ export default function BraveNightlyTracker() {
 
   /* --------------------------------------------------------- derived data */
 
-  const effectivePRs = useMemo(
+  const allPRs = useMemo(
     () => sortPRs(applyOverrides(records.map(refreshHeuristicClassification), overrides)),
     [records, overrides]
   );
 
+  const showViews = !settings.useFixtures && Boolean(coverage);
+  const views = useMemo(() => reviewViews(allPRs, coverage), [allPRs, coverage]);
+  const effectivePRs = showViews ? views[view] : allPRs;
+  const hideNoise = noisePreference && (!showViews || view !== "all");
+  const viewCounts = useMemo(() => Object.fromEntries(["changes", "source", "review", "all"].map((key) => [
+    key, views[key].filter((pr) => key === "all" || !noisePreference || pr.impact !== "noise").length,
+  ])), [views, noisePreference]);
   const latestScan = useMemo(() => getLatestScan(scanHistory), [scanHistory]);
-  const latestScanNumbers = useMemo(() => new Set(latestScan?.new_pr_numbers || []), [latestScan]);
+  const latestScanNumbers = useMemo(() => new Set(
+    coverage?.source === "scheduled" && coverage.batchChanges ? coverage.batchChanges : latestScan?.new_pr_numbers || []
+  ), [coverage, latestScan]);
 
   const categoryNames = useMemo(
     () => [...new Set(effectivePRs.map((pr) => pr.category))].sort(),
@@ -772,8 +760,8 @@ export default function BraveNightlyTracker() {
   // Re-snapshot when the view is chosen or the queue is refetched — never when
   // read/star/review/override state moves, which is exactly what must not evict.
   const viewKey = useMemo(() => JSON.stringify([
-    [...statusFilters].sort(), [...categoryFilters].sort(), hideNoise,
-  ]), [categoryFilters, hideNoise, statusFilters]);
+    [...statusFilters].sort(), [...categoryFilters].sort(), hideNoise, view,
+  ]), [categoryFilters, hideNoise, statusFilters, view]);
   const refreshViewSnapshot = useCallback(() => {
     const matching = new Set(effectivePRsRef.current.filter(liveMatch).map((pr) => pr.pr_number));
     setViewSnapshot(matching);
@@ -825,7 +813,7 @@ export default function BraveNightlyTracker() {
     const context = { seen, latestScanNumbers, reviewed, starred };
     const base = effectivePRs
       .filter((pr) => !hideNoise || pr.impact !== "noise")
-      .filter((pr) => !searchQuery.trim() || prMatchesQuery(pr, searchQuery));
+      .filter((pr) => !searchQuery.trim() || matchesChange(pr, searchQuery));
     const withCategories = categoryFilters.size
       ? base.filter((pr) => categoryFilters.has(pr.category))
       : base;
@@ -873,7 +861,7 @@ export default function BraveNightlyTracker() {
     // whatever is typed in search.
     let next = effectivePRs
       .filter((pr) => matches(pr) || Boolean(viewSnapshot?.has(pr.pr_number)) || pr.pr_number === expandedPR)
-      .filter((pr) => !query || prMatchesQuery(pr, searchQuery));
+      .filter((pr) => !query || matchesChange(pr, searchQuery));
 
     if (sortMode === "newest") {
       next = [...next].sort((left, right) => (
@@ -921,6 +909,7 @@ export default function BraveNightlyTracker() {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)) return;
     event?.preventDefault();
     setSearchQuery("");
+    setView("changes");
     setExpandedPR(null);
     setShowSettings(false);
     setShowHealth(false);
@@ -961,13 +950,16 @@ export default function BraveNightlyTracker() {
   }, [activePR, filteredPRs]);
 
   const selectedPRs = useMemo(
-    () => effectivePRs.filter((pr) => selected.has(pr.pr_number)),
-    [effectivePRs, selected]
+    () => {
+      const grouped = new Map(effectivePRs.map((pr) => [pr.pr_number, pr]));
+      return allPRs.filter((pr) => selected.has(pr.pr_number)).map((pr) => grouped.get(pr.pr_number) || pr);
+    },
+    [allPRs, effectivePRs, selected]
   );
   const selectedCount = selectedPRs.length;
 
   useEffect(() => {
-    const availableNumbers = new Set(effectivePRs.map((pr) => pr.pr_number));
+    const availableNumbers = new Set(allPRs.map((pr) => pr.pr_number));
     setSelected((current) => {
       if (!current.size) return current;
 
@@ -981,7 +973,7 @@ export default function BraveNightlyTracker() {
 
       return changed ? next : current;
     });
-  }, [effectivePRs]);
+  }, [allPRs]);
 
   useEffect(() => {
     if (!clipboardMessage || typeof window === "undefined") return undefined;
@@ -1050,46 +1042,30 @@ export default function BraveNightlyTracker() {
   const doFetch = useCallback(async () => {
     if (!init || scanInFlightRef.current || modeSwitchRef.current) return;
     scanInFlightRef.current = true;
-    const useFixtures = settingsRef.current.useFixtures;
+    const sample = settingsRef.current.useFixtures;
+    const current = queueRef.current;
+    const since = startOfUtcDayDaysAgo(MERGE_LOOKBACK_DAYS).toISOString();
+    const retries = new Set(current.pending);
     setLoading(true);
     setError(null);
-    replaceWarnings([]);
-
     try {
+      const core = rateLimits?.core;
+      const reset = core?.reset_at || (core?.reset && core.reset * 1000);
       const result = await runScan({
-        owner: GITHUB_OWNER,
-        repo: GITHUB_REPO,
-        existingRecords: recordsRef.current,
-        scanHistory: scanHistoryRef.current,
-        starred: [...starredRef.current],
-        token: tokenRef.current,
-        useFixtures,
-        onPhase: (message) => {
-          if (mountRef.current) setPhase(message);
-        },
+        owner: GITHUB_OWNER, repo: GITHUB_REPO,
+        existingRecords: current.records, scanHistory: current.scanHistory,
+        retryRecords: current.records.filter((pr) => retries.has(pr.pr_number)),
+        starred: [...starredRef.current, ...(current.coverage?.ids || [])],
+        token: tokenRef.current, useFixtures: sample, mergedSince: since,
+        coreRemaining: reset && new Date(reset) <= new Date() ? undefined : core?.remaining,
+        onPhase: (message) => { if (mountRef.current) setPhase(message); },
         onRateLimit: updateRateLimitBucket,
       });
-
       if (!mountRef.current) return;
-      setRecords(result.mergedRecords);
-      recordsRef.current = result.mergedRecords;
-      setScanHistory(result.nextHistory);
-      scanHistoryRef.current = result.nextHistory;
-      setLastFetch(new Date(result.scanAt));
-
-      const persistence = await Promise.all([
-        storageSetJSON(queueStorageKey(STORAGE_KEYS.cache, useFixtures), result.mergedRecords),
-        storageSetJSON(queueStorageKey(STORAGE_KEYS.scanHistory, useFixtures), result.nextHistory),
-        storageSetJSON(queueStorageKey(STORAGE_KEYS.lastFetch, useFixtures), result.scanAt),
-        storageSetJSON(scanWarningsKey(useFixtures), result.warnings),
-      ]);
-
-      const persistenceWarnings = [];
-      if (!persistence[0]?.ok) persistenceWarnings.push("Scan completed, but cached PR data may not persist across sessions.");
-      if (!persistence[1]?.ok) persistenceWarnings.push("Scan history may not persist across sessions.");
-      if (!persistence[2]?.ok) persistenceWarnings.push("Last scan timestamp may not persist across sessions.");
-      if (!mountRef.current) return;
-      replaceWarnings([...result.warnings, ...persistenceWarnings]);
+      const next = planScan(result, current, since, sample);
+      await commit(next);
+      setWarnings(next.warnings);
+      announce(`Scan saved. ${result.incomingCount} PRs checked.`);
     } catch (scanError) {
       if (mountRef.current) setError(buildScanErrorMessage(scanError?.message));
     } finally {
@@ -1099,53 +1075,44 @@ export default function BraveNightlyTracker() {
         setPhase("");
       }
     }
-  }, [init, replaceWarnings, updateRateLimitBucket]);
+  }, [init, announce, commit, queueRef, rateLimits, updateRateLimitBucket]);
 
-  const importScheduledArtifact = useCallback(async () => {
-    if (scanInFlightRef.current || modeSwitchRef.current) return;
-    const importBlockers = scheduledArtifactImportBlockers(scheduledArtifact, {
-      owner: GITHUB_OWNER,
-      repo: GITHUB_REPO,
-      maxAgeHours: STALE_ARTIFACT_HOURS,
-    });
-    if (importBlockers.length) {
-      pushWarnings(`Scheduled scan can\u2019t be imported. ${importBlockers.join(" ")}`);
+  const importScheduledArtifact = useCallback(async (automatic = false) => {
+    if (scanInFlightRef.current || modeSwitchRef.current || !scheduledArtifact) return;
+    const blockers = scheduledArtifactImportBlockers(scheduledArtifact, { maxAgeHours: STALE_ARTIFACT_HOURS });
+    if (blockers.length) {
+      if (!automatic) pushWarnings(blockers.join(" "));
       return;
     }
-    const artifactPRs = sanitizeStoredRecords(scheduledArtifact?.prs);
-    if (!artifactPRs.length) {
-      setClipboardMessage("The latest scheduled scan has no PRs to import.");
-      return;
+    const current = queueRef.current;
+    if (alreadyApplied(scheduledArtifact, current)) return;
+    scanInFlightRef.current = true;
+    setLoading(true);
+    setPhase("Saving queue…");
+    setError(null);
+    try {
+      const plan = planImport(scheduledArtifact, current, [...starredRef.current]);
+      await commit(plan);
+      const imported = plan.scanHistory.find((entry) => entry.scanned_at === scheduledArtifact.generated_at);
+      const notice = `Imported scheduled scan results: ${imported?.new_pr_numbers.length || 0} new, ${imported?.updated_pr_numbers.length || 0} updated.`;
+      setWarnings(plan.warnings);
+      if (!automatic) setClipboardMessage(notice);
+      announce(notice);
+    } catch (saveError) {
+      setError(`The snapshot wasn’t saved. ${saveError.message} Refresh to retry.`);
+    } finally {
+      scanInFlightRef.current = false;
+      setLoading(false);
+      setPhase("");
     }
+  }, [announce, commit, pushWarnings, queueRef, scheduledArtifact]);
 
-    const importStamp = isoDate(scheduledArtifact?.generated_at) || new Date().toISOString();
-    if (scanHistoryRef.current.some((entry) => entry.scanned_at === importStamp)) {
-      setClipboardMessage("This scheduled scan was already imported into the local queue.");
-      return;
-    }
-
-    const existing = recordsRef.current;
-    const merged = mergePRRecords(existing, artifactPRs, importStamp);
-    const pruned = pruneCachedRecords(merged, [...starredRef.current]);
-    const nextHistory = mergeScanHistory(scanHistoryRef.current, artifactPRs, importStamp, existing);
-
-    recordsRef.current = pruned;
-    scanHistoryRef.current = nextHistory;
-    setRecords(pruned);
-    setScanHistory(nextHistory);
-    setLastFetch(new Date(importStamp));
-
-    const imported = nextHistory.find((entry) => entry.scanned_at === importStamp)
-      || { new_pr_numbers: [], updated_pr_numbers: [] };
-    setClipboardMessage(`Imported scheduled scan results: ${imported.new_pr_numbers.length} new, ${imported.updated_pr_numbers.length} updated.`);
-
-    setWarnings((current) => current.filter((warning) => !warning.startsWith(RESTORED_WARNING_PREFIX)));
-    await Promise.all([
-      persistJson(STORAGE_KEYS.cache, pruned, "Imported PR data may not persist across sessions."),
-      persistJson(STORAGE_KEYS.scanHistory, nextHistory, "Scan history may not persist across sessions."),
-      storageRemove(scanWarningsKey(settingsRef.current.useFixtures)),
-    ]);
-  }, [persistJson, scheduledArtifact]);
+  useEffect(() => {
+    if (loading || switchingMode || settings.useFixtures || scheduledArtifactStatus !== "ready"
+      || scheduledArtifact?.snapshot_kind !== "rolling" || attempted.current === scheduledArtifact) return;
+    attempted.current = scheduledArtifact;
+    void importScheduledArtifact(true);
+  }, [importScheduledArtifact, loading, scheduledArtifact, scheduledArtifactStatus, settings.useFixtures, switchingMode]);
 
   const markSeen = useCallback((prNumbers) => {
     const next = new Set(seenRef.current);
@@ -1490,11 +1457,31 @@ export default function BraveNightlyTracker() {
     setTokenStatusMessage("");
     const nextSettings = { ...settingsRef.current, useFixtures: !settingsRef.current.useFixtures };
     try {
-      const queue = await loadQueueState(nextSettings.useFixtures, { onError: ({ label }) => {
-        pushWarnings(storageReadWarning(label));
-      } });
+      const issues = [];
+      const [queue, raw] = await Promise.all([
+        loadQueueState(nextSettings.useFixtures, { onError: ({ label }) => issues.push(storageReadWarning(label)) }),
+        storageGetJSON(viewKeyFor(nextSettings.useFixtures), null, { onError: () => issues.push(storageReadWarning("queue view")) }),
+      ]);
       if (!mountRef.current) return;
-      applyQueueState(queue);
+      hydrate(queue);
+      if (issues.length) pushWarnings(issues);
+      const preferences = sanitizeStoredView(raw);
+      hydratedViewRef.current = preferences;
+      viewChosenRef.current = false;
+      setStatusFilters(new Set(preferences.statusFilters));
+      setSortMode(preferences.sortMode);
+      setHideNoise(preferences.hideNoise);
+      setView("changes");
+      setShowCategories(false);
+      setMoreFilters(false);
+      setSelected(new Set());
+      setExpandedPR(null);
+      setActivePR(null);
+      activePRRef.current = null;
+      setViewSnapshot(null);
+      setActionStatus(null);
+      setManualCopyText("");
+      setClipboardMessage("");
       settingsRef.current = nextSettings;
       setSettings(nextSettings);
       setSearchQuery("");
@@ -1508,7 +1495,7 @@ export default function BraveNightlyTracker() {
       modeSwitchRef.current = false;
       if (mountRef.current) setSwitchingMode(false);
     }
-  }, [pushWarnings, applyQueueState]);
+  }, [pushWarnings, hydrate]);
 
   const startFixtureDemo = useCallback(async () => {
     if (!settingsRef.current.useFixtures) await toggleFixtures();
@@ -1667,8 +1654,8 @@ export default function BraveNightlyTracker() {
     const latestRun = scheduledArtifact.generated_at || scheduledArtifact.latest_scan?.scan_at;
     return {
       latestRun,
-      newCount: scheduledArtifact.latest_scan?.new_pr_numbers?.length || 0,
-      updatedCount: scheduledArtifact.latest_scan?.updated_pr_numbers?.length || 0,
+      newCount: scheduledArtifact.source_run?.new_count ?? scheduledArtifact.latest_scan?.new_pr_numbers?.length ?? 0,
+      updatedCount: scheduledArtifact.source_run?.updated_count ?? scheduledArtifact.latest_scan?.updated_pr_numbers?.length ?? 0,
       checkpointAdvanced: Boolean(scheduledArtifact.checkpoint_advanced),
       prCount: (scheduledArtifact.prs || []).length,
     };
@@ -1716,14 +1703,14 @@ export default function BraveNightlyTracker() {
   );
 
   const artifactAlreadyImported = useMemo(
-    () => Boolean(artifactImportStamp) && scanHistory.some((entry) => entry.scanned_at === artifactImportStamp),
-    [artifactImportStamp, scanHistory]
+    () => alreadyApplied(scheduledArtifact, { records, scanHistory, coverage }),
+    [scheduledArtifact, scanHistory, records, coverage]
   );
 
   // What importing would actually change, measured against the queue as it is
   // now, so a manual scan that already caught most of it is not re-offered.
   const importPreview = useMemo(() => {
-    if (!scheduledArtifact || artifactAlreadyImported || artifactImportBlockers.length) return null;
+    if (!scheduledArtifact || artifactAlreadyImported || artifactImportBlockers.length || scheduledArtifact.snapshot_kind === "rolling") return null;
     const artifactPRs = sanitizeStoredRecords(scheduledArtifact.prs);
     if (!artifactPRs.length) return null;
     const [entry] = mergeScanHistory([], artifactPRs, artifactImportStamp || new Date().toISOString(), records);
@@ -1749,7 +1736,7 @@ export default function BraveNightlyTracker() {
       return { tone: "warn", label: "GitHub budget low", shortLabel: "Budget", detail: "GitHub rate limit is nearly exhausted" };
     }
     if (scheduledArtifactStatus === "error") {
-      return { tone: "", label: "Scheduled scan unreadable", shortLabel: "Unreadable", detail: "The latest scheduled scan could not be read; a token may be needed" };
+      return { tone: "", label: "Scheduled scan unreadable", shortLabel: "Unreadable", detail: "Could not read the public feed. Refresh to retry." };
     }
     if (scheduledArtifactStatus === "loading") {
       return { tone: "", label: "Checking\u2026", shortLabel: "\u2026", detail: "Reading the latest scheduled scan" };
@@ -1771,7 +1758,7 @@ export default function BraveNightlyTracker() {
 
   /* ------------------------------------------------------------- rendering */
 
-  const hasRecords = effectivePRs.length > 0;
+  const hasRecords = allPRs.length > 0;
 
   // Section headers stick beneath whatever is already sticky above them. That
   // height depends on viewport and text size, so it is measured, not assumed;
@@ -1815,9 +1802,9 @@ export default function BraveNightlyTracker() {
     ? (phase || "Scanning\u2026")
     : settings.useFixtures ? "Run sample scan" : "Scan brave-core";
 
-  const brandSubtitle = [
+  const brandSubtitle = showViews ? "brave / brave-core" : [
     lastFetch ? `queue as of ${formatShortStamp(lastFetch)}` : "not scanned yet",
-    `${MERGE_LOOKBACK_DAYS}d window`,
+    settings.useFixtures ? "sample queue" : null,
     latestScan ? `${latestScan.new_pr_numbers.length} from latest scan` : null,
   ].filter(Boolean).join(" · ");
 
@@ -1836,17 +1823,15 @@ export default function BraveNightlyTracker() {
 
   const statusChips = [
     { id: "unread", label: "Unread", count: unreadCount, color: "var(--nightly)" },
-    // "New" would promise "since I last looked"; this chip is exactly what the
-    // most recent scan or import brought in, and says so.
-    { id: "since-scan", label: "Latest scan", count: sinceScanCount, color: "var(--text-2)" },
+    { id: "since-scan", label: showViews ? "Latest batch" : "Latest scan", count: sinceScanCount, color: "var(--text-2)" },
     { id: "features", label: "Features", count: featureCount, color: "var(--text-2)" },
     { id: "starred", label: "Starred", count: starredCount, color: "var(--warn)" },
     { id: "reviewed", label: "Reviewed", count: reviewedCount, color: "var(--ok)" },
-    { id: "low-confidence", label: "Low confidence", count: lowConfidenceCount, color: "var(--text-3)" },
+    { id: "low-confidence", label: "Unclear category", count: lowConfidenceCount, color: "var(--text-3)" },
   ];
 
   return (
-    <div className="shell" ref={shellRef}>
+    <div className="shell" data-feed={showViews || undefined} data-more={moreFilters || undefined} ref={shellRef}>
       <a className="skip-link" href="#review-queue">Skip to review queue</a>
       <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>
 
@@ -1855,7 +1840,7 @@ export default function BraveNightlyTracker() {
           <div className="brand">
             <a className="brand__home" href="./" onClick={goHome} title="Home: back to the queue">
               <img className="brand__mark" src={braveNightlyIcon} alt="" width={30} height={30} />
-              <h1 className="brand__title">brave-core / nightly tracker</h1>
+              <h1 className="brand__title">Brave Nightly Tracker</h1>
             </a>
             <p className="brand__sub" title={brandSubtitle}>{brandSubtitle}</p>
           </div>
@@ -1901,16 +1886,33 @@ export default function BraveNightlyTracker() {
             <button
               type="button"
               className="btn btn--primary"
-              onClick={doFetch}
-              disabled={!init || loading || switchingMode}
+              onClick={settings.useFixtures ? doFetch : () => setArtifactRefresh((value) => value + 1)}
+              disabled={!init || loading || switchingMode || (!settings.useFixtures && scheduledArtifactStatus === "loading")}
             >
               <IconRefresh />
-              {scanLabel}
+              <span>{settings.useFixtures || loading ? scanLabel : scheduledArtifactStatus === "loading" ? "Checking…" : "Refresh"}</span>
             </button>
           </div>
         </div>
         {loading && <div className="scanbar" aria-hidden="true" />}
       </header>
+
+      {showViews && (
+        <FeedSummary
+          coverage={coverage} proof={views.proof} counts={viewCounts} selected={view}
+          pending={pending.length} recentCount={views.recentCount} delta={latestScan}
+          stale={scheduledArtifactStatus === "error" || artifactImportBlockers.length > 0
+            || ageInHours(coverage.through, currentTime) > STALE_ARTIFACT_HOURS}
+          onSelect={(key) => {
+            if (key === view) return;
+            setView(key);
+            setViewSnapshot(null);
+            setExpandedPR(null);
+            setShowCategories(false);
+            clearFilters();
+          }}
+        />
+      )}
 
       {hasRecords && (
         <div className="subbar">
@@ -1925,7 +1927,7 @@ export default function BraveNightlyTracker() {
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Search PRs, authors, labels, paths"
+                  placeholder="Search PRs, authors or paths"
                   aria-label="Search queue"
                 />
                 {searchQuery ? (
@@ -1942,6 +1944,12 @@ export default function BraveNightlyTracker() {
                 )}
               </div>
 
+              {showViews && (
+                <button type="button" className="btn mobile-refine" aria-expanded={moreFilters}
+                  onClick={() => setMoreFilters((expanded) => !expanded)}>
+                  Filters{hasActiveFilters ? ` (${statusFilters.size + categoryFilters.size})` : ""}
+                </button>
+              )}
               <div className="segmented" role="group" aria-label="Sort order">
                 <button
                   type="button"
@@ -1961,7 +1969,7 @@ export default function BraveNightlyTracker() {
                 </button>
               </div>
 
-              <div className="noisetoggle">
+              {(!showViews || view !== "all") && <div className="noisetoggle">
                 <span aria-hidden="true">Hide noise</span>
                 <ToggleSwitch
                   size="sm"
@@ -1973,11 +1981,11 @@ export default function BraveNightlyTracker() {
                 <span id="hide-noise-description" className="visually-hidden">
                   Keeps dependency bumps, CI churn, and other maintenance PRs out of the review queue.
                 </span>
-              </div>
+              </div>}
             </div>
 
             <nav aria-label="Queue filters" className="railscroll">
-              <div className="rail">
+              <div className={showViews ? "rail rail--expandable" : "rail"}>
                 <button
                   type="button"
                   className="chip"
@@ -1994,6 +2002,7 @@ export default function BraveNightlyTracker() {
                   <button
                     type="button"
                     key={chip.id}
+                    data-filter={chip.id}
                     className="chip"
                     style={{ "--chip-color": chip.color }}
                     aria-pressed={statusFilters.has(chip.id)}
@@ -2007,7 +2016,13 @@ export default function BraveNightlyTracker() {
 
                 {railCategories.length > 0 && <span className="rail__sep" aria-hidden="true" />}
 
-                {railCategories.map((category) => {
+                {showViews && railCategories.length > 0 && (
+                  <button type="button" className="chip" aria-expanded={showCategories}
+                    onClick={() => setShowCategories((open) => !open)}>
+                    Categories{categoryFilters.size > 0 ? ` (${categoryFilters.size})` : ""} {showCategories ? "−" : "+"}
+                  </button>
+                )}
+                {(!showViews || showCategories) && railCategories.map((category) => {
                   const meta = categoryStyle(category);
                   return (
                     <button
@@ -2033,6 +2048,9 @@ export default function BraveNightlyTracker() {
       )}
 
       <main className="wrap" id="review-queue" tabIndex={-1}>
+        {hasRecords && !settings.useFixtures && !showViews && (
+          <button type="button" className="btn" onClick={doFetch} disabled={loading}>{scanLabel}</button>
+        )}
         {showHealth && (
           <div id="tracker-health-panel">
             <HealthPanel
@@ -2048,14 +2066,24 @@ export default function BraveNightlyTracker() {
               imported={artifactAlreadyImported}
               latestRunLabel={formatDateTime(artifactSummary?.latestRun)}
               mergedSinceLabel={formatDateTime(scheduledArtifact?.merged_since)}
-              sourcePath={`${SCHEDULED_SCAN_BRANCH}/${SCHEDULED_SCAN_ARTIFACT_PATH}`}
+              sourcePath={`${FEED_BRANCH}/${FEED_PATH}`}
               trusted={artifactImportBlockers.length === 0 && !artifactStale}
               onRefresh={() => setArtifactRefresh((value) => value + 1)}
+              manualScan={showViews ? doFetch : null}
+              scanLabel={scanLabel}
+              busy={loading || switchingMode}
             />
           </div>
         )}
 
         <div className="notices">
+          {!showViews && !settings.useFixtures && (scheduledArtifactStatus === "error" || artifactImportBlockers.length > 0) && (
+            <div className="notice notice--warn" role="status">
+              <div className="notice__body">{artifactStale
+                ? "The published scan is out of date." : artifactImportBlockers[0] || "The published snapshot couldn’t be loaded."} {lastFetch
+                ? `Showing your last saved queue from ${formatDateTime(lastFetch)}.` : "No saved queue is available."} Refresh to retry.</div>
+            </div>
+          )}
           {settings.useFixtures && (
             <div className="notice notice--warn">
               <IconAlert style={{ flexShrink: 0, marginTop: 2 }} />
@@ -2089,6 +2117,8 @@ export default function BraveNightlyTracker() {
             <div className="notice notice--danger" role="alert">
               <IconAlert style={{ flexShrink: 0, marginTop: 2 }} />
               <div className="notice__body">{error}</div>
+              {!settings.useFixtures && <button type="button" className="btn btn--sm" disabled={loading}
+                onClick={() => setArtifactRefresh((v) => v + 1)}>Retry snapshot</button>}
               <button type="button" className="btn btn--sm btn--ghost" onClick={() => setError(null)}>
                 Dismiss
               </button>
@@ -2150,7 +2180,7 @@ export default function BraveNightlyTracker() {
           </section>
         )}
 
-        {!init ? (
+        {!init || (!hasRecords && !settings.useFixtures && (scheduledArtifactStatus === "loading" || loading)) ? (
           <div role="status" className="empty">
             <p className="empty__body">Loading your queue…</p>
           </div>
@@ -2214,6 +2244,7 @@ export default function BraveNightlyTracker() {
                 <PRRow
                   key={item.key}
                   pr={item.pr}
+                  showChannel={showViews && view === "all"}
                   unseen={!seen.has(item.pr.pr_number)}
                   starred={starred.has(item.pr.pr_number)}
                   selected={selected.has(item.pr.pr_number)}
@@ -2251,6 +2282,8 @@ export default function BraveNightlyTracker() {
                       ? "Nothing unread. Read PRs stay in the queue for reference."
                     : hasActiveFilters
                       ? "No PRs match every active filter. Remove one, or clear them all."
+                    : showViews && !effectivePRs.length
+                      ? "No changes meet this view’s evidence requirements. See All activity for the individual PRs."
                     : hideNoise
                       ? "Everything here is currently classed as maintenance noise."
                       : "Try another filter."}
@@ -2372,7 +2405,7 @@ export default function BraveNightlyTracker() {
           onToggleFixtures={toggleFixtures}
           onResetSeen={resetSeen}
           seenCount={seen.size}
-          scheduledScanBranch={SCHEDULED_SCAN_BRANCH}
+          onRestore={(part = "annotations") => refresh(part)}
           onClose={() => setShowSettings(false)}
         />
       )}

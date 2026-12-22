@@ -1,10 +1,12 @@
 name: CI
 
 on:
-  push:
-    branches:
-      - main
   pull_request:
+  workflow_call:
+    outputs:
+      manifest:
+        description: SHA-256 digests of the browser-tested Pages build
+        value: ${{ jobs.test-and-build.outputs.manifest }}
 
 permissions:
   contents: read
@@ -12,11 +14,15 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    outputs:
+      manifest: ${{ steps.release.outputs.manifest }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -27,11 +33,32 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright browsers
+      - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run full project check
+      - name: Run full project check and build
         run: npm run check
 
-      - name: Run browser end-to-end tests
+      - name: Fingerprint the production build
+        id: release
+        run: |
+          manifest=$(node scripts/smoke-pages.mjs --manifest)
+          echo "manifest=$manifest" >> "$GITHUB_OUTPUT"
+
+      - name: Run browser tests against dist
+        env:
+          PLAYWRIGHT_DIST: "1"
         run: npm run test:e2e
+
+      - name: Confirm browser tests left the build unchanged
+        env:
+          MANIFEST: ${{ steps.release.outputs.manifest }}
+        run: |
+          tested=$(node scripts/smoke-pages.mjs --manifest)
+          test "$tested" = "$MANIFEST"
+
+      - name: Upload the tested Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist

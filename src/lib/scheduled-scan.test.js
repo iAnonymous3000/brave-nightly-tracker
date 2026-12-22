@@ -3,6 +3,7 @@ import {
   assertScheduledScanStateSafeToUpdate,
   buildNextScheduledScanState,
   buildScheduledScanArtifact,
+  buildQueueSnapshot,
   createEmptyScheduledScanState,
   resolveScheduledMergedSince,
   sanitizeScheduledScanArtifact,
@@ -11,22 +12,40 @@ import {
   scheduledScanExitCode,
 } from "./scheduled-scan.js";
 
+function rowFields(id, time) {
+  return {
+    pr_number: id,
+    title: "Sample PR " + id,
+    author: "dev",
+    url: "https://github.com/brave/brave-core/pull/" + id,
+    merged_at_full: time,
+    updated_at: time,
+    labels: [],
+    key_paths: [],
+    file_paths: [],
+    changed_files_count: null,
+    category: "Other",
+    impact: "low",
+    confidence: 0.5,
+    summary: "Sample change.",
+    is_feature: false,
+  };
+}
+
 function buildMockResult() {
   return {
     mergedRecords: [
       {
-        pr_number: 86123,
+        ...rowFields(86123, "2026-03-24T07:08:00Z"),
         title: "Add wallet network health indicator in panel",
         impact: "high",
         is_feature: true,
-        merged_at_full: "2026-03-24T07:08:00Z",
       },
       {
-        pr_number: 86111,
+        ...rowFields(86111, "2026-03-23T07:08:00Z"),
         title: "Cleanup ios unit tests",
         impact: "noise",
         is_feature: false,
-        merged_at_full: "2026-03-23T07:08:00Z",
       },
     ],
     nextHistory: [{
@@ -145,7 +164,7 @@ describe("sanitizeScheduledScanArtifact", () => {
       checkpoint_blocked_reasons: [],
       pending_enrichment_pr_numbers: [],
       warnings: [],
-      prs: [{ pr_number: 1 }],
+      prs: [rowFields(1, "2026-09-04T11:00:00Z")],
     };
 
     expect(scheduledArtifactImportBlockers(value, {
@@ -195,7 +214,7 @@ describe("sanitizeScheduledScanArtifact", () => {
       checkpoint_blocked_reasons: "Search was truncated.",
       pending_enrichment_pr_numbers: [],
       warnings: [],
-      prs: [{ pr_number: 1 }],
+      prs: [rowFields(1, "2026-09-04T11:00:00Z")],
     };
 
     const sanitized = sanitizeScheduledScanArtifact(value);
@@ -232,7 +251,7 @@ describe("sanitizeScheduledScanArtifact", () => {
       checkpoint_blocked_reasons: [],
       pending_enrichment_pr_numbers: [],
       warnings: [],
-      prs: [{ pr_number: 1 }],
+      prs: [rowFields(1, "2026-09-04T11:00:00Z")],
     };
 
     expect(scheduledArtifactImportBlockers(value, {
@@ -289,7 +308,7 @@ describe("sanitizeScheduledScanArtifact", () => {
       checkpoint_blocked_reasons: [],
       pending_enrichment_pr_numbers: [],
       warnings: [],
-      prs: [{ pr_number: 1 }],
+      prs: [rowFields(1, "2026-09-04T11:00:00Z")],
     };
 
     expect(scheduledArtifactImportBlockers(value, {
@@ -320,7 +339,7 @@ describe("sanitizeScheduledScanArtifact", () => {
       checkpoint_blocked_reasons: [],
       pending_enrichment_pr_numbers: [],
       warnings: [],
-      prs: [{ pr_number: 1 }],
+      prs: [rowFields(1, "2026-09-04T11:00:00Z")],
     };
 
     expect(scheduledArtifactImportBlockers(value, {
@@ -606,4 +625,161 @@ describe("scheduled scan state builders", () => {
     expect(scheduledScanExitCode({ checkpoint_safe: true })).toBe(2);
     expect(scheduledScanExitCode()).toBe(2);
   });
+});
+
+describe("rolling queue snapshots", () => {
+  const now = new Date("2026-03-25T12:01:00Z");
+  const makeState = (mergedSince = "2026-03-01T00:00:00Z") => {
+    const result = buildMockResult();
+    result.mergedRecords.push(
+      rowFields(42, "2026-03-12T00:00:00Z"),
+      rowFields(43, "2026-03-11T23:59:59Z")
+    );
+    return buildNextScheduledScanState({
+      previousState: {}, mergedSince, result, scanAt: "2026-03-25T12:00:00Z",
+    });
+  };
+
+  test("includes untouched records at the UTC boundary and preserves separate source-run counts", () => {
+    const snapshot = buildQueueSnapshot(makeState(), { now });
+    expect(snapshot.batch_id).toBe("brave/brave-core:v1:2026-03-12T00:00:00.000Z..2026-03-25T12:00:00.000Z");
+    expect(snapshot.row_count).toBe(3);
+    expect(snapshot.prs.map((p) => p.pr_number).sort((a,b) => a - b)).toEqual([42, 86111, 86123]);
+    expect(snapshot.source_run).toEqual({
+      incoming_count: 2, new_count: 1, updated_count: 1, changed_pr_numbers: [86123, 86111],
+    });
+    const sanitized = sanitizeScheduledScanArtifact(snapshot);
+    expect(sanitized.batch_id).toBe(snapshot.batch_id);
+    expect(sanitized.row_count).toBe(snapshot.row_count);
+    expect(scheduledArtifactImportBlockers(sanitized, { now })).toEqual([]);
+    expect(scheduledArtifactImportBlockers(sanitized, { now: new Date("2026-03-27T09:00:00Z") })).toContain("Scheduled scan is older than 36 hours.");
+  });
+
+  test("first scan cannot claim more history than it queried, subsequent overlaps retain coverage", () => {
+    const first = makeState("2026-03-18T00:00:00Z");
+    const snapshot = buildQueueSnapshot(first, { now });
+    expect(snapshot.merged_since).toBe("2026-03-18T00:00:00.000Z");
+    expect(snapshot.row_count).toBe(2);
+    const second = buildNextScheduledScanState({
+      previousState: first, mergedSince: "2026-03-25T06:00:00Z",
+      result: buildMockResult(), scanAt: "2026-03-26T12:00:00Z",
+    });
+    expect(second.coverage_since).toBe(first.coverage_since);
+    const gap = buildNextScheduledScanState({
+      previousState: first, mergedSince: "2026-03-26T06:00:00Z",
+      result: buildMockResult(), scanAt: "2026-03-26T12:00:00Z",
+    });
+    expect(gap.coverage_since).toBe("2026-03-26T06:00:00.000Z");
+  });
+
+  test("refuses an empty or unadvanced checkpoint", () => {
+    expect(() => buildQueueSnapshot(createEmptyScheduledScanState(), { now })).toThrow("successful checkpoint");
+    expect(() => buildQueueSnapshot(makeState(), { days: 0, now })).toThrow("Invalid snapshot period");
+  });
+
+  test.each([
+    ["missing fields", { title: "" }],
+    ["mismatched PR identity", { url: "https://github.com/brave/brave-core/pull/999" }],
+    ["wrong source repo", { api_url: "https://api.github.com/repos/some/other/pulls/86123" }],
+    ["bad merge date", { merged_at_full: "2026-02-30T12:00:00Z" }],
+    ["future merge date", { merged_at_full: "2026-04-01T00:00:00Z" }],
+    ["inconsistent evidence", { files_truncated: true, file_evidence_complete: true }],
+    ["unbound build claim", { build_evidence: { status: "included" } }],
+    ["bad confidence", { confidence: 1.1 }],
+  ])("raw validation rejects %s without replacing saved data with defaults", (_reason, bad) => {
+    const state = makeState();
+    const snapshot = buildQueueSnapshot(state, { now });
+    Object.assign(state.records[0], bad);
+    Object.assign(snapshot.prs.find((r) => r.pr_number === 86123), bad);
+    expect(() => assertScheduledScanStateSafeToUpdate(state, { now })).toThrow("records are missing or malformed");
+    expect(scheduledArtifactImportBlockers(sanitizeScheduledScanArtifact(snapshot), { now }))
+      .toContain("Scheduled scan artifact structure is incomplete or malformed.");
+  });
+
+  test("rejects ID-only rows and inconsistent snapshot metadata on either sanitizer pass", () => {
+    const snapshot = buildQueueSnapshot(makeState(), { now });
+    for (const fields of [
+      { prs: snapshot.prs.map(({ pr_number }) => ({ pr_number })) },
+      { row_count: 2 }, { batch_id: "other-batch" }, { source_run: null },
+      { pending_enrichment_pr_numbers: [99] }, { snapshot_kind: "delta" },
+      { merged_since: "2026-03-13T00:00:00.000Z" },
+    ]) {
+      const bad = { ...snapshot, ...fields };
+      expect(sanitizeScheduledScanArtifact(bad).source_shape_valid).toBe(false);
+      expect(scheduledArtifactImportBlockers(sanitizeScheduledScanArtifact(bad), { now })).not.toEqual([]);
+    }
+  });
+});
+
+describe("pending enrichment timestamps", () => {
+  const now = new Date("2026-03-31T17:00:00Z");
+  function scan(day, pending, previousState, safe = true) {
+    const scanAt = `2026-03-${day}T12:00:00.000Z`;
+    const result = buildMockResult();
+    const history = { ...result.nextHistory[0], id: scanAt, scanned_at: scanAt };
+    result.nextHistory = [...(previousState?.scan_history || []), history];
+    result.checkpointSafe = safe;
+    result.pendingEnrichmentPrNumbers = pending;
+    return buildNextScheduledScanState({ previousState, scanAt, result, mergedSince: "2026-03-23T00:00:00Z" });
+  }
+
+  test("retries retain first observation, blocked runs preserve clocks and success clears resolved IDs", () => {
+    const first = scan(25, [86123]);
+    const second = scan(26, [86123, 86111], first);
+    const held = scan(27, [], second, false);
+    const resolved = scan(28, [86111], held);
+    const reopened = scan(29, [86123], resolved);
+    for (const state of [first, second, held, resolved, reopened]) {
+      expect(assertScheduledScanStateSafeToUpdate(state, { now })).toBe(state);
+    }
+    expect(second.pending_enrichment_since).toEqual({
+      86123: first.last_successful_scan_at, 86111: second.last_successful_scan_at,
+    });
+    expect(held.pending_enrichment_since).toEqual(second.pending_enrichment_since);
+    expect(resolved.pending_enrichment_since).toEqual({ 86111: second.last_successful_scan_at });
+    expect(reopened.pending_enrichment_since).toEqual({ 86123: reopened.last_successful_scan_at });
+    expect(scan(30, [], reopened).pending_enrichment_since).toEqual({});
+  });
+
+  test("legacy queues use their last known successful scan as a conservative lower bound", () => {
+    const legacy = scan(25, [86123]);
+    delete legacy.pending_enrichment_since;
+    expect(assertScheduledScanStateSafeToUpdate(legacy, { now })).toBe(legacy);
+    const next = scan(26, [86123], legacy);
+    expect(next.pending_enrichment_since).toEqual({ 86123: legacy.last_successful_scan_at });
+    expect(buildQueueSnapshot(next, { now })).not.toHaveProperty("pending_enrichment_since");
+  });
+
+  test.each([
+    null, [], {}, { 86111: "2026-03-25T12:00:00Z" },
+    { 86123: "2026-03-25T12:00:00Z", 86111: "2026-03-25T12:00:00Z" },
+    { 86123: "yesterday" }, { 86123: "2026-03-24T07:07:59Z" }, { 86123: "2026-03-25T12:00:00.001Z" },
+  ])("rejects unbound or invalid timestamps %#", (clocks) => {
+    const state = { ...scan(25, [86123]), pending_enrichment_since: clocks };
+    expect(() => assertScheduledScanStateSafeToUpdate(state, { now })).toThrow(/enrichment timestamps/);
+  });
+});
+
+test("rolling rows omit redundant fields and the batch only lists changed IDs inside the window", () => {
+  const result = buildMockResult();
+  const fields = { classification_input_hash: "cached", api_url: "https://api.github.com/repos/brave/brave-core/pulls/86123" };
+  Object.assign(result.mergedRecords[0], fields);
+  const now = new Date("2026-03-25T12:01:00Z");
+  const args = { scanAt: "2026-03-25T12:00:00Z", mergedSince: "2026-03-23T00:00:00Z", result };
+  const state = buildNextScheduledScanState(args);
+  const delta = buildScheduledScanArtifact(args);
+  const snapshot = buildQueueSnapshot(state, { days: 2, now });
+  expect(snapshot.source_run.changed_pr_numbers).toEqual([86123]);
+  expect(snapshot.source_run.updated_count).toBe(1);
+  expect(snapshot.prs[0]).not.toHaveProperty("api_url");
+  expect(snapshot.prs[0]).not.toHaveProperty("classification_input_hash");
+  expect(state.records[0]).toMatchObject(fields);
+  expect(delta.prs[0]).toMatchObject(fields);
+  expect(scheduledArtifactImportBlockers(snapshot, { now })).toEqual([]);
+  delete snapshot.source_run.changed_pr_numbers;
+  expect(scheduledArtifactImportBlockers(snapshot, { now })).toEqual([]);
+  for (const ids of [null, [], "86123", ["86123"], [86111], [86123, 86123]]) {
+    snapshot.source_run.changed_pr_numbers = ids;
+    expect(scheduledArtifactImportBlockers(snapshot, { now })).toContain("Scheduled scan artifact structure is incomplete or malformed.");
+  }
 });

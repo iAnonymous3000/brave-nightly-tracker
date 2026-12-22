@@ -35,6 +35,13 @@ export default function useQueueKeyboard({ enabled, handlers }) {
       }
 
       if (typing) return;
+      // Navigation is global. Triage commands require the queue or page body,
+      // so e.g. Shift+R on the settings button cannot mark the whole view read.
+      const target = event.target;
+      if (target?.closest && target !== document.body && target !== document.documentElement
+        && !target.closest(".ledger, .selectionbar, .action-status")
+        && !["?", "/", "j", "k"].includes(event.key)) return;
+      if (event.repeat && !["j", "k"].includes(event.key)) return;
 
       if (event.key === "Enter" && event.target?.closest?.(ACTIVATABLE)) return;
 

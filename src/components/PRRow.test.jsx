@@ -1,5 +1,6 @@
 import { excerpt } from "../lib/tracker-core.js";
-import { descriptionOnly, rowSummary } from "./PRRow.jsx";
+import { renderToStaticMarkup } from "react-dom/server";
+import PRRow, { descriptionOnly, rowSummary } from "./PRRow.jsx";
 
 /**
  * Every fixture goes through excerpt(), because that is the only shape the
@@ -24,6 +25,11 @@ describe("rowSummary", () => {
 
   test("uses the first sentence of the description", () => {
     expect(row("Shows a pill when degraded. Second sentence.")).toBe("Shows a pill when degraded.");
+  });
+
+  test("skips a repeated title in the description", () => {
+    expect(row("Add network health indicator. Shows when a chain is degraded.", "Add network health indicator", ""))
+      .toBe("Shows when a chain is degraded.");
   });
 
   test("strips an inline Description heading and its separator", () => {
@@ -103,5 +109,124 @@ describe("rowSummary", () => {
   test("descriptionOnly is what the detail shows and never includes references", () => {
     expect(descriptionOnly(excerpt("- Resolves https://x/1\n\nThe menu had two dead items. Removes them.\n\n## Test plan\n1")))
       .toBe("The menu had two dead items. Removes them.");
+  });
+});
+
+describe("change row evidence", () => {
+  const build = {
+    version: "v1.104.16",
+    merge_sha: "a".repeat(40),
+    tag_sha: "b".repeat(40),
+    browser_sha: "c".repeat(40),
+    release_url: "https://github.com/brave/brave-browser/releases/tag/v1.104.16",
+    published_at: "2026-12-17T10:00:00Z",
+    checked_at: "2026-12-18T12:00:00Z",
+    status: "included",
+    release_platforms: ["Linux", "macOS"],
+  };
+
+  function render(overrides = {}, expanded = true) {
+    const pr = {
+      pr_number: 123,
+      title: "Add an Android wallet button",
+      category: "Brave Wallet",
+      impact: "high",
+      author: "dev",
+      milestone: "1.104.x - Nightly",
+      merge_commit_sha: build.merge_sha,
+      confidence: 0.84,
+      body_excerpt: "Users can check their wallet balance from the home screen. ## Test plan",
+      ...overrides,
+    };
+    const markup = renderToStaticMarkup(<PRRow pr={pr} expanded={expanded} />);
+    return new DOMParser().parseFromString(markup, "text/html").body;
+  }
+
+  test("keeps the description, platform and source status visible while collapsed", () => {
+    const entry = render({}, false);
+    expect(entry.querySelector(".row__summary").textContent).toBe("Users can check their wallet balance from the home screen.");
+    const meta = entry.querySelector(".row__meta").textContent;
+    expect(meta).toContain("Android");
+    expect(meta).toContain("Nightly intent");
+    expect(meta).not.toContain("verified");
+    expect(entry.querySelector(".detail")).toBeNull();
+  });
+
+  test("expands long descriptions without echoing the title or repeating the lead", () => {
+    const title = "Add wallet setting";
+    const lead = "Users can " + "choose an option and ".repeat(11) + "save their choice.";
+    const entry = render({ title, body_excerpt: title + ". " + lead + " No restart required." });
+    expect(entry.querySelector(".row__summary").textContent).toBe(lead);
+    expect(entry.querySelector(".detail__excerpt").textContent).toBe("No restart required.");
+  });
+
+  test("explains the classification and distinguishes build source from rollout", () => {
+    const entry = render({ build_evidence: build });
+    expect(entry.textContent).toContain("Build ancestry verified");
+    expect(entry.textContent).toContain("product control");
+    expect(entry.textContent).toContain("feature flags");
+    expect(entry.textContent).toContain("Release files found for Linux, macOS");
+    expect(entry.textContent).not.toContain("84%");
+    const urls = [...entry.querySelectorAll("a")].map((link) => link.href);
+    expect(urls).toContain("https://github.com/brave/brave-core/pull/123/files");
+    expect(urls).toContain(build.release_url);
+    expect(urls).toContain(`https://github.com/brave/brave-browser/blob/${build.browser_sha}/package.json`);
+    expect(urls).toContain(`https://github.com/brave/brave-core/compare/${build.merge_sha}...${build.tag_sha}`);
+  });
+
+  test("limits browser observations to a specific setup and a PR-bound test report", () => {
+    const observation = {
+      platform: "iOS", version: "v1.104.16", checked_at: "2025-12-22T16:00:00Z",
+      source_url: "https://github.com/brave/brave-core/pull/123#issuecomment-1234567",
+      result: "not-observed", flag: "default profile",
+    };
+    const entry = render({ runtime_observations: [observation] });
+    expect(entry.textContent).toContain("Not observed");
+    expect(entry.textContent).toContain("iOS v1.104.16");
+    expect(entry.textContent).toContain("default profile");
+    expect(entry.querySelector(".change__history a").href).toBe(observation.source_url);
+    const invalid = { ...observation, source_url: "https://example.com/test" };
+    expect(render({ runtime_observations: [invalid] }).textContent).not.toContain("Browser observations");
+  });
+
+  test("links directly to the merge when the tag and merge are identical", () => {
+    const entry = render({ build_evidence: { ...build, tag_sha: build.merge_sha } });
+    expect(entry.querySelector("a[href*='/commit/']").href)
+      .toBe(`https://github.com/brave/brave-core/commit/${build.merge_sha}`);
+    expect(entry.querySelector("a[href*='/compare/']")).toBeNull();
+  });
+
+  test("compares the checked source to the later merge in the right direction", () => {
+    const entry = render({ build_evidence: { ...build, status: "after" } });
+    expect(entry.textContent).toContain("After checked build");
+    expect(entry.querySelector("a[href*='/compare/']").href)
+      .toBe(`https://github.com/brave/brave-core/compare/${build.tag_sha}...${build.merge_sha}`);
+  });
+
+  test("does not trust mismatched revisions or links in a cached record", () => {
+    const entry = render({ url: "https://other.invalid/123", merge_commit_sha: "d".repeat(40), build_evidence: build });
+    expect(entry.textContent).toContain("unverified");
+    expect(entry.querySelector("a[href*='/compare/'], a[href*='/releases/'], a[href*='other.invalid']")).toBeNull();
+  });
+
+  test("keeps a related revert prominent even with proof for the original merge", () => {
+    const pr = {
+      related_prs: [{ pr_number: 456, title: "Revert wallet button", body_excerpt: "Reverts #123" }],
+      build_evidence: build,
+    };
+    const meta = render(pr, false).querySelector(".row__meta").textContent;
+    expect(meta).toContain("Revert reported");
+    expect(meta).toContain("1 related");
+    expect(meta).not.toContain("Build ancestry verified");
+    const link = render(pr).querySelector(".change__history a");
+    expect(link.textContent).toContain("Revert wallet button");
+    expect(link.href).toBe("https://github.com/brave/brave-core/pull/456");
+  });
+
+  test("distinguishes missing, stale, partial and exact file counts", () => {
+    expect(render({ changed_files_count: null }).textContent).toContain("Files changed · Unknown");
+    expect(render({ file_evidence_complete: false, changed_files_count: 2 }).textContent).toContain("Files changed · Unknown");
+    expect(render({ files_truncated: true, observed_files_count: 300 }).textContent).toContain("Files changed · At least 300");
+    expect(render({ file_evidence_complete: true, changed_files_count: 5 }).textContent).toContain("Files changed · 5");
   });
 });

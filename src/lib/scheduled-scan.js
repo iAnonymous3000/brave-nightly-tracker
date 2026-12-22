@@ -1,6 +1,8 @@
 import {
   MERGE_LOOKBACK_DAYS,
   MAX_HISTORY_ENTRIES,
+  VALID_CATEGORIES,
+  VALID_IMPACTS,
   getLatestScan,
   isPlainObject,
   isoDate,
@@ -9,6 +11,8 @@ import {
   sortPRs,
   startOfUtcDayDaysAgo,
 } from "./tracker-core.js";
+import { isTimestampString, matchesPullRequest, validRevision } from "./pr-evidence.js";
+import { verifiedBuildEvidence } from "./editorial.js";
 
 export const SCHEDULED_SCAN_STATE_VERSION = 1;
 // Re-scan a small window behind the checkpoint each run. GitHub search indexing
@@ -16,13 +20,38 @@ export const SCHEDULED_SCAN_STATE_VERSION = 1;
 // searchable afterwards; the merge pipeline is idempotent, so overlap is cheap.
 export const SCHEDULED_RESCAN_OVERLAP_HOURS = 6;
 
-function isTimestampString(value) {
-  if (typeof value !== "string") return false;
-  const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,3}))?Z$/.exec(value);
-  if (!match) return false;
-  const expected = `${match[1]}.${(match[2] || "").padEnd(3, "0")}Z`;
-  const parsed = new Date(value);
-  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === expected;
+const text = (value) => typeof value === "string" && Boolean(value.trim());
+const strings = (items) => Array.isArray(items) && items.every(text);
+const count = (n) => Number.isSafeInteger(n) && n >= 0;
+
+// Validate before any browser defaults or type coercion. Historical scans
+// predate the completeness flags; missing evidence must remain unknown.
+function validRecord(row, owner, repo, through) {
+  if (!isPlainObject(row)
+    || !matchesPullRequest(owner, repo, row.pr_number, row.url, row.api_url)
+    || !validRevision(row.base_branch, row.merge_commit_sha)
+    || !text(row.title) || !text(row.author)
+    || !isTimestampString(row.merged_at_full) || !isTimestampString(row.updated_at)
+    || Date.parse(row.merged_at_full) > through
+    || (row.merged_at != null && row.merged_at !== row.merged_at_full.slice(0, 10))
+    || !strings(row.labels) || !strings(row.key_paths) || !strings(row.file_paths)
+    || (row.milestone != null && !text(row.milestone))
+    || (row.body_excerpt != null && typeof row.body_excerpt !== "string")
+    || !VALID_CATEGORIES.has(row.category) || !VALID_IMPACTS.has(row.impact)
+    || !text(row.summary) || typeof row.is_feature !== "boolean"
+    || !Number.isFinite(row.confidence) || row.confidence < 0 || row.confidence > 1
+    || (row.changed_files_count !== null && !count(row.changed_files_count))
+    || (row.observed_files_count != null && !count(row.observed_files_count))
+    || (row.file_evidence_complete != null && typeof row.file_evidence_complete !== "boolean")
+    || (row.files_truncated != null && typeof row.files_truncated !== "boolean")
+    || (row.files_truncated && (row.changed_files_count !== null || !row.observed_files_count))
+    || (row.file_evidence_complete && (!count(row.changed_files_count) || row.files_truncated))
+    || (row.changed_files_count != null && row.file_paths.length > row.changed_files_count)
+    || (row.build_evidence != null && row.build_evidence.status !== "unknown" && !verifiedBuildEvidence(row))) {
+    return false;
+  }
+  return [row.first_seen_at, row.last_scanned_at, row.nightly_intent_observed_at]
+    .every((at) => at == null || (isTimestampString(at) && Date.parse(at) <= through));
 }
 
 function sanitizeStoredRecords(values) {
@@ -91,9 +120,8 @@ export function assertScheduledScanStateSafeToUpdate(value, {
   if (value.owner !== owner || value.repo !== repo) {
     throw new Error(`Scheduled scan state belongs to ${value.owner || "(missing)"}/${value.repo || "(missing)"}, not ${owner}/${repo}.`);
   }
-  if (!Array.isArray(value.records) || !value.records.every((record) => (
-    isPlainObject(record) && Number.isSafeInteger(record.pr_number) && record.pr_number > 0
-  ))) {
+  if (!Array.isArray(value.records)
+    || !value.records.every((record) => validRecord(record, owner, repo, nowTime))) {
     throw new Error("Scheduled scan state records are missing or malformed.");
   }
   if (new Set(value.records.map((record) => record.pr_number)).size !== value.records.length) {
@@ -107,6 +135,20 @@ export function assertScheduledScanStateSafeToUpdate(value, {
   if (new Set(value.pending_enrichment_pr_numbers).size !== value.pending_enrichment_pr_numbers.length
     || !value.pending_enrichment_pr_numbers.every((prNumber) => recordNumbers.has(prNumber))) {
     throw new Error("Scheduled scan state pending enrichment queue is not bound to unique stored PR records.");
+  }
+  // Legacy checkpoints only stored the pending numbers. If a clock map
+  // exists it must cover exactly that queue and only successful scan time.
+  if (Object.hasOwn(value, "pending_enrichment_since")) {
+    const clocks = value.pending_enrichment_since;
+    const checkpoint = Date.parse(value.last_successful_scan_at);
+    const merges = new Map(value.records.map((row) => [row.pr_number, Date.parse(row.merged_at_full)]));
+    if (!isPlainObject(clocks)
+      || Object.keys(clocks).length !== value.pending_enrichment_pr_numbers.length
+      || !value.pending_enrichment_pr_numbers.every((id) => Object.hasOwn(clocks, id)
+        && isTimestampString(clocks[id]) && Date.parse(clocks[id]) >= merges.get(id)
+        && Date.parse(clocks[id]) <= checkpoint)) {
+      throw new Error("Scheduled scan state pending enrichment timestamps are missing or invalid.");
+    }
   }
   const validHistory = Array.isArray(value.scan_history)
     && value.scan_history.length <= MAX_HISTORY_ENTRIES
@@ -148,6 +190,10 @@ export function assertScheduledScanStateSafeToUpdate(value, {
     throw new Error("Scheduled scan state successful checkpoint is newer than its latest attempt.");
   }
   const latestHistory = value.scan_history[value.scan_history.length - 1] || null;
+  if (value.coverage_since != null && (!isTimestampString(value.coverage_since)
+    || !latestHistory || Date.parse(value.coverage_since) > Date.parse(latestHistory.scanned_at))) {
+    throw new Error("Scheduled scan coverage starts outside the successful history.");
+  }
   if ((value.last_successful_scan_at == null) !== (latestHistory == null)
     || (latestHistory && latestHistory.scanned_at !== value.last_successful_scan_at)) {
     throw new Error("Scheduled scan state successful checkpoint does not match its latest history entry.");
@@ -205,6 +251,7 @@ export function assertScheduledScanStateSafeToUpdate(value, {
     }
     if (lastRun.checkpoint_advanced === true && (
       lastRun.total_cached_records !== value.records.length
+      || lastRun.incoming_count !== lastRun.total_results
       || lastRun.total_results !== latestHistory.total_results
       || JSON.stringify(lastRun.new_pr_numbers) !== JSON.stringify(latestHistory.new_pr_numbers)
       || JSON.stringify(lastRun.updated_pr_numbers) !== JSON.stringify(latestHistory.updated_pr_numbers)
@@ -229,8 +276,11 @@ export function sanitizeScheduledScanState(value, { owner = "brave", repo = "bra
     repo: typeof safe.repo === "string" && safe.repo.trim() ? safe.repo : repo,
     last_attempted_scan_at: isoDate(safe.last_attempted_scan_at),
     last_successful_scan_at: isoDate(safe.last_successful_scan_at),
+    ...(safe.coverage_since ? { coverage_since: isoDate(safe.coverage_since) } : {}),
     records: sanitizeStoredRecords(safe.records),
     pending_enrichment_pr_numbers: sanitizeStoredNumberArray(safe.pending_enrichment_pr_numbers),
+    ...(Object.hasOwn(safe, "pending_enrichment_since")
+      ? { pending_enrichment_since: safe.pending_enrichment_since } : {}),
     scan_history: sanitizeScanHistory(safe.scan_history),
     last_run: sanitizeLastRun(safe.last_run),
   };
@@ -290,6 +340,21 @@ export function scheduledScanExitCode(artifact) {
   return artifact?.checkpoint_safe === true && artifact?.checkpoint_advanced === true ? 0 : 2;
 }
 
+// Older checkpoints did not record the start of continuous coverage. Use
+// the first retained successful scan as a conservative boundary, never the
+// oldest PR (which could be an isolated retry from much earlier).
+function coverageStart(state) {
+  return state.coverage_since
+    || (state.scan_history.length > 1 ? state.scan_history[0].scanned_at : state.last_run?.merged_since);
+}
+
+// For legacy queues the previous successful checkpoint is the earliest
+// provable pending time. A PR's merge date says nothing about retry age.
+export function pendingEnrichmentSince(state) {
+  if (Object.hasOwn(state, "pending_enrichment_since")) return state.pending_enrichment_since;
+  return Object.fromEntries(state.pending_enrichment_pr_numbers.map((id) => [id, state.last_successful_scan_at]));
+}
+
 export function buildNextScheduledScanState({
   previousState,
   owner = "brave",
@@ -300,9 +365,16 @@ export function buildNextScheduledScanState({
 } = {}) {
   const safePrevious = sanitizeScheduledScanState(previousState, { owner, repo });
   const summary = buildScheduledRunSummary({ mergedSince, result, scanAt });
+  const continuous = safePrevious.last_successful_scan_at
+    && summary.merged_since <= safePrevious.last_successful_scan_at;
+  const coverage = continuous ? coverageStart(safePrevious) : null;
+  const previousSince = pendingEnrichmentSince(safePrevious);
+  const pending = summary.checkpoint_advanced
+    ? summary.pending_enrichment_pr_numbers : safePrevious.pending_enrichment_pr_numbers;
 
   return {
     ...safePrevious,
+    ...(summary.checkpoint_advanced ? { coverage_since: coverage || summary.merged_since } : {}),
     schema_version: SCHEDULED_SCAN_STATE_VERSION,
     owner,
     repo,
@@ -313,9 +385,8 @@ export function buildNextScheduledScanState({
     records: summary.checkpoint_advanced
       ? sanitizeStoredRecords(result?.mergedRecords)
       : safePrevious.records,
-    pending_enrichment_pr_numbers: summary.checkpoint_advanced
-      ? summary.pending_enrichment_pr_numbers
-      : safePrevious.pending_enrichment_pr_numbers,
+    pending_enrichment_pr_numbers: pending,
+    pending_enrichment_since: Object.fromEntries(pending.map((id) => [id, previousSince[id] ?? summary.scan_at])),
     scan_history: summary.checkpoint_advanced
       ? sanitizeScanHistory(result?.nextHistory)
       : safePrevious.scan_history,
@@ -354,6 +425,81 @@ export function buildScheduledScanArtifact({
   };
 }
 
+function batchId({ owner, repo, schema_version, merged_since, generated_at }) {
+  return `${owner}/${repo}:v${schema_version}:${merged_since}..${generated_at}`;
+}
+
+// The delta describes collector activity. The reader may have missed several
+// deltas, so publish a second artifact with every retained PR in this period.
+// Its new/updated split is computed against each browser's own queue on import.
+export function buildQueueSnapshot(state, { days = 14, now = new Date() } = {}) {
+  if (!Number.isSafeInteger(days) || days < 1) throw new Error("Invalid snapshot period.");
+  assertScheduledScanStateSafeToUpdate(state, { now });
+  const run = state.last_run;
+  if (run?.checkpoint_advanced !== true) throw new Error("Snapshot requires a successful checkpoint.");
+  const generated = state.last_successful_scan_at;
+  const period = startOfUtcDayDaysAgo(days - 1, generated);
+  const start = new Date(Math.max(period.getTime(), Date.parse(coverageStart(state))));
+  const end = Date.parse(generated);
+  if (!Number.isFinite(start.getTime())) throw new Error("Invalid snapshot period.");
+  const prs = sortPRs(sanitizeStoredRecords(state.records)
+    .filter((row) => Date.parse(row.merged_at_full) >= start.getTime())
+    .map(({ api_url: _api, classification_input_hash: _hash, ...row }) => row));
+  if (prs.some((row) => Date.parse(row.merged_at_full) > end)) {
+    throw new Error("Snapshot contains a merge after the checkpoint.");
+  }
+  const numbers = new Set(prs.map((row) => row.pr_number));
+  const batch = {
+    schema_version: state.schema_version, owner: state.owner, repo: state.repo,
+    generated_at: generated, merged_since: start.toISOString(),
+  };
+  return {
+    ...batch,
+    snapshot_kind: "rolling",
+    batch_id: batchId(batch),
+    row_count: prs.length,
+    source_run: {
+      incoming_count: run.incoming_count,
+      new_count: run.new_pr_numbers.length,
+      updated_count: run.updated_pr_numbers.length,
+      changed_pr_numbers: [...run.new_pr_numbers, ...run.updated_pr_numbers].filter((id) => numbers.has(id)),
+    },
+    incoming_count: prs.length,
+    total_cached_records: state.records.length,
+    latest_scan: {
+      scan_at: generated,
+      total_results: prs.length,
+      new_pr_numbers: [...numbers],
+      updated_pr_numbers: [],
+    },
+    checkpoint_safe: true,
+    checkpoint_advanced: true,
+    checkpoint_blocked_reasons: [],
+    pending_enrichment_pr_numbers: state.pending_enrichment_pr_numbers.filter((id) => numbers.has(id)),
+    warnings: [...run.warnings],
+    prs,
+  };
+}
+
+function validSnapshotWindow(value, ids) {
+  if (value.snapshot_kind == null) return value.batch_id == null && value.row_count == null;
+  const run = value.source_run;
+  const start = Date.parse(value.merged_since);
+  return value.snapshot_kind === "rolling"
+    && value.batch_id === batchId(value) && value.row_count === ids.size
+    && isPlainObject(run) && count(run.incoming_count) && count(run.new_count) && count(run.updated_count)
+    && run.new_count + run.updated_count <= run.incoming_count
+    && (!Object.hasOwn(run, "changed_pr_numbers") || (Array.isArray(run.changed_pr_numbers)
+      && run.changed_pr_numbers.length <= run.new_count + run.updated_count
+      // Only changes outside the rolling window can be omitted.
+      && run.new_count + run.updated_count - run.changed_pr_numbers.length <= value.total_cached_records - ids.size
+      && new Set(run.changed_pr_numbers).size === run.changed_pr_numbers.length
+      && run.changed_pr_numbers.every((id) => ids.has(id))))
+    && value.incoming_count === ids.size && value.latest_scan.updated_pr_numbers.length === 0
+    && value.prs.every((row) => Date.parse(row.merged_at_full) >= start)
+    && value.pending_enrichment_pr_numbers.every((id) => ids.has(id));
+}
+
 export function sanitizeScheduledScanArtifact(value) {
   const safe = isPlainObject(value) ? value : {};
   const latestScan = isPlainObject(safe.latest_scan) ? safe.latest_scan : {};
@@ -366,6 +512,8 @@ export function sanitizeScheduledScanArtifact(value) {
   const artifactPrNumbers = Array.isArray(safe.prs)
     ? safe.prs.map((record) => record?.pr_number)
     : [];
+  const touched = new Set(touchedPrNumbers);
+  const through = Date.parse(safe.generated_at);
   const sourceShapeValid = safe.source_shape_valid !== false
     && isTimestampString(safe.generated_at)
     && isTimestampString(safe.merged_since)
@@ -380,20 +528,27 @@ export function sanitizeScheduledScanArtifact(value) {
     && safe.latest_scan.total_results >= touchedPrNumbers.length
     && validNumberArray(safe.latest_scan.new_pr_numbers)
     && validNumberArray(safe.latest_scan.updated_pr_numbers)
-    && new Set(touchedPrNumbers).size === touchedPrNumbers.length
+    && touched.size === touchedPrNumbers.length
     && Array.isArray(safe.checkpoint_blocked_reasons)
     && safe.checkpoint_blocked_reasons.every((reason) => typeof reason === "string" && reason.length > 0)
     && validNumberArray(safe.pending_enrichment_pr_numbers)
+    && new Set(safe.pending_enrichment_pr_numbers).size === safe.pending_enrichment_pr_numbers.length
     && Array.isArray(safe.warnings)
     && safe.warnings.every((warning) => typeof warning === "string" && warning.length > 0)
     && Array.isArray(safe.prs)
-    && safe.prs.every((record) => isPlainObject(record)
-      && Number.isSafeInteger(record.pr_number) && record.pr_number > 0)
+    && safe.prs.every((record) => validRecord(record, safe.owner, safe.repo, through))
     && new Set(artifactPrNumbers).size === artifactPrNumbers.length
     && artifactPrNumbers.length === touchedPrNumbers.length
-    && artifactPrNumbers.every((prNumber) => touchedPrNumbers.includes(prNumber));
+    && artifactPrNumbers.every((prNumber) => touched.has(prNumber))
+    && validSnapshotWindow(safe, touched);
 
   return {
+    ...(safe.snapshot_kind === "rolling" ? {
+      snapshot_kind: "rolling",
+      batch_id: safe.batch_id,
+      row_count: safe.row_count,
+      source_run: sourceShapeValid ? { ...safe.source_run } : null,
+    } : {}),
     schema_version: Number.isSafeInteger(safe.schema_version) ? safe.schema_version : null,
     // Unlike durable-state recovery, artifact identity is a trust signal. Keep
     // missing values missing so the import gate cannot mistake them for the

@@ -1,0 +1,112 @@
+/* Keep the title, description and evidence in the same reading order at every width. */
+.change .row__title {
+  line-height: var(--lh-snug);
+  font-weight: 600;
+}
+
+.change .row__num {
+  margin-inline-end: var(--s-1);
+  color: var(--text-3);
+  font-weight: 500;
+}
+
+.change .row__summary {
+  color: var(--text-2);
+  max-width: 100ch;
+}
+
+.change .row__meta {
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-1);
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.change__type {
+  color: var(--text-2);
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.change__status {
+  padding-inline-start: var(--s-3);
+  border-inline-start: 1px solid var(--spine);
+}
+
+.change__status[data-status="Build ancestry verified"] { color: var(--ok); }
+.change__status[data-status="Nightly intent"],
+.change__related { color: var(--nightly-hi); }
+.change__review { color: var(--warn); }
+.change__status[data-status="Revert reported"],
+.change__type[data-type="revert"] { color: var(--danger); }
+
+.change .detail {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.change__analysis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--s-3) var(--s-6);
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: var(--s-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.change__asset-note {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+}
+
+.change__links,
+.change__history li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-1);
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+
+.change :is(.change__links, .change__history) a {
+  color: var(--nightly-hi);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.change :is(.change__links, .change__history) a:hover { color: var(--text-1); }
+
+.change__history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.change__history a {
+  flex: 1 1 min(100%, 16rem);
+  font-size: var(--fs-sm);
+}
+
+.change .inputrow { flex-wrap: wrap; }
+.change .inputrow .field { flex-basis: 10rem; }
+
+@media (max-width: 560px) {
+  .change .row__meta { gap: var(--s-1) var(--s-2); }
+  .change__status { padding: 0; border: 0; color: var(--text-2); }
+  .change__history a { flex-basis: 100%; }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .change :is(.change__links, .change__history) a {
+    display: inline-block;
+    padding-block: var(--s-3);
+    min-height: var(--tap);
+    min-width: 0;
+    max-width: 100%;
+  }
+}

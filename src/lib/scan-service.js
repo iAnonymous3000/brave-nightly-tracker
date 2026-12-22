@@ -27,7 +27,9 @@ function appendPendingEnrichmentRecords(searchPRs, retryRecords) {
       || record?.files_truncated === true) {
       continue;
     }
-    targets.push({ ...record, pr_number: prNumber });
+    // This is a new observation, not an old row being imported.
+    const { last_scanned_at: _oldScan, ...retry } = record;
+    targets.push({ ...retry, pr_number: prNumber });
     seen.add(prNumber);
   }
 
@@ -50,6 +52,7 @@ export async function runScan({
   pruneOptions = undefined,
   onPhase,
   onRateLimit,
+  coreRemaining,
   fetchImpl = fetch,
   fixtureLoader = defaultFixtureLoader,
 } = {}) {
@@ -60,6 +63,7 @@ export async function runScan({
   let checkpointSafe = true;
   const checkpointBlockedReasons = [];
   let pendingEnrichmentPrNumbers = [];
+  let quotaExhausted = false;
 
   if (useFixtures) {
     onPhase?.("Loading sample PRs\u2026");
@@ -98,7 +102,12 @@ export async function runScan({
       checkpointSafe = false;
       checkpointBlockedReasons.push("GitHub search marked the results as incomplete.");
     }
-    if (search.assemblyIncomplete) {
+    if (search.countChanged) {
+      const reason = "GitHub's result count changed during the scan. Try again to get a consistent set of PRs.";
+      warnings.push(reason);
+      checkpointSafe = false;
+      checkpointBlockedReasons.push(reason);
+    } else if (search.assemblyIncomplete) {
       warnings.push(
         `GitHub reported ${search.totalCount} merged PRs for this window but only ${search.prs.length} could be assembled; the gap is unknown.`
       );
@@ -123,6 +132,7 @@ export async function runScan({
       existingByNumber,
       token,
       onRateLimit,
+      coreRemaining,
       fetchImpl,
       onProgress: ({ index, total }) => onPhase?.(`Reading changed files ${index + 1}/${total}\u2026`),
       // Keep all search records, but spend the rate-limit budget only on records
@@ -133,9 +143,11 @@ export async function runScan({
     });
 
     if (enrichment.failedPRNumbers.length) {
+      quotaExhausted = enrichment.quotaExhausted;
       pendingEnrichmentPrNumbers = [...new Set(enrichment.failedPRNumbers)].sort((left, right) => left - right);
       const noun = pendingEnrichmentPrNumbers.length === 1 ? "PR" : "PRs";
-      warnings.push(`Changed-file details for ${pendingEnrichmentPrNumbers.length} ${noun} couldn\u2019t be read; the next scan will retry them.`);
+      const next = quotaExhausted ? "Retry after GitHub's rate limit resets." : "Queued for retry.";
+      warnings.push(`Changed-file details for ${pendingEnrichmentPrNumbers.length} ${noun} couldn\u2019t be read. ${next}`);
     }
 
     const needsClassification = enrichment.prs.filter((pr) => {
@@ -154,7 +166,7 @@ export async function runScan({
     incoming = enrichment.prs.map((pr) => {
       const previous = existingByNumber.get(pr.pr_number);
       const inputHash = buildClassificationInputHash(pr);
-      const classification = previous && previous.classification_input_hash === inputHash
+      const classification = previous?.category && previous.confidence != null && previous.classification_input_hash === inputHash
         ? {
             pr_number: pr.pr_number,
             category: previous.category,
@@ -183,6 +195,9 @@ export async function runScan({
 
   const mergedRecords = mergePRRecords(existingRecords, incoming, scanAt);
   const protectedNumbers = new Set(starred instanceof Set ? starred : (starred || []));
+  // Even when an older snapshot fills the cache, never record a receipt
+  // for a merge that was pruned in the very same transaction.
+  for (const pr of incoming) protectedNumbers.add(pr.pr_number);
   for (const prNumber of pendingEnrichmentPrNumbers) protectedNumbers.add(prNumber);
   const prunedRecords = pruneCachedRecords(mergedRecords, protectedNumbers, pruneOptions);
   const nextHistory = mergeScanHistory(scanHistory, incoming, scanAt, existingRecords);
@@ -200,5 +215,6 @@ export async function runScan({
     checkpointSafe,
     checkpointBlockedReasons,
     pendingEnrichmentPrNumbers,
+    quotaExhausted,
   };
 }

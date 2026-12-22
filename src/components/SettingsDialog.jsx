@@ -1,11 +1,7 @@
+import ReviewBackup from "./ReviewBackup.jsx";
 import Dialog from "./Dialog.jsx";
 import ToggleSwitch from "./ToggleSwitch.jsx";
 
-/**
- * Settings covers exactly three things: the optional GitHub token, the sample-data
- * switch, and the destructive queue-maintenance actions that should never sit a
- * mis-click away from the review flow.
- */
 export default function SettingsDialog({
   panelId,
   settings,
@@ -19,7 +15,7 @@ export default function SettingsDialog({
   onToggleFixtures,
   onResetSeen,
   seenCount,
-  scheduledScanBranch,
+  onRestore,
   onClose,
 }) {
   const fixtureDescriptionId = "fixture-mode-description";
@@ -44,8 +40,8 @@ export default function SettingsDialog({
             Optional GitHub token
           </label>
           <div className="setting__desc">
-            Raises your GitHub rate limit and lets the app read scheduled scan results from the{" "}
-            <code>{scheduledScanBranch}</code> branch of a private repo.
+            The published snapshot is public. A token increases your GitHub budget for manual scans.
+            No write access is needed.
           </div>
         </div>
         <div className="inputrow">
@@ -91,6 +87,8 @@ export default function SettingsDialog({
           disabled={scanBusy}
         />
       </div>
+
+      <ReviewBackup key={String(settings.useFixtures)} sample={settings.useFixtures} onRestore={onRestore} />
 
       <div className="setting">
         <div>

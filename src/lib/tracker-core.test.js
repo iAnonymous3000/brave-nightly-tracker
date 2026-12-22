@@ -439,11 +439,10 @@ describe("truncated file evidence in prompts", () => {
   });
 
 
-  test("a zero count would have claimed exact evidence", () => {
-    // Pins why null matters: the same record with 0 renders a false exact count.
+  test("a legacy zero never overrides a truncated file list", () => {
     const prompt = buildLeoPostPrompt([{ ...truncatedPR, changed_files_count: 0 }]);
-    expect(prompt).toContain('"changed_files_count": 0');
-    expect(prompt).not.toContain("at least 200");
+    expect(prompt).not.toContain('"changed_files_count": 0');
+    expect(prompt).toContain("at least 200");
   });
 });
 
@@ -571,7 +570,7 @@ describe("pruneCachedRecords age", () => {
     expect(pruned.length).toBeLessThan(records.length);
   });
 
-  test("records carrying Nightly intent are never pruned", () => {
+  test("older Nightly observations win over other old entries when there is room", () => {
     const records = [
       ...Array.from({ length: 600 }, (_, index) => oldRecord(index + 1)),
       oldRecord(9001, {
@@ -601,5 +600,59 @@ describe("pruneCachedRecords age", () => {
   test("disabling pruning returns the records untouched", () => {
     const records = Array.from({ length: 600 }, (_, index) => oldRecord(index + 1));
     expect(pruneCachedRecords(records, [], { now, enabled: false })).toHaveLength(600);
+  });
+});
+
+describe("observation order and evidence retention", () => {
+  const old = "2026-08-20T00:00:00Z";
+  const fresh = "2026-08-22T00:00:00Z";
+  const generated = "2026-08-25T00:00:00Z";
+  const row = {
+    pr_number: 101, title: "Current title", last_scanned_at: fresh, updated_at: old,
+    milestone: "1.103.x - Beta", key_paths: [], file_evidence_complete: false,
+  };
+  const complete = {
+    ...row, title: "Old title", last_scanned_at: old, milestone: "1.103.x - Nightly",
+    file_evidence_complete: true, changed_files_count: 1, key_paths: ["browser/foo.cc"],
+  };
+
+  test("a later snapshot containing an older observation cannot roll back metadata", () => {
+    const [merged] = mergePRRecords([row], [complete], generated);
+    expect(merged).toMatchObject({
+      title: "Current title", milestone: row.milestone, last_scanned_at: fresh,
+      nightly_intent_observed_at: old, changed_files_count: 1, file_evidence_complete: true,
+    });
+    expect(mergeScanHistory([], [complete], generated, [row])[0].updated_pr_numbers).toEqual([101]);
+    expect(mergePRRecords([], [complete], generated)[0].last_scanned_at).toBe(old);
+  });
+
+  test("failed enrichment retains evidence only for the same revision", () => {
+    expect(mergePRRecords([complete], [row], fresh)[0]).toMatchObject({
+      title: "Current title", key_paths: complete.key_paths, file_evidence_complete: true,
+    });
+    const [changed] = mergePRRecords([{ ...complete, merge_commit_sha: "a".repeat(40) }],
+      [{ ...row, merge_commit_sha: "b".repeat(40) }], fresh);
+    expect(changed.file_evidence_complete).toBe(false);
+    expect(changed.changed_files_count).toBeUndefined();
+  });
+
+  test("an earlier documented observation beats both the legacy scan and a promoted milestone", () => {
+    expect(applyNightlyIntent(row, complete, fresh).nightly_intent_observed_at).toBe(old);
+    const promoted = { ...row, file_evidence_complete: true };
+    expect(mergePRRecords([promoted], [complete], generated)[0].nightly_intent_observed_at).toBe(old);
+    const stamped = { ...row, nightly_intent_observed_at: fresh, nightly_intent_milestone: complete.milestone };
+    expect(applyNightlyIntent(stamped, complete, generated).nightly_intent_observed_at).toBe(old);
+  });
+
+  test("Nightly intent and merge recency cannot unbound browser retention", () => {
+    const rows = Array.from({ length: 750 }, (_, n) => ({
+      ...applyNightlyIntent(complete, null, old), pr_number: n + 1,
+      merged_at_full: new Date(Date.parse(old) + n * 1000).toISOString(),
+    }));
+    const kept = pruneCachedRecords(rows, [1], { now: new Date(fresh) });
+    expect(kept).toHaveLength(500);
+    expect(kept.map((p) => p.pr_number)).toEqual(expect.arrayContaining([1, 750]));
+    expect(kept.find((p) => p.pr_number === 2)).toBeUndefined();
+    expect(pruneCachedRecords(rows, [], { enabled: false })).toHaveLength(750);
   });
 });

@@ -1,0 +1,103 @@
+.feed-summary { padding-block: var(--s-6) 0; }
+.feed-summary__line, .feed-summary__range {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+}
+.feed-summary__line h2 {
+  font-size: 1.5rem;
+  color: var(--text-1);
+  font-weight: 620;
+  line-height: var(--lh-tight);
+  letter-spacing: -.025em;
+}
+.feed-summary__line a {
+  color: var(--nightly-hi);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.feed-summary__line a:hover { text-decoration: underline; }
+.feed-summary__range, .feed-summary__hint, .feed-summary__warning {
+  color: var(--text-2);
+  line-height: var(--lh-snug);
+  font-size: var(--fs-sm);
+  margin-top: var(--s-2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.feed-summary__hint { color: var(--text-3); padding-bottom: var(--s-1); }
+.feed-summary__warning { color: var(--warn); }
+.view-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
+  margin-top: var(--s-3);
+  border-bottom: 1px solid var(--line-strong);
+}
+.view-list button {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-content: space-between;
+  min-height: 44px;
+  padding: var(--s-2) 0;
+  color: var(--text-2);
+  font-weight: 550;
+  font-size: var(--fs-base);
+  cursor: pointer;
+  text-align: left;
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  overflow-wrap: anywhere;
+}
+.view-list button:hover { color: var(--text-1); }
+.view-list button[aria-pressed="true"] { color: var(--nightly-hi); border-color: var(--nightly); }
+.view-list button span { font: var(--fs-meta) var(--font-mono); }
+.view-list button[aria-pressed="false"] span { color: var(--text-3); }
+.rail--expandable { flex-wrap: wrap; width: auto; }
+.rail--expandable .chip { max-width: 100%; white-space: normal; }
+.backup-controls { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.feed-summary ~ main .entry:not(.entry--head) { content-visibility: auto; contain-intrinsic-block-size: auto 104px; }
+@media (width <= 700px) {
+  .feed-summary { padding-top: var(--s-4); }
+  .view-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--s-4); }
+  .view-list button { font-size: var(--fs-sm); gap: var(--s-1); }
+  .view-list button[aria-pressed="true"] { background: var(--nightly-wash); }
+  .view-list { gap: 0 var(--s-2); }
+  .view-list button { padding-inline: var(--s-1); }
+  .feed-summary__range { font-size: var(--fs-meta); }
+  .feed-summary__line h2 { font-size: var(--fs-lg); }
+  .rail--expandable { gap: var(--s-1); }
+  .rail--expandable .chip { min-height: 44px; padding-inline: var(--s-2); }
+}
+.shell .mobile-refine { display: none; }
+@media (max-width: 700px) {
+  .shell[data-feed] .topbar__inner { gap: var(--s-1); padding-block: var(--s-2); }
+  .shell[data-feed] .brand { flex: 1 1 8rem; }
+  .shell[data-feed] .brand__sub, .shell[data-feed] .topbar__kbd { display: none; }
+  .shell[data-feed] .topbar__actions { flex: 0 1 auto; }
+  .shell[data-feed] .brand__title { white-space: normal; font-size: var(--fs-base); }
+  .shell[data-feed] .topbar__actions > .btn--primary { width: 44px; min-width: 44px; flex: 0 0 auto; padding: 0; }
+  .shell[data-feed] .topbar__actions > .btn--primary span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .shell[data-feed] .mobile-refine { display: inline-flex; }
+  .shell[data-feed] .search { flex: 1 1 9rem; }
+  .shell[data-feed][data-more] .search { flex-basis: calc(100% - 8rem); }
+  .shell[data-feed]:not([data-more]) :is(.noisetoggle, .segmented, .rail__sep) { display: none; }
+  .shell[data-feed]:not([data-more]) .chip:not([data-filter="unread"], [data-filter="since-scan"], [data-filter="starred"], [aria-pressed="true"]) { display: none; }
+  .shell[data-feed] .rail--expandable .chip { gap: var(--s-1); }
+}
+@media (max-width: 365px) {
+  .shell[data-feed] .brand { flex: 1 1 6rem; }
+  .shell[data-feed] .brand__home { padding-left: 0; }
+  .shell[data-feed] .brand__mark { display: none; }
+  .shell[data-feed] .rail--expandable .chip { padding-inline: 6px; }
+}

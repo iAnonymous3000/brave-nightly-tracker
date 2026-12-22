@@ -104,8 +104,8 @@ async function collectCspFindings() {
     if (!prodCsp.includes("font-src 'self';")) {
       cspFindings.push("PROD_CSP font-src must stay restricted to 'self'.");
     }
-    if (!prodCsp.includes("connect-src 'self' https://api.github.com;")) {
-      cspFindings.push("PROD_CSP connect-src must stay restricted to 'self' and https://api.github.com.");
+    if (!prodCsp.includes("connect-src 'self' https://api.github.com https://raw.githubusercontent.com/iAnonymous3000/brave-nightly-tracker/scan-data/data/queue-snapshot.json;")) {
+      cspFindings.push("PROD_CSP connect-src must stay restricted to this app, GitHub API and its exact public feed path.");
     }
     if (/script-src[^;]*'unsafe-inline'/.test(prodCsp)) {
       cspFindings.push("PROD_CSP script-src must not include 'unsafe-inline'.");
@@ -116,6 +116,41 @@ async function collectCspFindings() {
   }
 
   return cspFindings;
+}
+
+async function collectReleaseFindings() {
+  const [ci, deploy, monitor, playwright] = await Promise.all([
+    ".github/workflows/ci.yml", ".github/workflows/deploy-pages.yml",
+    ".github/workflows/monitor.yml", "playwright.config.js",
+  ].map((path) => readFile(join(root, path), "utf8")));
+  const findings = [];
+  const [build, rest = ""] = deploy.split(/^ {2}deploy:$/m);
+  const [release, smoke = ""] = rest.split(/^ {2}smoke:$/m);
+
+  if (/^ {2}push:/m.test(ci) || !/^ {2}pull_request:/m.test(ci) || !/^ {2}workflow_call:/m.test(ci)
+    || !build.includes("uses: ./.github/workflows/ci.yml") || !build.includes("github.ref == 'refs/heads/main'")) {
+    findings.push("Run CI once on PRs and reuse it for main-only releases.");
+  }
+  const stages = ci.split(/^ {6}- name:/m);
+  const required = [
+    "run: npm run check", "manifest=$(node scripts/smoke-pages.mjs --manifest)",
+    'PLAYWRIGHT_DIST: "1"\n        run: npm run test:e2e', 'test "$tested" = "$MANIFEST"',
+    "uses: actions/upload-pages-artifact@",
+  ].map((step) => stages.findIndex((stage) => stage.includes(step)));
+  if (required.some((index, i) => index <= (required[i - 1] ?? 0))
+    || required.slice(0, -1).some((index) => /^\s*if:/m.test(stages[index]))
+    || !stages[required.at(-1)]?.includes("path: dist")
+    || /continue-on-error:|if: always\(\)|npm run build/.test(ci)
+    || !playwright.includes("process.env.PLAYWRIGHT_DIST") || !playwright.includes("npm run preview")
+    || !/^ {4}needs: build$/m.test(release) || !release.includes("uses: actions/deploy-pages@")) {
+    findings.push("Only deploy the production artifact that passed the full check and browser tests.");
+  }
+  if (/: write\b|secrets\./.test([ci, build, smoke, monitor].join("\n"))
+    || !smoke.includes("needs: [build, deploy]") || !smoke.includes("run: node scripts/smoke-pages.mjs")
+    || !/^ {2}schedule:$/m.test(monitor) || !monitor.includes("run: node scripts/monitor-feed.mjs")) {
+    findings.push("Keep CI, the live Pages smoke test, and independent daily feed monitoring read-only.");
+  }
+  return findings;
 }
 
 async function collectWorkflowFindings() {
@@ -169,6 +204,7 @@ const files = (await Promise.all(scanRoots.map((path) => collectFiles(path)))).f
 const findings = [
   ...await collectCspFindings(),
   ...await collectWorkflowFindings(),
+  ...await collectReleaseFindings(),
 ];
 
 for (const file of files) {
