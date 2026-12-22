@@ -11,15 +11,29 @@ const tree = [
 const spaces = "++++id=102 button FOCUSABLE class_name=WorkspacesTabStripButton name=Spaces offset_container_id=87 (0, 1)-(40, 38) action=press";
 
 async function checkWorkspace(value, choice, inspect = () => {}) {
+  const refresh = vi.fn();
+  const old = { dispose: vi.fn(), isConnected: false };
   const page = {
     setDefaultTimeout: vi.fn(), goto: vi.fn(), close: vi.fn().mockResolvedValue(),
-    locator: () => ({ inputValue: () => choice, click: vi.fn(), innerText: () => value }),
+    waitForTimeout: vi.fn(), waitForFunction: (check, node) => expect(check(node)).toBe(true),
+    locator: () => ({
+      inputValue: () => choice, isChecked: () => true, click: refresh, elementHandle: () => old,
+      innerText: () => typeof value === "function" ? value() : value,
+    }),
   };
   const result = await probeWorkspaces({ newPage: async () => page });
   expect(page.close).toHaveBeenCalledOnce();
-  inspect(result.detail);
+  inspect(result.detail, refresh.mock.calls.length);
+  expect(old.dispose).toHaveBeenCalledTimes(refresh.mock.calls.length - 1);
   return result.state;
 }
+
+test("a root-only Linux tree triggers bounded refresh, never a negative observation", async () => {
+  const root = tree.split("\n")[0];
+  const later = vi.fn().mockReturnValueOnce(root).mockReturnValue(tree + "\n" + spaces);
+  expect(await checkWorkspace(later, "Enabled", (_, n) => expect(n).toBe(2))).toBe("present");
+  expect(await checkWorkspace(root, "Disabled", (_, n) => expect(n).toBe(4))).toBe("inconclusive");
+});
 
 test("workspaces requires an actionable native button in the horizontal strip", async () => {
   expect(await checkWorkspace(tree + "\n" + spaces, "Enabled")).toBe("present");

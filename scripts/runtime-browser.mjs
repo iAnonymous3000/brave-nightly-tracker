@@ -14,7 +14,7 @@ import { probeAccountSearch, probeAliasPromo, probeWelcomeImport, seedImportSour
 import { probeNewsNavigation, probeWayback, probeReadingList } from "./probes/content-ui.mjs";
 import { probeLeoLayout, probeLeoTriggers, probeLeoFiles, probeWorkspaces } from "./probes/leo.mjs";
 import { probeTabReset, probeSharedDuplicate, tabFixtureOptions } from "./probes/tab-actions.mjs";
-import { probeLabel } from "./probes/labels.mjs";
+import { probeLabel, probeNamedSwitch } from "./probes/labels.mjs";
 import { tabCycleMru, copyCleanSelection } from "./probes/shortcuts.mjs";
 
 const probes = {
@@ -36,6 +36,9 @@ const probes = {
   "shared-duplicate": probeSharedDuplicate,
   "tab-cycle": tabCycleMru,
   "copy-selection": copyCleanSelection,
+  "appearance-switch": probeNamedSwitch,
+  "get-started-switch": probeNamedSwitch,
+  "content-switch": probeNamedSwitch,
   "settings-label": probeLabel,
   "newtab-label": probeLabel,
   "leo-label": probeLabel,
@@ -61,6 +64,7 @@ async function openBrowser(folder, options) {
     ignoreDefaultArgs: tabFixture?.ignoreDefaultArgs,
     args: [
       ...(tabFixture?.args || []),
+      ...(options.fixture === "native-ui" ? ["--force-renderer-accessibility=complete"] : []),
       "--no-first-run", "--no-default-browser-check", "--lang=en-US", "--disable-sync",
       "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability",
       "--disable-breakpad", "--use-mock-keychain", "--password-store=basic", "--host-resolver-rules=MAP * ~NOTFOUND",

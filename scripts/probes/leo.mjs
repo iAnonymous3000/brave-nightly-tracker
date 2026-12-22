@@ -202,10 +202,36 @@ export async function probeWorkspaces(context) {
     const choice = await flag.inputValue();
     stage = "open accessibility diagnostics";
     await page.goto("chrome://accessibility/", { waitUntil: "domcontentloaded" });
+    // On Linux AXPlatformNodeAuraLinux::CreateAtkObject withholds the
+    // descendants of the browser window unless kNativeAPIs is active.
+    // Only the dedicated disposable diagnostic instance may enable this.
+    if (process.platform === "linux") {
+      stage = "confirm native accessibility support";
+      const native = page.locator("input#native");
+      if (!await native.isChecked() && await native.isEnabled()) await native.check();
+      if (!await native.isChecked()) return inconclusive("Native accessibility support is unavailable.");
+    }
     stage = "show native browser tree";
-    await page.locator('button[id^="browser_"][id$="-showOrRefreshTree"]').click();
+    const refresh = page.locator('button[id^="browser_"][id$="-showOrRefreshTree"]');
+    const output = page.locator('pre[id^="browser_"][id$="-tree"]');
+    await refresh.click();
     stage = "read native browser tree";
-    const tree = await page.locator('pre[id^="browser_"][id$="-tree"]').innerText();
+    let tree = await output.innerText();
+    // Each refresh replaces the pre element. Wait for the old response
+    // to detach so an in-flight update cannot be counted twice.
+    for (const delay of [200, 500, 1000]) {
+      if (tree.includes("class_name=BraveNewTabButton ")) break;
+      stage = "refresh incomplete native browser tree";
+      await page.waitForTimeout(delay);
+      const old = await output.elementHandle();
+      try {
+        await refresh.click();
+        await page.waitForFunction((node) => !node.isConnected, old, { timeout: 1500 });
+      } finally {
+        await old.dispose();
+      }
+      tree = await output.innerText();
+    }
     const state = workspaceButtonState(tree);
     if (state === "present") return { state, detail: "The horizontal tab strip exposed a visible, focusable Spaces button with a press action." };
     if (state === "absent" && ["Default (Disabled)", "Disabled"].includes(choice)) {

@@ -26,3 +26,30 @@ export async function probeLabel(context, spec) {
   }
   return { state: "inconclusive", detail: "Could not establish a unique replacement label on the intended page." };
 }
+
+const settings = {
+  "appearance-switch": "chrome://settings/appearance",
+  "content-switch": "chrome://settings/braveContent",
+  "get-started-switch": "chrome://settings/getStarted",
+};
+
+export async function probeNamedSwitch(context, spec) {
+  const url = settings[spec.action];
+  let page;
+  try {
+    if (!url || !spec.expected) throw new Error("Unknown settings view");
+    page = await context.newPage();
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    const toggle = page.getByRole("switch", { name: spec.expected, exact: true });
+    await toggle.waitFor({ state: "visible", timeout: 4000 });
+    const checked = await toggle.getAttribute("aria-checked");
+    if (page.url() === url && await toggle.isEnabled() && ["true", "false"].includes(checked)) {
+      return { state: "present", enabled: checked === "true", detail: "Read the single matching enabled Settings switch." };
+    }
+  } catch {
+    // An ambiguous, disabled, missing or hidden setting is insufficient.
+  } finally {
+    await page?.close().catch(() => {});
+  }
+  return { state: "inconclusive", detail: "The named switch could not be verified." };
+}

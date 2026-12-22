@@ -38,7 +38,7 @@ const recipes = [
     "Local CSV attachment in Leo", "The input accepts a synthetic text CSV and rejects a binary control with the same extension. No file was sent."],
   ["spaces", /workspaces phase 2|spaces (?:tab strip )?button/i, "browser/ui/views/frame/brave_tab_strip_region_view.cc",
     "Spaces button", "The native tab strip exposes a focusable Spaces button. Creating or restoring a workspace is untested.",
-    { flagId: "brave-workspace", flag: "Workspaces" }],
+    { flagId: "brave-workspace", flag: "Workspaces", fixture: "native-ui" }],
   ["tab-reset", /reset pinned tabs/i, "/tabs/pinned_tab_reset_utils.cc",
     "Reset a pinned tab with the close shortcut", "Ctrl+W resets the pinned tab in a synthetic session, including when sharing is explicitly disabled.",
     { ...tabs, independent: true }],
@@ -71,6 +71,28 @@ const recipes = [
   ["android-frequent", /Show frequently visited/i, "/android/strings/android_brave_strings.grd",
     "Frequently visited setting", "The Settings label reads “Show frequently visited” without the previous suffix.", android],
 ];
+
+// Match a new named control to the code of one specific settings page.
+// Incoming text never chooses the browser route.
+const settingPages = [
+  ["appearance", "/settings/(?:brave_)?appearance_page/"],
+  ["content", "/settings/brave_content_page/"],
+  ["get-started", "/settings/getting_started_page/"],
+].map(([name, path]) => [name, new RegExp(path)]);
+
+function newSwitch(pr, paths) {
+  const pages = settingPages.filter(([, test]) =>
+    paths.some((path) => test.test(path) && /\.(?:html|ts)$/.test(path) && !/test/.test(path)));
+  if (pages.length !== 1) return null;
+  const match = /^(?:\[Settings\]\s*)?(?:add|introduce|show) (?:a |an )?(?:new )?["“]([\p{L}\p{N}][\p{L}\p{N} ’'(),.!?-]{2,99})["”] (?:setting|toggle|switch)\.?$/iu.exec(pr.title);
+  if (!match || match[1].trim() !== match[1]) return null;
+  const expected = match[1];
+  return {
+    id: pages[0][0] + "-switch", title: `“${expected}” switch`,
+    expected, setting: true,
+    description: "The named Settings switch was visible and enabled. The check reads its initial value without changing the preference or testing the underlying behavior.",
+  };
+}
 
 const surfaces = [
   ["welcome-import", "/brave_welcome_page_strings.grdp", "Welcome import step"],
@@ -110,7 +132,7 @@ export function recipeFor(pr) {
     (!mobile || options?.platform === "Android") && pattern.test(title)
       && paths.some((path) => path.endsWith(suffix)));
   if (matches.length > 1) return null;
-  if (!matches.length) return mobile ? null : labelChange(pr, paths);
+  if (!matches.length) return mobile ? null : newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
   return { id, title: name, description, ...options };
 }
