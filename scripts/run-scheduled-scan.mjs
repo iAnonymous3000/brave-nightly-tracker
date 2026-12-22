@@ -1,19 +1,16 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { runScan } from "../src/lib/scan-service.js";
 import {
+  assertScheduledScanStateSafeToUpdate,
   buildNextScheduledScanState,
   buildScheduledScanArtifact,
   resolveScheduledMergedSince,
   sanitizeScheduledScanState,
+  scheduledScanExitCode,
 } from "../src/lib/scheduled-scan.js";
-import {
-  normalizeClassification,
-  normalizeSearchItem,
-  pickKeyPaths,
-  shortDate,
-  isoDate,
-} from "../src/lib/tracker-core.js";
+import { isoDate } from "../src/lib/tracker-core.js";
+import { loadMockScanResults } from "../src/lib/mock-data.js";
 
 function parseArgs(argv) {
   const options = {};
@@ -41,16 +38,21 @@ function parseArgs(argv) {
   return options;
 }
 
-async function readJsonFile(filePath) {
+// A missing state file is a legitimate first run. A present but unreadable file
+// is durable evidence we must preserve: treating it as "no state" would let the
+// default seven-day lookback overwrite years of recorded Nightly intent.
+async function readJsonFileOrNull(filePath) {
   try {
     const raw = await readFile(filePath, "utf8");
     return JSON.parse(raw);
   } catch (error) {
-    if (error?.code === "ENOENT") return null;
+    if (error?.code === "ENOENT") return undefined;
     if (error instanceof SyntaxError) {
-      throw new Error(`Could not parse JSON file "${filePath}": ${error.message}`, {
-        cause: error,
-      });
+      throw new Error(
+        `Scheduled scan state at "${filePath}" is corrupt; refusing to overwrite it (${error.message}). `
+        + "Restore a known-good revision or explicitly replace the file before retrying.",
+        { cause: error }
+      );
     }
     throw error;
   }
@@ -58,35 +60,14 @@ async function readJsonFile(filePath) {
 
 async function writeJsonFile(filePath, value) {
   await mkdir(dirname(filePath), { recursive: true });
-  await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
-}
-
-async function loadNodeMockScanResults() {
-  const fixturePath = new URL("../src/fixtures/mock-scan.json", import.meta.url);
-  const raw = await readFile(fixturePath, "utf8");
-  const mockScan = JSON.parse(raw);
-  const searchItems = mockScan.search.items.map(normalizeSearchItem);
-
-  return searchItems.map((item) => {
-    const detail = mockScan.details[String(item.pr_number)] || {};
-    const files = mockScan.files[String(item.pr_number)] || [];
-    const classification = normalizeClassification(mockScan.classifications[String(item.pr_number)], {
-      ...item,
-      changed_files_count: detail.changed_files ?? 0,
-      key_paths: pickKeyPaths(files),
-    });
-
-    return {
-      ...item,
-      merged_at: shortDate(detail.merged_at || item.merged_at_full),
-      merged_at_full: isoDate(detail.merged_at || item.merged_at_full),
-      changed_files_count: detail.changed_files ?? 0,
-      key_paths: pickKeyPaths(files),
-      file_paths: files.map((file) => file.filename),
-      ...classification,
-      classifier_source: "fixture",
-    };
-  });
+  const temporaryPath = `${filePath}.tmp-${process.pid}`;
+  try {
+    await writeFile(temporaryPath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+    await rename(temporaryPath, filePath);
+  } catch (error) {
+    await unlink(temporaryPath).catch(() => {});
+    throw error;
+  }
 }
 
 const options = parseArgs(process.argv.slice(2));
@@ -98,9 +79,26 @@ const outputFile = resolve(options["output-file"] || "data/latest-scheduled-scan
 const token = process.env.BRAVE_SCAN_GITHUB_TOKEN || process.env.GITHUB_TOKEN || "";
 const useFixtures = ["1", "true", "yes"].includes(String(options["use-fixtures"] || "").toLowerCase());
 
-const previousRaw = await readJsonFile(stateFile);
-const previousState = sanitizeScheduledScanState(previousRaw, { owner, repo });
-const mergedSince = options["merged-since"] || resolveScheduledMergedSince(previousState, now);
+// A fixture run writes fabricated records. Defaulting it to the production
+// state and artifact paths would let one mistyped command overwrite real scan
+// state, so require both destinations to be named explicitly.
+if (useFixtures && (!options["state-file"] || !options["output-file"])) {
+  throw new Error(
+    "--use-fixtures requires explicit --state-file and --output-file paths so fabricated records cannot overwrite production scan state."
+  );
+}
+
+if (options["merged-since"] && !isoDate(options["merged-since"])) {
+  throw new Error(`--merged-since value "${options["merged-since"]}" is not a parseable date.`);
+}
+
+const startupWarnings = [];
+const previousRaw = await readJsonFileOrNull(stateFile);
+if (previousRaw !== undefined) assertScheduledScanStateSafeToUpdate(previousRaw, { owner, repo, now });
+const previousState = sanitizeScheduledScanState(previousRaw ?? null, { owner, repo });
+const mergedSince = isoDate(options["merged-since"]) || resolveScheduledMergedSince(previousState, now);
+const pendingEnrichment = new Set(previousState.pending_enrichment_pr_numbers);
+const retryRecords = previousState.records.filter((record) => pendingEnrichment.has(record.pr_number));
 
 console.log(`Running scheduled scan for ${owner}/${repo}`);
 console.log(`Merged since: ${mergedSince}`);
@@ -112,14 +110,21 @@ const result = await runScan({
   owner,
   repo,
   existingRecords: previousState.records,
+  retryRecords,
   scanHistory: previousState.scan_history,
   starred: [],
   token,
   useFixtures,
   mergedSince,
   now,
-  fixtureLoader: useFixtures ? loadNodeMockScanResults : undefined,
+  fixtureLoader: useFixtures ? loadMockScanResults : undefined,
+  // The scheduled state is a committed JSON file, not browser storage. It has no
+  // quota to defend, and dropping history here would discard the Nightly
+  // evidence that no replay can rebuild.
+  pruneOptions: { enabled: false },
 });
+
+result.warnings = [...startupWarnings, ...result.warnings];
 
 const nextState = buildNextScheduledScanState({
   previousState,
@@ -129,6 +134,7 @@ const nextState = buildNextScheduledScanState({
   result,
   scanAt: result.scanAt,
 });
+assertScheduledScanStateSafeToUpdate(nextState, { owner, repo, now: new Date() });
 
 const artifact = buildScheduledScanArtifact({
   owner,
@@ -156,3 +162,12 @@ if (artifact.warnings.length) {
     console.log(`- ${warning}`);
   }
 }
+if (artifact.pending_enrichment_pr_numbers.length) {
+  const noun = artifact.pending_enrichment_pr_numbers.length === 1 ? "PR remains" : "PRs remain";
+  console.log(`::warning title=Pending file enrichment::${artifact.pending_enrichment_pr_numbers.length} ${noun} queued for retry.`);
+}
+
+// A soft-blocked scan produced useful diagnostics but not a trustworthy new
+// checkpoint. Make that distinction visible to Actions so the write job cannot
+// commit a no-progress state behind two green checks.
+process.exitCode = scheduledScanExitCode(artifact);

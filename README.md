@@ -1,5 +1,7 @@
 # Brave Nightly Change Tracker
 
+[Open Nightly Tracker](https://ianonymous3000.github.io/brave-nightly-tracker/)
+
 Track merged pull requests in `brave/brave-core`, surface what looks user-facing, suppress maintenance noise, and turn the strongest changes into Leo-assisted review and X-posting prompts.
 
 This project is built for a fast daily workflow:
@@ -63,56 +65,27 @@ This avoids shipping third-party LLM API keys inside the frontend while still gi
 - `src/lib/scan-service.js`: fetch -> enrich -> score -> merge pipeline
 - `src/lib/tracker-core.js`: heuristics, PR normalization, prompt generation, merge logic, storage keys
 - `src/lib/storage.js`: browser/app storage adapter
+- `src/lib/queue-state.js` keeps the live queue separate from sample data.
+- `src/lib/scheduled-scan.js` validates daily scan state and rejects incomplete or stale imports.
 
-There is also a `src/lib/classifier.js` module left in the repo as an experimental building block for future server-side model integrations, but it is not part of the current default workflow. The browser CSP intentionally does not allow direct `api.anthropic.com` calls, so treating that module as frontend runtime code would require an explicit policy change.
+This instance runs independently. It does not post to social accounts. A merge or Nightly milestone indicates development activity. Confirm availability in a specific build before describing a feature as shipped.
 
 ## Local development
 
-Requirements:
-
-- Node.js 20.11+ recommended
-- npm
-
-Install and run:
+Use Node.js 24 and npm. Run these commands from the repository root.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open:
-
-```text
-http://localhost:5173/
-```
-
-Useful scripts:
-
-```bash
-npm run dev
-npm run lint
-npm run test
-npm run build
-npm run security:check
-npm run security:audit
-npm run preview
-npm run scan:scheduled
-npm run check
-```
+Open [the local tracker](http://localhost:5173/).
 
 ## Settings
 
-The only runtime key used in the current product flow is an optional GitHub personal access token.
+You can scan public pull requests without a token. GitHub limits anonymous requests. For higher limits or to read the private `scan-data` branch, enter an optional GitHub token with read-only access to the tracker’s contents in Settings. The token stays in tab memory until you clear it or reload. The app sends it only to the GitHub API.
 
-Why you may want it:
-
-- raises GitHub rate limits
-- makes repeated daily scans more reliable
-- lets the app load scheduled scan artifacts from the `scan-data` branch when the repo is private
-- is kept only in current tab memory and cleared on reload
-- is sent only to GitHub API requests
-
-There is no Anthropic key flow in the main UI anymore.
+Review state lives in browser storage for this site. A different site or browser profile has its own queue, stars, overrides and reviewed items. Use sample data to try the controls without changing the live queue.
 
 ## How to use Brave Leo with this app
 
@@ -140,127 +113,27 @@ What the app itself should keep doing:
 - persistence
 - queue management
 
-## Private repo usage
-
-Keeping the repo private for now is a good choice.
-
-Important:
-
-- do not commit personal GitHub tokens
-- do not hardcode secrets in the source code
-- do not rely on persistent browser storage for sensitive tokens
-- treat this as a browser app, not a secret-safe backend
-
-Even in a private repo, anything a user enters into their own browser session is visible to that user locally.
-
 ## GitHub Pages
 
-This project is GitHub Pages friendly from a static hosting perspective:
-
-- Vite is configured with a relative base path
-- the repo includes a Pages deployment workflow
-- there is no client-side router that requires special fallback handling
-- the app no longer depends on a third-party model API key in the normal browser flow
-
-Current GitHub product caveat:
-
-- GitHub Pages can publish from private repositories on GitHub Pro, GitHub Team, GitHub Enterprise Cloud, and GitHub Enterprise Server
-- privately published Pages sites with access control require GitHub Enterprise Cloud
-
-### How to publish
-
-1. Push this project to GitHub.
-2. Go to `Settings` -> `Pages`.
-3. Set the source to `GitHub Actions`.
-4. Push to `main` or run the deployment workflow manually.
-
-Included workflows:
-
-- `.github/workflows/ci.yml`
-- `.github/workflows/deploy-pages.yml`
-- `.github/workflows/scheduled-scan.yml`
-
-### Important Pages limitation
-
-GitHub Pages can host the UI, but it does not give you a private backend.
-
-That means:
-
-- Pages is fine for this current heuristic + Leo-manual workflow
-- Pages is fine if each user enters their own GitHub token per session for extra rate limit
-- Pages is not the right place to embed shared secrets
-
-## Why `brave-core` is the right source
-
-`brave-core` is the right primary repo for this tracker because it is where Brave’s core browser work lands for desktop and mobile.
-
-Use `brave-core` as the source of truth for:
-
-- merged PR discovery
-- early Nightly feature detection
-- technical evidence for what actually shipped
-
-The GitHub Pulse page is useful as a human review surface, but the app should keep using GitHub’s API as the machine-readable source.
+Pushing to `main` runs CI and builds the public site with GitHub Actions. Only the contents of `dist/` are deployed. Keep private data, tokens and reports out of the build. The site reads its scheduled results from the personal repository at runtime.
 
 ## Scheduled scans
 
-The repo now includes a scheduled GitHub Actions job that runs once per day at `16:00 UTC` and can also be triggered manually.
+The Scheduled Scan workflow runs daily at 16:00 UTC and also supports manual runs. It reads the last successful checkpoint from `scan-data` and fetches merged `brave/brave-core` PRs with a six-hour overlap. The scan uses the read-only GitHub Actions token. Incomplete searches block checkpoint advancement. Records needing enrichment can be retried on later scans.
 
-What it does:
+A separate job checks that the previous scan has not changed and writes two files to `scan-data` on success.
 
-- loads the last successful scheduled scan checkpoint from a dedicated `scan-data` branch
-- fetches merged PRs since that checkpoint instead of always using a fixed rolling window
-- reuses the same heuristic scan pipeline as the UI
-- writes updated durable state to `data/scheduled-scan-state.json`
-- writes the latest scheduled scan artifact to `data/latest-scheduled-scan.json`
-- uploads those JSON files as a workflow artifact and pushes them back to `scan-data`
-- keeps the previous successful checkpoint if GitHub search results are truncated or incomplete
-- lets the app read `latest-scheduled-scan.json` and show the latest scheduled run, new since last successful scan, updated PR count, checkpoint status, and warnings directly in the UI
+- `data/scheduled-scan-state.json` holds scan history, cached records and retries.
+- `data/latest-scheduled-scan.json` holds the latest changes for the UI. Import requires a valid checkpoint from the past 36 hours.
 
-Notes:
-
-- the Action uses `secrets.BRAVE_SCAN_GITHUB_TOKEN` if provided, otherwise it falls back to the workflow `GITHUB_TOKEN`
-- using a real GitHub token is recommended for higher rate limits and more reliable daily scans
-- the scheduled state lives on `scan-data` so daily updates do not touch `main`
-- the app loads the scheduled artifact from the `scan-data` branch through the GitHub API, so a token may be required to view it when the repo is private
-- the tracker UI is now optimized for repeated daily use on desktop and mobile with clearer status feedback and accessible controls
+A daily scan does not change the application or trigger a new Pages build.
 
 ## Testing
 
-Automated coverage includes:
-
-- ESLint static analysis
-- security static checks for dangerous DOM and token-persistence patterns
-- npm dependency audit
-- tracker-core heuristics and prompt generation
-- GitHub client behavior
-- scan orchestration
-- component behavior for the main tracker UI
-- persistence and copy-to-Leo workflow interactions
-
-Run the full verification suite with:
+Run lint, static checks, dependency audit, unit and integration tests, and the production build. Then run the desktop and mobile browser tests.
 
 ```bash
 npm run check
+npx playwright install chromium
+npm run test:e2e
 ```
-
-## Suggested first use
-
-1. Start with `npm run dev`
-2. Open the app
-3. Add a GitHub token in settings
-4. Run a live scan
-5. Star or select the strongest PRs
-6. Copy a Leo prompt
-7. Paste into Brave Leo
-8. Mark reviewed items and keep building your posting queue
-
-## Future direction
-
-If you later want one-click fully automated summaries instead of a manual Leo step, the best next architecture is:
-
-- keep the scheduled GitHub Actions scan as the durable data collection layer
-- static JSON artifacts for the UI
-- optional server-side model integration with secrets stored in GitHub or a backend
-
-That would turn this into a stronger team-facing internal tool without putting model credentials in the browser.

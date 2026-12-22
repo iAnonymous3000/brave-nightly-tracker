@@ -19,6 +19,7 @@ export default defineConfig({
   projects: [
     {
       name: "iphone-13",
+      testMatch: /mobile-.*\.spec\.js/,
       use: {
         ...devices["iPhone 13"],
         browserName: "chromium",
@@ -26,12 +27,21 @@ export default defineConfig({
     },
     {
       name: "narrow-mobile",
+      testMatch: /mobile-.*\.spec\.js/,
       use: {
         browserName: "chromium",
         viewport: { width: 320, height: 568 },
         isMobile: true,
         hasTouch: true,
         deviceScaleFactor: 2,
+      },
+    },
+    {
+      name: "desktop",
+      testMatch: /desktop-.*\.spec\.js/,
+      use: {
+        browserName: "chromium",
+        viewport: { width: 1280, height: 900 },
       },
     },
   ],

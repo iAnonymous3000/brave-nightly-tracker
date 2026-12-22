@@ -1,0 +1,1642 @@
+/* ------------------------------------------------------------------------ *
+ * Layout and components.
+ *
+ * The queue is built as a ledger: a single spine runs down the left of the
+ * list, day markers sit on it, and every PR hangs off it. That structure is
+ * borrowed from `git log --graph`, which is the vernacular this data comes
+ * from, and it makes "what landed overnight" readable without a legend.
+ * ------------------------------------------------------------------------ */
+
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--ground);
+  color: var(--text-2);
+  padding-bottom: calc(var(--s-12) + env(safe-area-inset-bottom, 0px));
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding-inline: var(--s-6);
+}
+
+/* --- Top bar ----------------------------------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--ground) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: calc(var(--topbar-h) - 1px);
+  padding-block: var(--s-2);
+}
+
+.brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  /* Hugs its content: the home link's hit area and focus ring are sized
+     against this block, so it must not absorb the bar's free space. */
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+/* Mark and title are one link; the subtitle is queue metadata, not a label
+   for it, so it sits outside the link. The link's own box is the title line;
+   a pseudo-element positioned against the whole brand block carries the hit
+   area (49px tall) and the focus ring, so both cover mark, title and subtitle
+   and scale with text size. The mark is positioned against the block too, so
+   it stays centred on title + subtitle exactly as before. */
+.brand__home {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding-left: calc(30px + var(--s-3));
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand__home::after {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+  border-radius: var(--r-md);
+}
+
+.brand__home:hover .brand__title { color: var(--flame-hi); }
+
+.brand__home:focus-visible { outline: none; }
+
+.brand__home:focus-visible::after {
+  outline: 2px solid var(--flame);
+  outline-offset: 0;
+}
+
+.brand__mark {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: block;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 4px 14px rgba(167, 139, 250, 0.4));
+}
+
+.brand__title {
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-1);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand__sub {
+  /* Above the link's hit area: the subtitle is metadata, not part of the
+     control, and keeps its own tooltip for the truncated case. */
+  position: relative;
+  z-index: 1;
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  padding-left: calc(30px + var(--s-3));
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* Health chip: one line that stands in for the old artifact card + rate pills. */
+.healthchip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.healthchip__short {
+  display: none;
+}
+
+.healthchip:hover {
+  border-color: var(--raised-hi);
+  color: var(--text-2);
+}
+
+.healthchip[data-tone="warn"] {
+  border-color: var(--warn-edge);
+  color: var(--warn);
+  background: var(--warn-wash);
+}
+
+.healthchip[data-tone="danger"] {
+  border-color: var(--danger-edge);
+  color: var(--danger);
+  background: var(--danger-wash);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.dot--pulse {
+  animation: pulse 2.4s var(--ease) infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot--pulse { animation: none; }
+}
+
+/* --- Sub bar: search, sort, filters ------------------------------------ */
+
+.subbar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 20;
+  background: color-mix(in srgb, var(--ground) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.subbar__row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-block: var(--s-3) var(--s-2);
+}
+
+.search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search .field {
+  padding-left: 34px;
+  padding-right: 78px;
+  font-family: var(--font-sans);
+}
+
+.search__icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-4);
+  pointer-events: none;
+  display: flex;
+}
+
+.search__hint {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  pointer-events: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  padding: 1px 5px;
+  background: var(--sunken);
+}
+
+.search__clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Segmented control for sort. */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  flex-shrink: 0;
+}
+
+.segmented__btn {
+  min-height: 28px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.segmented__btn:hover {
+  color: var(--text-1);
+}
+
+.segmented__btn[aria-pressed="true"] {
+  background: var(--raised-hi);
+  color: var(--text-1);
+  box-shadow: inset 0 0 0 1px var(--text-4);
+}
+
+/* Filter rail: horizontally scrollable, never widens the document. */
+.railscroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  /* Room for the focus ring above the chips; the scroller's clip box ate it. */
+  padding-top: var(--s-1);
+  margin-top: calc(var(--s-1) * -1);
+  padding-bottom: var(--s-3);
+  margin-inline: calc(var(--s-6) * -1);
+  padding-inline: var(--s-6);
+  -webkit-overflow-scrolling: touch;
+}
+
+.rail {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  width: max-content;
+  min-width: 100%;
+}
+
+/* A horizontal scroller is a phone pattern; on a desktop it hid 44% of the
+   chips with no affordance. Wrap instead where there is room. */
+@media (width > 900px) {
+  .railscroll { overflow: visible; }
+
+  .rail {
+    flex-wrap: wrap;
+    width: auto;
+    min-width: 0;
+    row-gap: var(--s-2);
+  }
+}
+
+.rail__sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line-strong);
+  margin-inline: var(--s-2);
+  flex-shrink: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 30px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.chip:hover {
+  border-color: var(--line-strong);
+  color: var(--text-1);
+}
+
+.chip__swatch {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--chip-color, var(--text-3));
+  flex-shrink: 0;
+}
+
+.chip__count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip[data-empty="true"]:not([aria-pressed="true"], :hover, :focus-visible) {
+  color: var(--text-4);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--chip-color, var(--flame)) 55%, transparent);
+  background: color-mix(in srgb, var(--chip-color, var(--flame)) 14%, transparent);
+  color: var(--chip-color, var(--flame));
+}
+
+.chip[aria-pressed="true"] .chip__count {
+  color: inherit;
+}
+
+.noisetoggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-shrink: 0;
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* --- Notices ----------------------------------------------------------- */
+
+.notices:empty { display: none; }
+
+.notices {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-4);
+}
+
+.notice {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  border-left-width: 3px;
+  background: var(--surface);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+}
+
+.notice__body {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+
+.notice--danger {
+  border-left-color: var(--danger);
+  background: var(--danger-wash);
+}
+
+.notice--warn {
+  border-left-color: var(--warn);
+  background: var(--warn-wash);
+}
+
+.notice--ok {
+  border-left-color: var(--ok);
+  background: var(--ok-wash);
+}
+
+.notice--info {
+  border-left-color: var(--info);
+  background: var(--info-wash);
+}
+
+.notice--danger > svg { color: var(--danger); }
+.notice--warn > svg { color: var(--warn); }
+.notice--ok > svg { color: var(--ok); }
+.notice--info > svg { color: var(--info); }
+
+.notice .btn {
+  flex-shrink: 0;
+}
+
+/* --- Health panel ------------------------------------------------------ */
+
+.panel {
+  margin-top: var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.panel__title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.panel__body {
+  padding: var(--s-4);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.statgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--s-4) var(--s-5);
+}
+
+/* Reserve two label lines so the numbers below them share a baseline. */
+.statgrid .stat__label {
+  min-height: 2.4em;
+}
+
+.panel__source {
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  overflow-wrap: anywhere;
+}
+
+.stat__label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-4);
+  margin-bottom: var(--s-1);
+}
+
+.stat__value {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.stat__value--num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-lg);
+  line-height: 1.1;
+}
+
+.meterlist {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.meter__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-3);
+}
+
+.meter__track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.meter__fill {
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: var(--ok);
+  transition: width var(--dur) var(--ease);
+}
+
+.meter__fill[data-tone="warn"] { background: var(--warn); }
+.meter__fill[data-tone="danger"] { background: var(--danger); }
+
+/* --- The ledger -------------------------------------------------------- */
+
+.ledger {
+  margin-top: var(--s-5);
+}
+
+/* Every entry shares one grid so the spine stays a single unbroken line. */
+.entry {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+}
+
+.entry__rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+/* The spine itself. */
+.entry__rail::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--spine);
+}
+
+.entry:first-child .entry__rail::before {
+  top: 14px;
+}
+
+.entry:last-child .entry__rail::before {
+  bottom: calc(100% - 22px);
+}
+
+/* Day marker sits on the spine as a diamond. */
+.daymark {
+  position: relative;
+  z-index: 1;
+  margin-top: 16px;
+  width: 9px;
+  height: 9px;
+  background: var(--spine);
+  transform: rotate(45deg);
+  border-radius: 1px;
+  outline: 3px solid var(--ground);
+}
+
+.daymark--today {
+  background: var(--flame);
+  box-shadow: 0 0 0 3px var(--flame-wash);
+}
+
+/*
+ * Section headers stick beneath the sticky chrome so a 40-row band or day never
+ * loses its label. --stack-h is measured at runtime; the fallback only applies
+ * before the first measurement.
+ */
+.entry--head {
+  position: sticky;
+  top: var(--stack-h, var(--sticky-h));
+  z-index: 10;
+  background: var(--ground);
+}
+
+.dayhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-3);
+  padding: var(--s-4) 0 var(--s-2);
+  min-width: 0;
+}
+
+.dayhead__date {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--text-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dayhead--today .dayhead__date {
+  color: var(--flame-hi);
+}
+
+.dayhead__count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  white-space: nowrap;
+}
+
+.dayhead__rule {
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line-strong);
+  min-width: var(--s-4);
+}
+
+/* --- PR row ------------------------------------------------------------ */
+
+.row {
+  position: relative;
+  border-radius: var(--r-md);
+  padding: var(--s-3) var(--s-3) calc(var(--s-3) + 2px) var(--s-1);
+  margin-block: 1px;
+  transition: background var(--dur-fast) var(--ease);
+  scroll-margin-top: calc(var(--stack-h, var(--sticky-h)) + var(--head-h, 3rem) + var(--s-2));
+  scroll-margin-bottom: calc(var(--bar-h, 0px) + var(--s-5) + var(--s-2) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Focus Not Obscured: what Tab lands on inside a row needs the same clearance
+   as the row itself, or Shift+Tab parks a control under the sticky stack. */
+.row :is(a, button, select, textarea),
+.row__node {
+  scroll-margin-top: calc(var(--stack-h, var(--sticky-h)) + var(--head-h, 3rem) + var(--s-2));
+  scroll-margin-bottom: calc(var(--bar-h, 0px) + var(--s-5) + var(--s-2) + env(safe-area-inset-bottom, 0px));
+}
+
+/* A ledger has ruled lines: at 40+ rows the eye needs a boundary that hover
+   alone cannot provide. Suppressed directly under a section header. */
+.entry + .entry .row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.entry:has(.dayhead) + .entry .row::before {
+  display: none;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.row[data-active="true"] {
+  background: var(--surface);
+  box-shadow: inset 2px 0 0 var(--flame);
+}
+
+.row[data-selected="true"] {
+  background: color-mix(in srgb, var(--flame) 6%, var(--sunken));
+}
+
+.row[data-active="true"][data-selected="true"] {
+  background: color-mix(in srgb, var(--flame) 6%, var(--surface));
+}
+
+.row[data-reviewed="true"] .row__title {
+  color: var(--text-3);
+}
+
+.row__node {
+  position: relative;
+  z-index: 1;
+  margin-top: 15px;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  /* box-shadow, not outline: an always-on outline outranks :focus-visible and
+     the flame focus ring never painted. */
+  box-shadow: 0 0 0 3px var(--ground);
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-4);
+  background: var(--ground);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.row__node:hover {
+  border-color: var(--text-3);
+}
+
+.row__node[data-unseen="true"] {
+  border-color: var(--nightly);
+  background: var(--nightly-wash);
+}
+
+.row__node[aria-checked="true"] {
+  background: var(--flame);
+  border-color: var(--flame);
+}
+
+.row__node svg {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.row__node[aria-checked="true"] svg {
+  opacity: 1;
+}
+
+.row__main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.row__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The category is a 3px stripe, not another chip. */
+.row__stripe {
+  width: 3px;
+  align-self: stretch;
+  min-height: 34px;
+  border-radius: var(--r-pill);
+  background: var(--cat-color, var(--text-4));
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.row__titleline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.row__num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--text-4);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.row__title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text-1);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-tight);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.row__title:hover {
+  color: var(--flame-hi);
+}
+
+.row[data-unseen="true"] .row__title {
+  color: #fff;
+}
+
+.row__summary {
+  margin-top: 3px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  line-height: var(--lh-snug);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.row[data-expanded="true"] .row__summary {
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  display: block;
+}
+
+.row__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  margin-top: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-4);
+  min-width: 0;
+}
+
+.row__meta b {
+  font-weight: 600;
+  color: var(--cat-color, var(--text-3));
+}
+
+.row__meta em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--impact-color, var(--text-3));
+}
+
+.row__meta-sep {
+  color: var(--text-4);
+}
+
+/* Row actions reveal on hover/focus on pointer devices, always show on touch. */
+.row__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row__actions .btn--reveal {
+    color: var(--text-4);
+  }
+
+  .row:hover .btn--reveal,
+  .row:focus-within .btn--reveal,
+  .row[data-active="true"] .btn--reveal,
+  .btn--reveal[aria-pressed="true"] {
+    color: var(--text-2);
+  }
+}
+
+.iconbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-4);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.iconbtn svg {
+  transition: transform var(--dur) var(--ease);
+}
+
+.iconbtn[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.iconbtn:hover:not(:disabled) {
+  background: var(--raised-hi);
+  color: var(--text-1);
+}
+
+.iconbtn[aria-pressed="true"][data-kind="star"] {
+  color: var(--warn);
+}
+
+.iconbtn[aria-pressed="true"][data-kind="review"] {
+  color: var(--ok);
+}
+
+/* --- Expanded detail --------------------------------------------------- */
+
+.detail {
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--sunken);
+  display: grid;
+  gap: var(--s-4);
+}
+
+.detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: var(--s-3) var(--s-5);
+}
+
+dl.detail__grid { margin: 0; }
+
+dl.detail__grid dd { margin: 0; }
+
+.stat__note {
+  display: block;
+  color: var(--text-3);
+  font-weight: 400;
+}
+
+.tag--label {
+  color: var(--text-2);
+  border-color: var(--line-strong);
+  background: var(--raised);
+}
+
+.detail__note {
+  margin: 0;
+  font-size: var(--fs-meta);
+  line-height: var(--lh-body);
+  color: var(--text-3);
+}
+
+.detail__excerpt {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-2);
+  border-left: 2px solid var(--line-strong);
+  padding-left: var(--s-3);
+  overflow-wrap: anywhere;
+}
+
+.detail__group {
+  min-width: 0;
+}
+
+.taglist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  margin-top: var(--s-2);
+  min-width: 0;
+}
+
+.detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.detail__overridden {
+  color: var(--flame-hi);
+  font-weight: 600;
+}
+
+/* --- Selection bar ----------------------------------------------------- */
+
+.selectionbar {
+  position: sticky;
+  bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: min(100%, 760px);
+  margin: var(--s-5) auto 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  box-shadow: var(--shadow-lg);
+  animation: liftin var(--dur) var(--ease);
+}
+
+@keyframes liftin {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectionbar { animation: none; }
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 16px;
+  background: var(--raised);
+  color: var(--text-1);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus { transform: none; }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+
+.selectionbar__count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--text-1);
+  font-weight: 600;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.selectionbar__lead {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.selectionbar__actions { flex: 0 0 auto; }
+
+.selectionbar__hidden {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--text-3);
+  white-space: normal;
+}
+
+/* Feedback lands where the action was taken, not 2000px up the page. */
+.selectionbar__status {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-meta);
+  color: var(--ok);
+  white-space: normal;
+}
+
+.selectionbar__status[data-kind="failed"] { color: var(--warn); }
+
+.selectionbar__undo { margin-left: var(--s-2); vertical-align: middle; }
+
+/* --- Action status strip ---------------------------------------------------
+ * The selection bar's quieter sibling: shown only while there is no selection
+ * and a bulk action can still be undone. Same anchor, so Undo is where the
+ * eye already is after Shift+R, and `u` reaches it from anywhere. */
+.statusbar {
+  position: sticky;
+  bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  width: min(100%, 480px);
+  margin: var(--s-5) auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  box-shadow: var(--shadow-lg);
+  animation: liftin var(--dur) var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .statusbar { animation: none; }
+}
+
+.statusbar__message {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--text-1);
+  min-width: 0;
+}
+
+.statusbar__message[data-kind="failed"] { color: var(--warn); }
+
+@media (max-width: 720px) {
+  /* Status takes the count's line instead of adding one. */
+  .selectionbar__count-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* Repo labels mostly restate the category; at this width they cost a line each. */
+  .tag--label { display: none; }
+}
+
+.selectionbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-left: auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* --- Dialog ------------------------------------------------------------ */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(4, 3, 8, 0.7);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--s-6) var(--s-4);
+  overflow-y: auto;
+  animation: fadein var(--dur-fast) var(--ease);
+}
+
+@keyframes fadein {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.dialog {
+  width: 100%;
+  max-width: 580px;
+  margin: auto;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-4) var(--s-4) var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog__title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-1);
+  letter-spacing: var(--tracking-tight);
+}
+
+.dialog__body {
+  padding: var(--s-4);
+  display: grid;
+  gap: var(--s-5);
+}
+
+.dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--sunken);
+}
+
+.setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-4);
+}
+
+/* Every settings row is separated by the same hairline so the dialog reads as
+   one list rather than four unrelated blocks. */
+.dialog__body > .setting + .setting,
+.dialog__body > .setting + div,
+.dialog__body > div + .setting {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+
+.setting--stacked {
+  display: block;
+}
+
+.setting--stacked .inputrow {
+  margin-top: var(--s-3);
+}
+
+.setting__label {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-1);
+}
+
+.setting__desc {
+  margin-top: var(--s-1);
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+  line-height: var(--lh-body);
+}
+
+.inputrow {
+  display: flex;
+  gap: var(--s-2);
+  align-items: stretch;
+}
+
+.inputrow .field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Keyboard shortcut reference. */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--s-2) var(--s-5);
+}
+
+.keys__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-block: var(--s-1);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+kbd + kbd { margin-left: var(--s-1); }
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+/* --- Empty states ------------------------------------------------------ */
+
+.empty {
+  text-align: center;
+  padding: var(--s-12) var(--s-4);
+  max-width: 460px;
+  margin-inline: auto;
+}
+
+.empty__mark {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto var(--s-4);
+  opacity: 0.9;
+  filter: drop-shadow(0 6px 18px rgba(167, 139, 250, 0.34));
+}
+
+.empty__title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-1);
+  letter-spacing: var(--tracking-tight);
+}
+
+.empty__body {
+  margin-top: var(--s-2);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+
+.empty__actions {
+  display: flex;
+  gap: var(--s-2);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: var(--s-5);
+}
+
+.empty--inline {
+  padding: var(--s-10) var(--s-4);
+}
+
+/* --- Scan progress ----------------------------------------------------- */
+
+.scanbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  overflow: hidden;
+  background: transparent;
+}
+
+.scanbar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--flame), transparent);
+  animation: sweep 1.25s var(--ease) infinite;
+}
+
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scanbar::after { animation: none; opacity: 0.55; }
+}
+
+/* --- Responsive -------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .wrap { padding-inline: var(--s-4); }
+  .railscroll { margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
+}
+
+@media (max-width: 720px) {
+  .notice > .btn { flex: 1 1 100%; }
+
+  .topbar__inner {
+    flex-wrap: wrap;
+    padding-block: var(--s-3);
+    gap: var(--s-3);
+  }
+
+  .brand { flex: 0 1 auto; max-width: 100%; }
+
+  .topbar__actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  /* Scan is the only thing that has to be reachable one-handed; the health chip
+     shrinks to its dot and age, and shortcuts have no meaning without a keyboard. */
+  .topbar__actions > .btn--primary { flex: 1 1 auto; }
+
+  .topbar__kbd + kbd { margin-left: var(--s-1); }
+
+kbd { display: none; }
+
+  .healthchip { padding: 0 var(--s-2); }
+
+  .healthchip__long { display: none; }
+
+  .healthchip__short { display: inline; }
+
+  .topbar { position: static; }
+
+  .subbar { top: 0; position: static; }
+
+  .row,
+  .row :is(a, button, select, textarea),
+  .row__node { scroll-margin-top: calc(var(--head-h, 3rem) + var(--s-2)); }
+
+  .subbar__row { flex-wrap: wrap; }
+
+  .search { flex: 1 1 100%; }
+
+  .segmented { flex: 1 1 auto; }
+
+  .segmented__btn { flex: 1 1 auto; }
+
+  .selectionbar {
+    flex-wrap: wrap;
+    padding: var(--s-3);
+    gap: var(--s-3);
+  }
+
+  .selectionbar__actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: stretch;
+  }
+
+  .selectionbar__actions > .btn:not(.btn--icon) { flex: 1 1 120px; }
+
+  .row__actions { margin-left: 0; }
+}
+
+/*
+ * Touch layouts: every visible control must clear a 44px square, and nothing
+ * may widen the document. Matched to the Playwright mobile gate.
+ */
+@media (max-width: 768px), (pointer: coarse) {
+  .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+  /* Icon and message share the first line; only the action drops below. A
+     content-sized body basis pushed the text under a lonely icon. */
+  .notice { flex-wrap: wrap; }
+
+  .notice__body { flex: 1 1 0; min-width: 12ch; }
+
+  .setting--stacked .inputrow { flex-wrap: wrap; }
+
+  .setting--stacked .inputrow .field { flex: 1 1 100%; }
+
+  .setting--stacked .inputrow > .btn { flex: 1 0 auto; overflow-wrap: normal; }
+
+  .detail { min-width: 0; }
+
+  .detail__grid > * { min-width: 0; overflow-wrap: anywhere; }
+
+  .btn,
+  .chip,
+  .segmented__btn,
+  .healthchip {
+    min-height: calc(var(--tap) + 1px);
+    min-width: calc(var(--tap) + 1px);
+  }
+
+  .btn--sm { min-height: calc(var(--tap) + 1px); }
+
+  .btn--icon,
+  .iconbtn {
+    width: calc(var(--tap) + 1px);
+    height: calc(var(--tap) + 1px);
+    min-width: calc(var(--tap) + 1px);
+  }
+
+  .field { min-height: calc(var(--tap) + 1px); font-size: var(--fs-md); }
+
+  textarea.field { font-size: var(--fs-sm); }
+
+  /* The clear button is a 44px overlay; the text must not run underneath it. */
+  .search .field { padding-right: calc(var(--tap) + var(--s-2)); }
+
+  .search__hint { display: none; }
+
+  .search__clear { right: 4px; }
+
+  .segmented { padding: 3px; }
+
+  .entry { --rail-w: var(--tap); }
+
+  /* The node keeps its 17px look but takes a full 44px hit area on touch. */
+  /* The hit area grows to 44px but stays invisible; the ::before dot carries
+     every bit of state so the spine is not covered by a 44px halo. */
+  .row__node,
+  .row__node[data-unseen="true"],
+  .row__node[aria-checked="true"] {
+    width: calc(var(--tap) + 1px);
+    height: calc(var(--tap) + 1px);
+    min-width: calc(var(--tap) + 1px);
+    margin-top: 2px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    border-radius: var(--r-sm);
+  }
+
+  .row__node::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-4);
+    background: var(--ground);
+    box-shadow: 0 0 0 3px var(--ground);
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    margin-left: -8.5px;
+  }
+
+  .row__node:focus-visible {
+    outline: 2px solid var(--flame);
+    outline-offset: -4px;
+  }
+
+  .row__node:hover::before {
+    border-color: var(--text-2);
+  }
+
+  .row__node[data-unseen="true"]::before {
+    border-color: var(--nightly);
+    background: var(--nightly-wash);
+  }
+
+  .row__node[aria-checked="true"]::before {
+    background: var(--flame);
+    border-color: var(--flame);
+  }
+
+  .row__node svg {
+    position: absolute;
+    z-index: 1;
+    top: 18px;
+    left: 50%;
+    margin-left: -5px;
+  }
+
+  .row { padding-left: 0; }
+
+  .row__actions { gap: 0; }
+
+  .dayhead { padding-top: var(--s-5); }
+}
+
+/*
+ * Narrow rows: the title needs the full column width, so the action cluster
+ * drops to its own line under the metadata instead of squeezing the text into
+ * a third of the viewport.
+ */
+@media (max-width: 560px) {
+  .row__main {
+    display: grid;
+    grid-template-columns: 3px minmax(0, 1fr);
+    grid-template-areas:
+      "stripe body"
+      "stripe actions";
+    column-gap: var(--s-3);
+    row-gap: var(--s-1);
+  }
+
+  .row__stripe { grid-area: stripe; }
+
+  .row__body { grid-area: body; }
+
+  .row__actions {
+    grid-area: actions;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .row__meta-optional { display: none; }
+
+  .row__summary {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+
+/* --- Crash fallback ----------------------------------------------------- */
+
+.crashshell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-8) var(--s-4);
+}
+
+.crashcard {
+  width: min(100%, 560px);
+  padding: var(--s-6);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--danger-edge);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.crashcard__title {
+  margin-top: var(--s-2);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-1);
+}
+
+.crashcard__body {
+  margin-top: var(--s-3);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  color: var(--text-3);
+}
+
+.crashcard__detail {
+  margin: var(--s-4) 0 0;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--ground);
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  line-height: var(--lh-snug);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

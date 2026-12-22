@@ -1,280 +1,156 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  CATEGORY_META,
-  IMPACT_META,
   STORAGE_KEYS,
   DEFAULT_SETTINGS,
   MERGE_LOOKBACK_DAYS,
-  VALID_CATEGORIES,
-  VALID_IMPACTS,
   applyOverrides,
   buildLeoPostPrompt,
   buildLeoReviewPrompt,
   sortPRs,
   getLatestScan,
-  getPreviousScan,
   isLowConfidence,
+  isPlainObject,
+  isoDate,
+  mergePRRecords,
+  mergeScanHistory,
+  pruneCachedRecords,
+  refreshHeuristicClassification,
   prMatchesQuery,
-  shortDate,
 } from "./lib/tracker-core.js";
-import { sanitizeScheduledScanArtifact } from "./lib/scheduled-scan.js";
+import { categoryStyle } from "./lib/presentation.js";
+import {
+  sanitizeScheduledScanArtifact,
+  scheduledArtifactImportBlockers,
+} from "./lib/scheduled-scan.js";
 import { storageGetJSON, storageRemove, storageSetJSON } from "./lib/storage.js";
+import { loadQueueState, queueStorageKey, sanitizeStoredRecords } from "./lib/queue-state.js";
 import { fetchGitHubJson, fetchRepoJsonFile } from "./lib/github-client.js";
 import { runScan } from "./lib/scan-service.js";
+import useQueueKeyboard from "./hooks/useQueueKeyboard.js";
+import PRRow from "./components/PRRow.jsx";
+import SelectionBar from "./components/SelectionBar.jsx";
+import HealthPanel from "./components/HealthPanel.jsx";
+import SettingsDialog from "./components/SettingsDialog.jsx";
+import ShortcutsDialog from "./components/ShortcutsDialog.jsx";
+import ToggleSwitch from "./components/ToggleSwitch.jsx";
+import {
+  IconAlert,
+  IconCheck,
+  IconClose,
+  IconCopy,
+  IconDownload,
+  IconEye,
+  IconKeyboard,
+  IconRefresh,
+  IconSearch,
+  IconSettings,
+} from "./components/icons.jsx";
 import braveNightlyIcon from "./assets/brave-nightly-icon.png";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/app.css";
 
 const GITHUB_OWNER = "brave";
 const GITHUB_REPO = "brave-core";
+const TRACKER_REPO_OWNER = "iAnonymous3000";
+const TRACKER_REPO_NAME = "brave-nightly-tracker";
 const SCHEDULED_SCAN_BRANCH = "scan-data";
 const SCHEDULED_SCAN_ARTIFACT_PATH = "data/latest-scheduled-scan.json";
-const TRACKER_STYLE_ELEMENT_ID = "brave-nightly-tracker-styles";
 const SETTINGS_PANEL_ID = "tracker-settings-panel";
-const CONTROL_RADIUS = 999;
-const PANEL_RADIUS = 12;
-const CONTROL_PADDING = "8px 12px";
-const SMALL_META_TEXT_STYLE = {
-  fontSize: 10,
-  color: "#7d8390",
-  fontFamily: "'JetBrains Mono', monospace",
-};
-const TRACKER_GLOBAL_STYLES = `
-  * { box-sizing: border-box; }
-  a:hover { color: #fff !important; }
-  button:hover:not(:disabled) { opacity: 0.96; }
-  button:disabled { opacity: 1; }
-  button:focus-visible,
-  a:focus-visible,
-  input:focus-visible {
-    outline: 2px solid #fb542b;
-    outline-offset: 3px;
-    box-shadow: 0 0 0 4px rgba(251, 84, 43, 0.16);
-  }
-  .tracker-shell {
-    min-height: 100vh;
-    min-height: 100dvh;
-    background: #08090c;
-    color: #d4d4da;
-    font-family: 'Outfit', sans-serif;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  .tracker-header {
-    background: linear-gradient(180deg, #0f1015 0%, #08090c 100%);
-    border-bottom: 1px solid #14151b;
-    padding: 22px 24px 18px;
-  }
-  .tracker-body {
-    padding: 18px 24px 40px;
-  }
-  .tracker-header-top {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
-    align-items: start;
-  }
-  .tracker-header-actions {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .tracker-header-identity {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-  }
-  .tracker-header-copy {
-    min-width: 0;
-  }
-  .tracker-header-copy h1,
-  .tracker-header-copy p {
-    overflow-wrap: anywhere;
-  }
-  .tracker-stats-strip {
-    display: flex;
-    gap: 18px;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid #14151b;
-    flex-wrap: wrap;
-  }
-  .tracker-filters-scroll {
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: thin;
-  }
-  .tracker-filters-row {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-wrap: nowrap;
-    width: max-content;
-    min-width: 100%;
-  }
-  .tracker-pr-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .tracker-message {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-  }
-  .tracker-message span {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-  .tracker-message button {
-    flex-shrink: 0;
-  }
-  .tracker-card-footer {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin-top: 10px;
-    flex-wrap: wrap;
-  }
-  .tracker-card-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    min-width: 0;
-    flex: 1 1 320px;
-  }
-  .tracker-card-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-left: auto;
-    justify-content: flex-end;
-  }
-  .tracker-workflow-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .tracker-queue-toolbar {
-    display: grid;
-    grid-template-columns: minmax(220px, 1fr) auto;
-    gap: 10px;
-    align-items: end;
-    margin-bottom: 12px;
-    padding: 12px 14px;
-    border-radius: 12px;
-    border: 1px solid #14151b;
-    background: #0b0c11;
-  }
-  .tracker-search-field {
-    min-width: 0;
-  }
-  .tracker-search-input {
-    width: 100%;
-    min-height: 42px;
-    background: #090a0f;
-    border: 1px solid #1d1f28;
-    border-radius: 8px;
-    padding: 10px 12px;
-    color: #d4d4da;
-    font-size: 12px;
-    font-family: 'JetBrains Mono', monospace;
-  }
-  .tracker-queue-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  @media (max-width: 768px) {
-    .tracker-header {
-      padding: 18px 16px 16px;
-    }
-    .tracker-body {
-      padding: 16px 16px 32px;
-    }
-    .tracker-header-top {
-      grid-template-columns: 1fr;
-    }
-    .tracker-header-actions {
-      justify-content: flex-start;
-    }
-    .tracker-header-actions .tracker-action-button {
-      flex: 1 1 160px;
-      justify-content: center;
-    }
-    .tracker-header-identity {
-      align-items: flex-start;
-    }
-    .tracker-stats-strip {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      padding-bottom: 4px;
-      gap: 14px;
-    }
-    .tracker-stats-strip > * {
-      flex: 0 0 auto;
-    }
-    .tracker-message {
-      flex-direction: column;
-    }
-    .tracker-card-footer {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    .tracker-card-meta,
-    .tracker-card-actions {
-      width: 100%;
-    }
-    .tracker-card-meta {
-      flex: 0 1 auto;
-    }
-    .tracker-card-actions {
-      margin-left: 0;
-      justify-content: stretch;
-    }
-    .tracker-card-actions > button {
-      flex: 1 1 140px;
-    }
-    .tracker-workflow-actions > button {
-      flex: 1 1 180px;
-    }
-    .tracker-workflow-actions > span {
-      width: 100%;
-    }
-    .tracker-queue-toolbar {
-      grid-template-columns: 1fr;
-    }
-    .tracker-queue-actions {
-      justify-content: stretch;
-    }
-    .tracker-queue-actions > button {
-      flex: 1 1 140px;
-    }
-    .tracker-shell button,
-    .tracker-shell input,
-    .tracker-shell textarea,
-    .tracker-shell select {
-      min-height: 44px !important;
-    }
-    .tracker-shell input,
-    .tracker-shell textarea,
-    .tracker-shell select {
-      font-size: 16px !important;
-    }
-  }
-`;
+const STALE_ARTIFACT_HOURS = 36;
+const COPY_FAILED_MESSAGE = "Couldn\u2019t copy to the clipboard. Select the text below and copy it yourself.";
 
-function formatConfidence(confidence) {
-  const value = Number(confidence || 0);
-  return `${Math.round(value * 100)}%`;
+/**
+ * Scan failures name the next step. The raw message is kept only where it is
+ * the useful part (a rate-limit reset time, an unknown error).
+ */
+// The prompt builders label every category as heuristic. A reviewer's manual
+// correction must not reach Leo dressed as a 93%-confident guess.
+function withOverrideProvenance(prompt, prs) {
+  const edited = prs.filter((pr) => pr.has_manual_override);
+  if (!edited.length) return prompt;
+  const lines = edited.map((pr) => {
+    const fields = Object.keys(pr.manual_override || {}).filter((key) => key === "category" || key === "impact");
+    const values = fields.map((field) => `${field} "${pr[field]}"`).join(" and ");
+    // The value in the prompt is the reviewer's, so the classifier's confidence does not apply to it.
+    return `- PR #${pr.pr_number}: ${values} was set by the reviewer, not the classifier; it is authoritative and its confidence_percent does not apply.`;
+  });
+  return `${prompt}\n\nReviewer overrides:\n${lines.join("\n")}`;
 }
 
-function formatReviewDate(reviewedAt) {
-  return reviewedAt ? shortDate(reviewedAt) || "reviewed" : null;
+function describeImportPreview(preview, ageLabel) {
+  const head = ageLabel ? `The scheduled scan (${ageLabel} ago) has` : "The scheduled scan has";
+  const parts = [];
+  if (preview.added > 0) parts.push(`${preview.added} PR${preview.added === 1 ? "" : "s"} your queue doesn\u2019t`);
+  if (preview.updated > 0) parts.push(`${preview.updated} with newer details`);
+  return `${head} ${parts.join(" and ")}.`;
+}
+
+function storageReadWarning(label) {
+  return `Saved ${label} couldn\u2019t be read, so defaults are shown. The stored copy was left untouched; `
+    + "clear this site\u2019s data in Brave to reset it.";
+}
+
+function buildScanErrorMessage(message) {
+  const detail = String(message || "").trim();
+  if (/rate limit/i.test(detail)) return detail;
+  if (/401|credential|bad credentials|unauthori[sz]ed/i.test(detail)) {
+    return "GitHub rejected the token. Fix or clear it in Settings, then scan again.";
+  }
+  if (/timed? ?out|network|failed to fetch|fetch failed|load failed|ECONN|ENOTFOUND/i.test(detail)) {
+    return "GitHub didn\u2019t respond. Scan again in a moment.";
+  }
+  const trimmed = detail.replace(/[.\s]+$/, "");
+  return `Scan didn\u2019t finish: ${trimmed || "unknown error"}. Try again, or import the scheduled scan.`;
+}
+
+const FIXTURE_RATE_LIMITS = {
+  core: { limit: 9999, remaining: 9999, reset_at: null },
+  search: { limit: 9999, remaining: 9999, reset_at: null },
+};
+
+/*
+ * Filters compose. Status chips are independent attributes of a PR, so several
+ * at once mean AND ("starred and unread"). Categories partition the queue, so
+ * several at once mean OR ("Wallet or Shields"). "All" clears both.
+ */
+const STATUS_FILTER_IDS = new Set(["unread", "since-scan", "features", "reviewed", "starred", "low-confidence"]);
+const LAST_SCAN_WARNINGS_KEY = "brave-nightly-v3:last-scan-warnings";
+// Not a queue-state field, so it is not covered by queueStorageKey; the sample
+// and live queues must still not share a scan's warnings.
+const scanWarningsKey = (useFixtures) => (useFixtures ? `${LAST_SCAN_WARNINGS_KEY}:sample` : LAST_SCAN_WARNINGS_KEY);
+const RESTORED_WARNING_PREFIX = "From your last scan: ";
+
+function statusPredicate(id, context) {
+  switch (id) {
+    case "unread":
+      return (pr) => !context.seen.has(pr.pr_number);
+    case "since-scan":
+      return (pr) => context.latestScanNumbers.has(pr.pr_number);
+    case "features":
+      return (pr) => pr.is_feature === true;
+    case "reviewed":
+      return (pr) => Boolean(context.reviewed[String(pr.pr_number)]);
+    case "starred":
+      return (pr) => context.starred.has(pr.pr_number);
+    case "low-confidence":
+      return (pr) => isLowConfidence(pr);
+    default:
+      return () => true;
+  }
+}
+
+function toggleInSet(current, value) {
+  const next = new Set(current);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
+}
+
+/* ---------------------------------------------------------------- helpers */
+
+function formatConfidence(confidence) {
+  return `${Math.round(Number(confidence || 0) * 100)}%`;
 }
 
 function buildQueueSnapshot(prs) {
@@ -312,9 +188,10 @@ async function copyToClipboard(text) {
   textarea.setAttribute("readonly", "");
   textarea.style.position = "absolute";
   textarea.style.left = "-9999px";
+  textarea.style.top = "0";
   document.body.appendChild(textarea);
   try {
-    textarea.focus();
+    textarea.focus({ preventScroll: true });
     textarea.select();
 
     const copied = document.execCommand("copy");
@@ -326,81 +203,6 @@ async function copyToClipboard(text) {
   }
 }
 
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-function sanitizeStoredNumberArray(values) {
-  return Array.isArray(values)
-    ? values.map((value) => Number(value)).filter((value) => Number.isInteger(value))
-    : [];
-}
-
-function sanitizeStoredRecords(values) {
-  return Array.isArray(values)
-    ? values
-      .filter((record) => isPlainObject(record) && Number.isInteger(Number(record.pr_number)))
-      .map((record) => ({
-        ...record,
-        pr_number: Number(record.pr_number),
-        title: typeof record.title === "string" && record.title.trim()
-          ? record.title
-          : `PR #${Number(record.pr_number)}`,
-        author: typeof record.author === "string" && record.author.trim() ? record.author : "unknown",
-        labels: Array.isArray(record.labels) ? record.labels.filter((label) => typeof label === "string" && label) : [],
-        key_paths: Array.isArray(record.key_paths) ? record.key_paths.filter((path) => typeof path === "string" && path) : [],
-        file_paths: Array.isArray(record.file_paths) ? record.file_paths.filter((path) => typeof path === "string" && path) : [],
-        category: VALID_CATEGORIES.has(record.category) ? record.category : "Other",
-        impact: VALID_IMPACTS.has(record.impact) ? record.impact : "low",
-        summary: typeof record.summary === "string" && record.summary.trim()
-          ? record.summary
-          : (typeof record.title === "string" && record.title.trim() ? record.title : `PR #${Number(record.pr_number)}`),
-        is_feature: Boolean(record.is_feature),
-        confidence: Number.isFinite(Number(record.confidence))
-          ? Math.min(1, Math.max(0, Number(record.confidence)))
-          : 0.5,
-      }))
-    : [];
-}
-
-function sanitizeReviewedMap(value) {
-  if (!isPlainObject(value)) return {};
-
-  return Object.fromEntries(
-    Object.entries(value).filter(([key, reviewedAt]) => {
-      if (!/^\d+$/.test(key)) return false;
-      return typeof reviewedAt === "string" && !Number.isNaN(new Date(reviewedAt).getTime());
-    })
-  );
-}
-
-function sanitizeOverrideMap(value) {
-  if (!isPlainObject(value)) return {};
-
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([key, override]) => {
-      if (!/^\d+$/.test(key) || !isPlainObject(override)) return [];
-
-      const next = {};
-      if (VALID_CATEGORIES.has(override.category)) next.category = override.category;
-      if (VALID_IMPACTS.has(override.impact)) next.impact = override.impact;
-
-      return Object.keys(next).length ? [[key, next]] : [];
-    })
-  );
-}
-
-function sanitizeScanHistory(value) {
-  return Array.isArray(value)
-    ? value
-      .filter((entry) => isPlainObject(entry) && typeof entry.scanned_at === "string")
-      .map((entry) => ({
-        ...entry,
-        new_pr_numbers: sanitizeStoredNumberArray(entry.new_pr_numbers),
-        updated_pr_numbers: sanitizeStoredNumberArray(entry.updated_pr_numbers),
-      }))
-    : [];
-}
 
 function sanitizeStoredSettings(storedSettings) {
   const safeSettings = isPlainObject(storedSettings) ? storedSettings : {};
@@ -419,15 +221,42 @@ function buildPersistedSettings(settings) {
   };
 }
 
-function parseStoredDate(value) {
-  if (typeof value !== "string") return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+// The morning question is "what haven't I dealt with?", so a queue that has
+// never chosen a view opens on Unread. A stored choice — including an explicit
+// empty set — is respected as is.
+function sanitizeStoredView(value) {
+  const safe = isPlainObject(value) ? value : {};
+  const stored = Array.isArray(safe.statusFilters)
+    ? safe.statusFilters.filter((id) => STATUS_FILTER_IDS.has(id))
+    : null;
+  return {
+    sortMode: safe.sortMode === "newest" ? "newest" : "priority",
+    hideNoise: safe.hideNoise === false ? false : true,
+    statusFilters: stored ?? ["unread"],
+  };
 }
 
 function formatDateTime(dateLike) {
   const date = new Date(dateLike || "");
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString();
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatShortStamp(dateLike) {
+  const date = new Date(dateLike || "");
+  if (Number.isNaN(date.getTime())) return "unknown";
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
 }
 
 function ageInHours(dateLike, now = new Date()) {
@@ -446,906 +275,106 @@ function formatAge(hours) {
 function buildScheduledArtifactErrorMessage(message, hasToken) {
   const detail = String(message || "");
 
+  // Two different situations look identical from here, so each gets exactly one
+  // next step rather than one sentence offering both.
   if (/not found/i.test(detail)) {
     return hasToken
-      ? "Scheduled scan artifact was not found on the scan-data branch yet."
-      : "Scheduled scan artifact is unavailable. Add a GitHub token if this repo is private or if scan-data has not been initialized yet.";
+      ? "Could not read the latest scan on scan-data. Check your token’s repository access or run a scan here."
+      : "Scheduled scan results could not be read. Add a GitHub token in settings if this repo is private.";
   }
 
   if (/rate limit/i.test(detail)) {
-    return `Scheduled scan artifact could not be loaded because ${detail}`;
+    return `Scheduled scan results could not be loaded because ${detail}`;
   }
 
-  return `Scheduled scan artifact could not be loaded: ${detail || "unknown error"}`;
-}
-
-function ToggleSwitch({
-  checked,
-  onClick,
-  label,
-  describedBy,
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      aria-describedby={describedBy}
-      onClick={onClick}
-      style={{
-        width: 64,
-        height: 44,
-        borderRadius: CONTROL_RADIUS,
-        background: checked ? "#fb542b" : "#1a1a20",
-        border: checked ? "1px solid #fb542b" : "1px solid #232530",
-        cursor: "pointer",
-        position: "relative",
-        padding: 0,
-        flexShrink: 0,
-      }}
-    >
-      <span
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 4,
-          left: checked ? 26 : 4,
-          width: 34,
-          height: 34,
-          borderRadius: "50%",
-          background: "#fff",
-          transition: "left 0.15s ease",
-          boxShadow: "0 2px 10px rgba(0, 0, 0, 0.24)",
-        }}
-      />
-    </button>
-  );
-}
-
-function ScheduledScanCard({
-  artifact,
-  status,
-  errorMessage,
-}) {
-  const latestRun = artifact?.generated_at || artifact?.latest_scan?.scan_at;
-  const latestRunText = formatDateTime(latestRun);
-  const mergedSinceText = formatDateTime(artifact?.merged_since);
-  const artifactAgeHours = ageInHours(latestRun);
-  const artifactStale = Number.isFinite(artifactAgeHours) && artifactAgeHours > 36;
-  const newCount = artifact?.latest_scan?.new_pr_numbers?.length || 0;
-  const updatedCount = artifact?.latest_scan?.updated_pr_numbers?.length || 0;
-  const warningMessages = uniqMessages([
-    ...(artifactStale ? [`Scheduled scan artifact is ${formatAge(artifactAgeHours)} old.`] : []),
-    ...(artifact?.checkpoint_blocked_reasons || []),
-    ...(artifact?.warnings || []),
-  ]);
-
-  let body;
-  if (status === "loading") {
-    body = (
-      <div role="status" aria-live="polite" style={{ fontSize: 12, color: "#a0acbd", lineHeight: 1.6 }}>
-        Loading the latest scheduled scan artifact from <code>{SCHEDULED_SCAN_BRANCH}</code>...
-      </div>
-    );
-  } else if (status === "error") {
-    body = (
-      <div role="alert" style={{ fontSize: 12, color: "#ffcf9e", lineHeight: 1.6 }}>
-        {errorMessage}
-      </div>
-    );
-  } else if (artifact) {
-    body = (
-      <>
-        <div style={{
-          display: "flex",
-          gap: 14,
-          flexWrap: "wrap",
-          marginBottom: 10,
-        }}>
-          {[
-            { label: "Latest scheduled run", value: latestRunText || "unknown" },
-            { label: "Artifact age", value: formatAge(artifactAgeHours) },
-            { label: "New since last successful scan", value: String(newCount) },
-            { label: "Updated PRs", value: String(updatedCount) },
-            { label: "Warnings", value: String(warningMessages.length) },
-          ].map((stat) => (
-            <div key={stat.label} style={{ minWidth: 120 }}>
-              <div style={{
-                fontSize: 10,
-                color: "#93a9c3",
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                fontFamily: "'JetBrains Mono', monospace",
-                marginBottom: 4,
-              }}>
-                {stat.label}
-              </div>
-              <div style={{
-                color: "#d3e5ff",
-                fontSize: 13,
-                fontWeight: 600,
-              }}>
-                {stat.value}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: warningMessages.length ? 10 : 0 }}>
-          <span style={{
-            fontSize: 10,
-            color: artifact.checkpoint_advanced ? "#bff2cb" : "#ffd8a8",
-            background: artifact.checkpoint_advanced ? "#16311f" : "#2a170e",
-            border: `1px solid ${artifact.checkpoint_advanced ? "#21432f" : "#4b2f12"}`,
-            padding: "4px 8px",
-            borderRadius: 999,
-            fontFamily: "'JetBrains Mono', monospace",
-          }}>
-            {artifact.checkpoint_advanced ? "checkpoint advanced" : "checkpoint held"}
-          </span>
-          {mergedSinceText && (
-            <span style={{
-              fontSize: 10,
-              color: "#7e93ae",
-              fontFamily: "'JetBrains Mono', monospace",
-            }}>
-              merged since {mergedSinceText}
-            </span>
-          )}
-        </div>
-
-        {warningMessages.length > 0 && (
-          <div aria-live="polite" style={{
-            display: "grid",
-            gap: 8,
-          }}>
-            {warningMessages.map((warning) => (
-              <div
-                key={warning}
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: 10,
-                  border: "1px solid #4b2f12",
-                  background: "#191108",
-                  color: "#ffcf9e",
-                  fontSize: 11,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                {warning}
-              </div>
-            ))}
-          </div>
-        )}
-      </>
-    );
-  } else {
-    body = (
-      <div style={{ fontSize: 12, color: "#8a8b96", lineHeight: 1.6 }}>
-        No scheduled scan artifact is available yet.
-      </div>
-    );
-  }
-
-  return (
-    <section aria-labelledby="scheduled-scan-artifact-heading" style={{
-      marginTop: 14,
-      padding: "12px 14px",
-      borderRadius: PANEL_RADIUS,
-      border: "1px solid #1c3148",
-      background: "linear-gradient(180deg, #0d1420 0%, #0a0d12 100%)",
-    }}>
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        gap: 12,
-        alignItems: "center",
-        flexWrap: "wrap",
-        marginBottom: 8,
-      }}>
-        <div style={{
-          fontSize: 11,
-          color: "#9db5d9",
-          fontFamily: "'JetBrains Mono', monospace",
-        }}>
-          <h2 id="scheduled-scan-artifact-heading" style={{ margin: 0, fontSize: "inherit", fontWeight: 600 }}>
-          Scheduled Scan Artifact
-          </h2>
-        </div>
-        <div style={{
-          fontSize: 10,
-          color: "#93a9c3",
-          fontFamily: "'JetBrains Mono', monospace",
-        }}>
-          {SCHEDULED_SCAN_BRANCH}/{SCHEDULED_SCAN_ARTIFACT_PATH}
-        </div>
-      </div>
-      {body}
-    </section>
-  );
-}
-
-function RatePill({ label, bucket }) {
-  if (!bucket) return null;
-
-  const warning = bucket.remaining <= Math.max(3, Math.round(bucket.limit * 0.15));
-  return (
-    <div style={{
-      padding: "6px 10px",
-      borderRadius: 999,
-      border: `1px solid ${warning ? "#6d3a24" : "#1a1b22"}`,
-      background: warning ? "#20120d" : "#101116",
-      color: warning ? "#ffb086" : "#60606d",
-      fontSize: 10,
-      fontFamily: "'JetBrains Mono', monospace",
-      display: "flex",
-      alignItems: "center",
-      gap: 6,
-    }}>
-      <span>{label}</span>
-      <strong style={{ color: warning ? "#ffcfba" : "#d4d4da" }}>{bucket.remaining}</strong>
-      <span>/ {bucket.limit}</span>
-    </div>
-  );
-}
-
-function WorkflowPill() {
-  return (
-    <div style={{
-      padding: "6px 10px",
-      borderRadius: 999,
-      border: "1px solid #21432f",
-      background: "#0f1c15",
-      color: "#9be7b2",
-      fontSize: 10,
-      fontFamily: "'JetBrains Mono', monospace",
-      display: "flex",
-      alignItems: "center",
-      gap: 6,
-    }}>
-      <span>workflow</span>
-      <strong style={{ color: "#d6ffe1" }}>Leo assisted</strong>
-    </div>
-  );
-}
-
-function OverrideChooser({ field, options, selected, onPick, onClear }) {
-  return (
-    <div role="group" aria-label={`Choose a ${field} override`} style={{
-      marginTop: 8,
-      padding: 10,
-      borderRadius: 8,
-      background: "#0a0b10",
-      border: "1px solid #171821",
-      display: "flex",
-      flexWrap: "wrap",
-      gap: 6,
-    }}>
-      {options.map((option) => (
-        <button
-          type="button"
-          key={option}
-          onClick={() => onPick(option)}
-          aria-pressed={selected === option}
-          style={{
-            padding: "8px 10px",
-            minHeight: 40,
-            borderRadius: CONTROL_RADIUS,
-            border: selected === option ? "1px solid #fb542b" : "1px solid #20222c",
-            background: selected === option ? "#2a150e" : "#101116",
-            color: selected === option ? "#ffb086" : "#8e8e98",
-            cursor: "pointer",
-            fontSize: 10,
-            fontFamily: "'JetBrains Mono', monospace",
-          }}
-        >
-          {option}
-        </button>
-      ))}
-      <button
-        type="button"
-        onClick={onClear}
-        style={{
-          padding: "8px 10px",
-          minHeight: 40,
-          borderRadius: CONTROL_RADIUS,
-          border: "1px solid #20222c",
-          background: "transparent",
-          color: "#666",
-          cursor: "pointer",
-          fontSize: 10,
-          fontFamily: "'JetBrains Mono', monospace",
-        }}
-      >
-        clear {field}
-      </button>
-    </div>
-  );
-}
-
-function SettingsPanel({
-  panelId,
-  settings,
-  draftToken,
-  tokenStatusMessage,
-  tokenAction,
-  setDraftToken,
-  onSaveToken,
-  onClearToken,
-  onToggleFixtures,
-  onClose,
-}) {
-  const fixtureDescriptionId = "fixture-mode-description";
-  const tokenHelpId = "github-token-help";
-
-  return (
-    <section id={panelId} aria-labelledby="settings-heading" style={{
-      marginTop: 14,
-      padding: 14,
-      borderRadius: PANEL_RADIUS,
-      background: "#0b0c11",
-      border: "1px solid #171821",
-      display: "grid",
-      gap: 12,
-    }}>
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        flexWrap: "wrap",
-      }}>
-        <h2 id="settings-heading" style={{ margin: 0, fontSize: 13, color: "#f4f7fb" }}>
-          Settings
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            padding: CONTROL_PADDING,
-            minHeight: 40,
-            borderRadius: CONTROL_RADIUS,
-            border: "1px solid #1d1f28",
-            background: "transparent",
-            color: "#a6a7b3",
-            cursor: "pointer",
-            fontSize: 11,
-            fontFamily: "'JetBrains Mono', monospace",
-          }}
-        >
-          close settings
-        </button>
-      </div>
-
-      <div>
-        <label
-          htmlFor="github-token-input"
-          style={{ display: "block", fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}
-        >
-          Optional GitHub token
-        </label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <input
-            id="github-token-input"
-            type="password"
-            autoComplete="off"
-            value={draftToken}
-            onInput={(event) => setDraftToken(event.currentTarget.value)}
-            onChange={(event) => setDraftToken(event.target.value)}
-            placeholder="Paste a PAT for higher GitHub limits"
-            aria-describedby={tokenHelpId}
-            style={{
-              flex: "1 1 280px",
-              minWidth: 220,
-              background: "#090a0f",
-              border: "1px solid #1d1f28",
-              borderRadius: 8,
-              padding: "10px 12px",
-              color: "#d4d4da",
-              fontSize: 12,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          />
-          <button
-            type="button"
-            onClick={onSaveToken}
-            disabled={tokenAction === "saving" || tokenAction === "clearing"}
-            style={{
-              padding: "10px 12px",
-              minHeight: 40,
-              borderRadius: 8,
-              border: "1px solid #2b1a11",
-              background: tokenAction === "saving" ? "#2a150e" : "#fb542b22",
-              color: "#ffb086",
-              cursor: tokenAction ? "not-allowed" : "pointer",
-              fontSize: 11,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            {tokenAction === "saving" ? "saving..." : "save token"}
-          </button>
-          <button
-            type="button"
-            onClick={onClearToken}
-            disabled={tokenAction === "saving" || tokenAction === "clearing"}
-            style={{
-              padding: "10px 12px",
-              minHeight: 40,
-              borderRadius: 8,
-              border: "1px solid #1d1f28",
-              background: "transparent",
-              color: "#a6a7b3",
-              cursor: tokenAction ? "not-allowed" : "pointer",
-              fontSize: 11,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            {tokenAction === "clearing" ? "clearing..." : "clear"}
-          </button>
-        </div>
-        <p id={tokenHelpId} style={{
-          margin: "8px 0 0",
-          color: "#a0a7b4",
-          fontSize: 11,
-          lineHeight: 1.5,
-          fontFamily: "'JetBrains Mono', monospace",
-        }}>
-          Kept only in this tab and sent only to GitHub API requests. It is cleared on reload so tokens are not left behind in browser storage. The same token also lets the app read scheduled scan artifacts from the <code>{SCHEDULED_SCAN_BRANCH}</code> branch when the repo is private.
-        </p>
-        {tokenStatusMessage && (
-          <p
-            role="status"
-            aria-live="polite"
-            style={{
-              margin: "8px 0 0",
-              color: tokenAction ? "#ffd6ad" : "#bff2cb",
-              fontSize: 11,
-              lineHeight: 1.5,
-              fontFamily: "'JetBrains Mono', monospace",
-            }}
-          >
-            {tokenStatusMessage}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <div>
-          <div style={{ fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
-            Brave Leo workflow
-          </div>
-          <div style={{ fontSize: 12, color: "#a0a7b4", lineHeight: 1.6 }}>
-            Scan first, select the PRs you care about, use the copy actions, then paste the generated prompt into Brave Leo for review or X-post drafting.
-          </div>
-        </div>
-      </div>
-
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        justifyContent: "space-between",
-        flexWrap: "wrap",
-      }}>
-        <div>
-          <div style={{ fontSize: 11, color: "#c8ced8", fontFamily: "'JetBrains Mono', monospace" }}>
-            Fixture mode
-          </div>
-          <div id={fixtureDescriptionId} style={{ fontSize: 12, color: "#a0a7b4", marginTop: 4 }}>
-            Load bundled GitHub-style responses so we can exercise merge, filters, Leo prompts, and overrides without hitting live APIs.
-          </div>
-        </div>
-        <ToggleSwitch
-          checked={settings.useFixtures}
-          onClick={onToggleFixtures}
-          label="Fixture mode"
-          describedBy={fixtureDescriptionId}
-        />
-      </div>
-    </section>
-  );
-}
-
-const PRCard = memo(function PRCard({
-  pr,
-  unread,
-  starred,
-  selected,
-  inLatestScan,
-  reviewedAt,
-  editingPrNumber,
-  editingField,
-  onStartOverride,
-  onCommitOverride,
-  onClearOverride,
-  onDismiss,
-  onStar,
-  onToggleSelect,
-  onToggleReviewed,
-}) {
-  const categoryMeta = CATEGORY_META[pr.category] || CATEGORY_META.Other;
-  const impactMeta = IMPACT_META[pr.impact] || IMPACT_META.low;
-  const lowConfidence = isLowConfidence(pr);
-  const reviewedLabel = formatReviewDate(reviewedAt);
-  const isEditingCategory = editingPrNumber === pr.pr_number && editingField === "category";
-  const isEditingImpact = editingPrNumber === pr.pr_number && editingField === "impact";
-  const activeOverrideField = isEditingCategory ? "category" : isEditingImpact ? "impact" : null;
-
-  return (
-    <article style={{
-      background: "#0d0e12",
-      border: `1px solid ${inLatestScan ? "#fb542b33" : "#15161d"}`,
-      borderRadius: PANEL_RADIUS,
-      padding: "14px 16px",
-      borderLeft: pr.is_feature ? "3px solid #fb542b" : `3px solid ${categoryMeta.color}33`,
-    }}>
-      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <div style={{
-          width: 30,
-          height: 30,
-          background: categoryMeta.bg,
-          border: `1px solid ${categoryMeta.color}22`,
-          borderRadius: 8,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 14,
-          flexShrink: 0,
-        }}>
-          {categoryMeta.icon}
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-            {inLatestScan && (
-              <span style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "#111",
-                background: "#fb542b",
-                padding: "2px 6px",
-                borderRadius: 999,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                SINCE LAST SCAN
-              </span>
-            )}
-            {unread && (
-              <span style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "#07110b",
-                background: "#2ecc71",
-                padding: "2px 6px",
-                borderRadius: 999,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                UNREAD
-              </span>
-            )}
-            {pr.has_manual_override && (
-              <span style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "#201300",
-                background: "#ffa94d",
-                padding: "2px 6px",
-                borderRadius: 999,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                MANUAL
-              </span>
-            )}
-            {reviewedLabel && (
-              <span style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "#0d150f",
-                background: "#8ce99a",
-                padding: "2px 6px",
-                borderRadius: 999,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                REVIEWED
-              </span>
-            )}
-            {lowConfidence && (
-              <span style={{
-                fontSize: 9,
-                fontWeight: 700,
-                color: "#2a1700",
-                background: "#ffd8a8",
-                padding: "2px 6px",
-                borderRadius: 999,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                LOW CONF
-              </span>
-            )}
-            <button
-              type="button"
-              aria-label={`Edit category for PR ${pr.pr_number}`}
-              title="Edit category override"
-              aria-expanded={isEditingCategory}
-              onClick={() => onStartOverride(pr.pr_number, "category")}
-              style={{
-                border: `1px dashed ${categoryMeta.color}66`,
-                cursor: "pointer",
-                fontSize: 9,
-                fontWeight: 700,
-                color: categoryMeta.color,
-                background: "#0d0f14",
-                padding: "6px 9px",
-                minHeight: 32,
-                borderRadius: CONTROL_RADIUS,
-                fontFamily: "'JetBrains Mono', monospace",
-                textTransform: "none",
-              }}
-            >
-              category · {pr.category}
-            </button>
-            <button
-              type="button"
-              aria-label={`Edit impact for PR ${pr.pr_number}`}
-              title="Edit impact override"
-              aria-expanded={isEditingImpact}
-              onClick={() => onStartOverride(pr.pr_number, "impact")}
-              style={{
-                border: `1px dashed ${impactMeta.color}66`,
-                cursor: "pointer",
-                fontSize: 9,
-                fontWeight: 700,
-                color: impactMeta.color,
-                background: "#0d0f14",
-                padding: "6px 9px",
-                minHeight: 32,
-                borderRadius: CONTROL_RADIUS,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}
-            >
-              impact · {impactMeta.label}
-            </button>
-            <span style={{ fontSize: 9, color: lowConfidence ? "#ffd8a8" : "#8f96a4", fontFamily: "'JetBrains Mono', monospace" }}>
-              conf {formatConfidence(pr.confidence)}
-            </span>
-            {pr.milestone && (
-              <span style={{ fontSize: 9, color: "#8f96a4", fontFamily: "'JetBrains Mono', monospace" }}>
-                {pr.milestone}
-              </span>
-            )}
-          </div>
-
-          <a
-            href={pr.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "block",
-              fontSize: 14,
-              fontWeight: 600,
-              color: "#d8d8df",
-              textDecoration: "none",
-              lineHeight: 1.35,
-              marginBottom: 5,
-              overflowWrap: "anywhere",
-            }}
-          >
-            <span style={{ color: "#555660", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>
-              #{pr.pr_number}
-            </span>{" "}
-            {pr.title}
-          </a>
-
-          <p style={{
-            margin: 0,
-            fontSize: 12,
-            color: "#8a8b96",
-            lineHeight: 1.55,
-          }}>
-            {pr.summary}
-          </p>
-
-          {(isEditingCategory || isEditingImpact) && (
-            <OverrideChooser
-              field={activeOverrideField}
-              options={activeOverrideField === "category" ? Object.keys(CATEGORY_META) : Object.keys(IMPACT_META)}
-              selected={activeOverrideField === "category" ? pr.manual_override?.category || pr.category : pr.manual_override?.impact || pr.impact}
-              onPick={(value) => onCommitOverride(pr.pr_number, activeOverrideField, value)}
-              onClear={() => onClearOverride(pr.pr_number, activeOverrideField)}
-            />
-          )}
-
-          <div className="tracker-card-footer">
-            <div className="tracker-card-meta">
-              <span style={{ ...SMALL_META_TEXT_STYLE, color: "#a0a7b4" }}>
-                @{pr.author}
-              </span>
-              <span style={SMALL_META_TEXT_STYLE}>
-                merged {pr.merged_at || "unknown"}
-              </span>
-              <span style={SMALL_META_TEXT_STYLE}>
-                first seen {shortDate(pr.first_seen_at) || pr.merged_at || "unknown"}
-              </span>
-              {reviewedLabel && (
-                <span style={SMALL_META_TEXT_STYLE}>
-                  reviewed {reviewedLabel}
-                </span>
-              )}
-              {Number.isFinite(pr.changed_files_count) && (
-                <span style={SMALL_META_TEXT_STYLE}>
-                  {pr.changed_files_count} files
-                </span>
-              )}
-            </div>
-            <div className="tracker-card-actions">
-              <button
-                type="button"
-                onClick={() => onToggleSelect(pr.pr_number)}
-                style={{
-                  fontSize: 10,
-                  color: selected ? "#111" : "#80808c",
-                  background: selected ? "#ffd166" : "none",
-                  border: selected ? "1px solid #ffd166" : "1px solid #1e1f26",
-                  padding: CONTROL_PADDING,
-                  minHeight: 40,
-                  borderRadius: CONTROL_RADIUS,
-                  cursor: "pointer",
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                {selected ? "selected" : "select"}
-              </button>
-              <button
-                type="button"
-                aria-label={starred ? `Unstar PR ${pr.pr_number}` : `Star PR ${pr.pr_number}`}
-                onClick={() => onStar(pr.pr_number)}
-                style={{
-                  background: "#101116",
-                  border: "1px solid #1e1f26",
-                  cursor: "pointer",
-                  fontSize: 18,
-                  width: 40,
-                  height: 40,
-                  borderRadius: CONTROL_RADIUS,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: starred ? "#fb542b" : "#3a3b45",
-                }}
-              >
-                {starred ? "\u2605" : "\u2606"}
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleReviewed(pr.pr_number)}
-                style={{
-                  fontSize: 10,
-                  color: reviewedLabel ? "#8ce99a" : "#80808c",
-                  background: "none",
-                  border: "1px solid #1e1f26",
-                  padding: CONTROL_PADDING,
-                  minHeight: 40,
-                  borderRadius: CONTROL_RADIUS,
-                  cursor: "pointer",
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                {reviewedLabel ? "unreview" : "review"}
-              </button>
-              {unread && (
-                <button
-                  type="button"
-                  onClick={() => onDismiss(pr.pr_number)}
-                  style={{
-                    fontSize: 10,
-                    color: "#80808c",
-                    background: "none",
-                    border: "1px solid #1e1f26",
-                    padding: CONTROL_PADDING,
-                    minHeight: 40,
-                    borderRadius: CONTROL_RADIUS,
-                    cursor: "pointer",
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}
-                >
-                  dismiss
-                </button>
-              )}
-            </div>
-          </div>
-
-          {((pr.labels || []).length > 0 || (pr.key_paths || []).length > 0) && (
-            <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginTop: 9 }}>
-              {(pr.labels || []).slice(0, 3).map((label) => (
-                <span
-                  key={label}
-                  style={{
-                    fontSize: 9,
-                    color: "#9ca3b0",
-                    background: "#111217",
-                    padding: "2px 6px",
-                    borderRadius: CONTROL_RADIUS,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    overflowWrap: "anywhere",
-                    wordBreak: "break-word",
-                    maxWidth: "100%",
-                  }}
-                >
-                  {label}
-                </span>
-              ))}
-              {(pr.key_paths || []).slice(0, 3).map((path) => (
-                <span
-                  key={path}
-                  style={{
-                    fontSize: 9,
-                    color: "#9db5d9",
-                    background: "#0e1420",
-                    padding: "2px 6px",
-                    borderRadius: CONTROL_RADIUS,
-                    fontFamily: "'JetBrains Mono', monospace",
-                    overflowWrap: "anywhere",
-                    wordBreak: "break-word",
-                    maxWidth: "100%",
-                  }}
-                >
-                  {path}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </article>
-  );
-});
-
-function FilterPill({ label, active, color, count, onClick }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      style={{
-        padding: CONTROL_PADDING,
-        minHeight: 40,
-        borderRadius: CONTROL_RADIUS,
-        border: active ? `1px solid ${color}` : "1px solid #1b1c23",
-        background: active ? `${color}18` : "transparent",
-        color: active ? color : "#a0a7b4",
-        fontSize: 11,
-        cursor: "pointer",
-        fontFamily: "'JetBrains Mono', monospace",
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-      }}
-    >
-      <span>{label}</span>
-      {count > 0 && (
-        <span style={{
-          minWidth: 18,
-          height: 18,
-          borderRadius: 999,
-          background: active ? color : "#181920",
-          color: active ? "#111" : "#9b9ba7",
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: 10,
-          fontWeight: 700,
-        }}>
-          {count}
-        </span>
-      )}
-    </button>
-  );
+  return `Scheduled scan results could not be loaded: ${detail || "unknown error"}`;
 }
 
 function uniqMessages(messages) {
   return [...new Set((messages || []).filter(Boolean))];
 }
+
+const DAY_MS = 86_400_000;
+
+// Local, not UTC: the rows print their merge date in local time, so a UTC key
+// would file a PR merged late in the evening under the following day's header.
+function dayKey(value) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return "unknown";
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function dayLabel(key, now = new Date()) {
+  if (key === "unknown") return "Merge date unknown";
+  const date = new Date(`${key}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return key;
+
+  const today = dayKey(now);
+  const yesterday = dayKey(new Date(now.getTime() - DAY_MS));
+  if (key === today) return "Today";
+  if (key === yesterday) return "Yesterday";
+
+  return date.toLocaleDateString(undefined, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+}
+
+const PRIORITY_BANDS = [
+  { key: "features", label: "Feature work", match: (pr) => pr.is_feature },
+  { key: "high", label: "High impact", match: (pr) => pr.impact === "high" },
+  { key: "medium", label: "Medium impact", match: (pr) => pr.impact === "medium" },
+  { key: "low", label: "Low impact", match: (pr) => pr.impact === "low" },
+  { key: "noise", label: "Maintenance noise", match: (pr) => pr.impact === "noise" },
+];
+
+/**
+ * Turns the flat queue into the ledger's sections. Both modes group on
+ * something the data actually says: the classifier's priority bands, or the
+ * merge day. Priority bands are read in `sortPRs` order, so grouping never
+ * reorders the list — it only makes the existing order legible.
+ */
+function buildGroups(prs, sortMode, now = new Date()) {
+  if (!prs.length) return [];
+
+  if (sortMode === "newest") {
+    const groups = [];
+    let current = null;
+
+    for (const pr of prs) {
+      const key = dayKey(pr.merged_at_full || pr.merged_at);
+      if (!current || current.key !== key) {
+        current = { key, label: dayLabel(key, now), isToday: key === dayKey(now), prs: [] };
+        groups.push(current);
+      }
+      current.prs.push(pr);
+    }
+
+    return groups;
+  }
+
+  const remaining = new Set(prs);
+  const groups = [];
+
+  for (const band of PRIORITY_BANDS) {
+    const members = prs.filter((pr) => remaining.has(pr) && band.match(pr));
+    if (!members.length) continue;
+    members.forEach((pr) => remaining.delete(pr));
+    groups.push({ key: band.key, label: band.label, isToday: false, prs: members });
+  }
+
+  const leftovers = prs.filter((pr) => remaining.has(pr));
+  if (leftovers.length) {
+    groups.push({ key: "other", label: "Everything else", isToday: false, prs: leftovers });
+  }
+
+  return groups;
+}
+
+/* -------------------------------------------------------------- component */
 
 export default function BraveNightlyTracker() {
   const [records, setRecords] = useState([]);
@@ -1369,13 +398,41 @@ export default function BraveNightlyTracker() {
   const [scheduledArtifact, setScheduledArtifact] = useState(null);
   const [scheduledArtifactStatus, setScheduledArtifactStatus] = useState("idle");
   const [scheduledArtifactError, setScheduledArtifactError] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [statusFilters, setStatusFilters] = useState(() => new Set());
+  const [categoryFilters, setCategoryFilters] = useState(() => new Set());
   const [searchQuery, setSearchQuery] = useState("");
   const [hideNoise, setHideNoise] = useState(true);
+  const [sortMode, setSortMode] = useState("priority");
   const [showSettings, setShowSettings] = useState(false);
-  const [editingOverride, setEditingOverride] = useState(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [showHealth, setShowHealth] = useState(false);
+  const [expandedPR, setExpandedPR] = useState(null);
+  const [activePR, setActivePR] = useState(null);
+  // Rows that were in the view when it was entered stay until the view changes,
+  // so acting on a row (read it, star it, override it) never makes it vanish
+  // under the cursor. Null until the first snapshot is taken.
+  const [viewSnapshot, setViewSnapshot] = useState(null);
+  // The last bulk action and, while it can still be reversed, its Undo. Shown
+  // in the selection bar when there is one, otherwise in its own strip at the
+  // bottom of the viewport — where the eye is, not 2000px up the page.
+  const [actionStatus, setActionStatus] = useState(null);
+  const bulkSeenUndoRef = useRef(null);
+  const bulkReviewUndoRef = useRef(null);
+  const focusUndoRef = useRef(false);
+  const focusAfterUndoRef = useRef(false);
+  const markReadButtonRef = useRef(null);
+  // Filters persist only when chosen in the rail; Escape, "Show read PRs" and
+  // a sample-data switch are transient and must not overwrite the default view.
+  const viewChosenRef = useRef(false);
+  // Bumped by "home" so the view re-snapshots even when the filters are unchanged.
+  const [viewEpoch, setViewEpoch] = useState(0);
+  const [announcement, setAnnouncement] = useState("");
   const [rateLimits, setRateLimits] = useState(null);
   const [init, setInit] = useState(false);
+  const [switchingMode, setSwitchingMode] = useState(false);
+  const [artifactRefresh, setArtifactRefresh] = useState(0);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+
   const mountRef = useRef(true);
   const scanInFlightRef = useRef(false);
   const tokenRef = useRef("");
@@ -1388,6 +445,35 @@ export default function BraveNightlyTracker() {
   const settingsRef = useRef(settings);
   const filteredPRNumbersRef = useRef([]);
   const manualCopyRef = useRef(null);
+  const searchRef = useRef(null);
+  const rowRefs = useRef(new Map());
+  const activePRRef = useRef(null);
+  const hydratedViewRef = useRef(null);
+  const modeSwitchRef = useRef(false);
+  const shellRef = useRef(null);
+
+  const applyQueueState = useCallback((queue) => {
+    recordsRef.current = queue.records;
+    seenRef.current = queue.seen;
+    starredRef.current = queue.starred;
+    reviewedRef.current = queue.reviewed;
+    overridesRef.current = queue.overrides;
+    scanHistoryRef.current = queue.scanHistory;
+    setRecords(queue.records);
+    setSeen(queue.seen);
+    setStarred(queue.starred);
+    setReviewed(queue.reviewed);
+    setOverrides(queue.overrides);
+    setScanHistory(queue.scanHistory);
+    setLastFetch(queue.lastFetch);
+    setSelected(new Set());
+    setExpandedPR(null);
+    setActivePR(null);
+    activePRRef.current = null;
+    setViewSnapshot(null);
+    setActionStatus(null);
+    setManualCopyText("");
+  }, []);
 
   const token = settings.githubToken?.trim() || "";
 
@@ -1399,20 +485,7 @@ export default function BraveNightlyTracker() {
   useEffect(() => { overridesRef.current = overrides; }, [overrides]);
   useEffect(() => { scanHistoryRef.current = scanHistory; }, [scanHistory]);
   useEffect(() => { settingsRef.current = settings; }, [settings]);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return undefined;
-    let styleElement = document.getElementById(TRACKER_STYLE_ELEMENT_ID);
-
-    if (!styleElement) {
-      styleElement = document.createElement("style");
-      styleElement.id = TRACKER_STYLE_ELEMENT_ID;
-      styleElement.textContent = TRACKER_GLOBAL_STYLES;
-      document.head.appendChild(styleElement);
-    }
-
-    return undefined;
-  }, []);
+  useEffect(() => { activePRRef.current = activePR; }, [activePR]);
 
   const updateRateLimitBucket = useCallback((bucket) => {
     if (!bucket || !mountRef.current) return;
@@ -1425,12 +498,25 @@ export default function BraveNightlyTracker() {
     }));
   }, []);
 
-  const pushWarnings = useCallback((messages) => {
-    setWarnings((current) => uniqMessages([
-      ...current,
-      ...(Array.isArray(messages) ? messages : [messages]),
-    ]));
+  // Polite live-region announcement for actions with no visual anchor.
+  const announce = useCallback((message) => {
+    setAnnouncement("");
+    if (typeof window === "undefined") {
+      setAnnouncement(message);
+      return;
+    }
+    window.setTimeout(() => {
+      if (mountRef.current) setAnnouncement(message);
+    }, 30);
   }, []);
+
+  const pushWarnings = useCallback((messages) => {
+    const list = Array.isArray(messages) ? messages : [messages];
+    setWarnings((current) => uniqMessages([...current, ...list]));
+    // The notices region is not live; each new warning is spoken once here.
+    const spoken = list.filter(Boolean);
+    if (spoken.length) announce(spoken.join(" "));
+  }, [announce]);
 
   const replaceWarnings = useCallback((messages) => {
     setWarnings(uniqMessages(Array.isArray(messages) ? messages : [messages]));
@@ -1438,10 +524,18 @@ export default function BraveNightlyTracker() {
 
   const dismissWarning = useCallback((warningToRemove) => {
     setWarnings((current) => current.filter((warning) => warning !== warningToRemove));
+    if (typeof warningToRemove !== "string" || !warningToRemove.startsWith(RESTORED_WARNING_PREFIX)) return;
+    const original = warningToRemove.slice(RESTORED_WARNING_PREFIX.length);
+    const key = scanWarningsKey(settingsRef.current.useFixtures);
+    void (async () => {
+      const stored = await storageGetJSON(key, []);
+      if (!Array.isArray(stored)) return;
+      await storageSetJSON(key, stored.filter((warning) => warning !== original));
+    })();
   }, []);
 
   const persistJson = useCallback(async (key, value, failureMessage) => {
-    const result = await storageSetJSON(key, value);
+    const result = await storageSetJSON(queueStorageKey(key, settingsRef.current.useFixtures), value);
     if (!result?.ok && failureMessage) pushWarnings(failureMessage);
     return result;
   }, [pushWarnings]);
@@ -1451,10 +545,7 @@ export default function BraveNightlyTracker() {
     useFixturesOverride = settingsRef.current.useFixtures
   ) => {
     if (useFixturesOverride) {
-      setRateLimits({
-        core: { limit: 9999, remaining: 9999, reset_at: null },
-        search: { limit: 9999, remaining: 9999, reset_at: null },
-      });
+      setRateLimits(FIXTURE_RATE_LIMITS);
       return { ok: true };
     }
 
@@ -1467,9 +558,9 @@ export default function BraveNightlyTracker() {
       });
       if (mountRef.current) setRateLimits(payload.resources || null);
       return { ok: true };
-    } catch (error) {
-      console.warn("Failed to refresh GitHub rate limits:", error?.message || error);
-      return { ok: false, error };
+    } catch (rateError) {
+      console.warn("Failed to refresh GitHub rate limits:", rateError?.message || rateError);
+      return { ok: false, error: rateError };
     }
   }, [updateRateLimitBucket]);
 
@@ -1477,56 +568,72 @@ export default function BraveNightlyTracker() {
     mountRef.current = true;
 
     (async () => {
+      const storageReadWarnings = [];
+      const storageReadFailures = new Set();
+      const readStored = (key, fallback, label) => storageGetJSON(key, fallback, {
+        onError: () => {
+          storageReadFailures.add(key);
+          storageReadWarnings.push(storageReadWarning(label));
+        },
+      });
       const [
-        cachedRecords,
-        seenRecords,
-        starredRecords,
-        reviewedMap,
-        overrideMap,
-        history,
         storedSettings,
         storedToken,
-        lastFetchValue,
+        storedView,
       ] = await Promise.all([
-        storageGetJSON(STORAGE_KEYS.cache, []),
-        storageGetJSON(STORAGE_KEYS.seen, []),
-        storageGetJSON(STORAGE_KEYS.starred, []),
-        storageGetJSON(STORAGE_KEYS.reviewed, {}),
-        storageGetJSON(STORAGE_KEYS.overrides, {}),
-        storageGetJSON(STORAGE_KEYS.scanHistory, []),
-        storageGetJSON(STORAGE_KEYS.settings, DEFAULT_SETTINGS),
+        readStored(STORAGE_KEYS.settings, DEFAULT_SETTINGS, "settings"),
         // Legacy migration only: newer builds scrub this key and keep tokens in-memory.
-        storageGetJSON(STORAGE_KEYS.githubToken, ""),
-        storageGetJSON(STORAGE_KEYS.lastFetch, null),
+        readStored(STORAGE_KEYS.githubToken, "", "GitHub token"),
+        readStored(STORAGE_KEYS.ui, null, "queue view"),
       ]);
+      const storedScanWarnings = await readStored(
+        scanWarningsKey(sanitizeStoredSettings(storedSettings).useFixtures), [], "scan warnings"
+      );
 
       const nextSettings = sanitizeStoredSettings(storedSettings);
+      const queue = await loadQueueState(nextSettings.useFixtures, { onError: ({ label }) => {
+        storageReadWarnings.push(storageReadWarning(label));
+      } });
+      const nextView = sanitizeStoredView(storedView);
       const hadLegacyStoredToken = typeof storedToken === "string" && storedToken.trim().length > 0;
       const hadLegacyTokenInSettings = typeof storedSettings?.githubToken === "string"
         && storedSettings.githubToken.trim().length > 0;
 
       if (!mountRef.current) return;
-      setRecords(sanitizeStoredRecords(cachedRecords));
-      setSeen(new Set(sanitizeStoredNumberArray(seenRecords)));
-      setStarred(new Set(sanitizeStoredNumberArray(starredRecords)));
-      setReviewed(sanitizeReviewedMap(reviewedMap));
-      setOverrides(sanitizeOverrideMap(overrideMap));
-      setScanHistory(sanitizeScanHistory(history));
+      hydratedViewRef.current = nextView;
+      applyQueueState(queue);
+      settingsRef.current = nextSettings;
       setSettings(nextSettings);
       setDraftToken(nextSettings.githubToken || "");
-      setLastFetch(parseStoredDate(lastFetchValue));
+      setSortMode(nextView.sortMode);
+      setHideNoise(nextView.hideNoise);
+      setStatusFilters(new Set(nextView.statusFilters));
       setInit(true);
+      if (storageReadWarnings.length) pushWarnings(storageReadWarnings);
+      // A scan that GitHub said was incomplete stays flagged until a clean one
+      // replaces it; the data it produced is still on screen.
+      if (Array.isArray(storedScanWarnings) && storedScanWarnings.length) {
+        const restored = storedScanWarnings
+          .filter((warning) => typeof warning === "string" && warning)
+          .map((warning) => `${RESTORED_WARNING_PREFIX}${warning}`);
+        // Already heard when the scan ran; the notice is enough the second time.
+        setWarnings((current) => uniqMessages([...current, ...restored]));
+      }
 
       if (hadLegacyStoredToken || hadLegacyTokenInSettings) {
         const cleanupResults = await Promise.all([
-          storageRemove(STORAGE_KEYS.githubToken),
-          storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
+          storageReadFailures.has(STORAGE_KEYS.githubToken)
+            ? Promise.resolve({ ok: false, skipped: true })
+            : storageRemove(STORAGE_KEYS.githubToken),
+          storageReadFailures.has(STORAGE_KEYS.settings)
+            ? Promise.resolve({ ok: false, skipped: true })
+            : storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
         ]);
 
         if (!mountRef.current) return;
 
         if (!cleanupResults[0]?.ok || !cleanupResults[1]?.ok) {
-          pushWarnings("Found a legacy saved GitHub token but could not fully scrub it from browser storage.");
+          pushWarnings("An old saved GitHub token couldn\u2019t be removed from browser storage. Clear this site\u2019s data in Brave before relying on token removal.");
         } else {
           pushWarnings("Removed a previously persisted GitHub token from browser storage. Tokens are now kept only for the current tab session.");
         }
@@ -1534,12 +641,36 @@ export default function BraveNightlyTracker() {
     })();
 
     return () => { mountRef.current = false; };
-  }, [pushWarnings]);
+  }, [pushWarnings, applyQueueState]);
+
+  useEffect(() => {
+    const refreshTime = () => setCurrentTime(new Date());
+    const timer = window.setInterval(refreshTime, 60_000);
+    window.addEventListener("focus", refreshTime);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", refreshTime); };
+  }, []);
 
   useEffect(() => {
     if (!init) return;
     void refreshRateLimits(tokenRef.current, settings.useFixtures);
   }, [init, settings.useFixtures, refreshRateLimits]);
+
+  useEffect(() => {
+    if (!init) return;
+    const previous = hydratedViewRef.current;
+    const chosen = viewChosenRef.current;
+    viewChosenRef.current = false;
+    const nextView = {
+      sortMode,
+      hideNoise,
+      statusFilters: chosen ? [...statusFilters].sort() : [...(previous?.statusFilters || [])].sort(),
+    };
+    if (previous?.sortMode === nextView.sortMode
+      && previous?.hideNoise === nextView.hideNoise
+      && JSON.stringify([...(previous?.statusFilters || [])].sort()) === JSON.stringify(nextView.statusFilters)) return;
+    hydratedViewRef.current = nextView;
+    void storageSetJSON(STORAGE_KEYS.ui, nextView);
+  }, [init, sortMode, hideNoise, statusFilters]);
 
   useEffect(() => {
     if (!init) return undefined;
@@ -1556,8 +687,8 @@ export default function BraveNightlyTracker() {
             return loadMockScheduledScanArtifact();
           })()
           : await fetchRepoJsonFile({
-            owner: GITHUB_OWNER,
-            repo: GITHUB_REPO,
+            owner: TRACKER_REPO_OWNER,
+            repo: TRACKER_REPO_NAME,
             path: SCHEDULED_SCAN_ARTIFACT_PATH,
             ref: SCHEDULED_SCAN_BRANCH,
             token,
@@ -1581,15 +712,16 @@ export default function BraveNightlyTracker() {
     return () => {
       cancelled = true;
     };
-  }, [init, settings.useFixtures, token, updateRateLimitBucket]);
+  }, [init, settings.useFixtures, token, updateRateLimitBucket, artifactRefresh]);
+
+  /* --------------------------------------------------------- derived data */
 
   const effectivePRs = useMemo(
-    () => sortPRs(applyOverrides(records, overrides)),
+    () => sortPRs(applyOverrides(records.map(refreshHeuristicClassification), overrides)),
     [records, overrides]
   );
 
   const latestScan = useMemo(() => getLatestScan(scanHistory), [scanHistory]);
-  const previousScan = useMemo(() => getPreviousScan(scanHistory), [scanHistory]);
   const latestScanNumbers = useMemo(() => new Set(latestScan?.new_pr_numbers || []), [latestScan]);
 
   const categoryNames = useMemo(
@@ -1597,67 +729,236 @@ export default function BraveNightlyTracker() {
     [effectivePRs]
   );
 
+  // A category that left the queue drops out of the active filter set instead
+  // of leaving an empty view with no visible cause. Keyed on the records: an
+  // override moving the last PR out of a category must not re-snapshot the
+  // view and evict the row that was just overridden — its chip stays pressed.
+  const recordCategoryKey = useMemo(
+    () => [...new Set(records.map((pr) => refreshHeuristicClassification(pr).category))].sort().join("\u0000"),
+    [records]
+  );
   useEffect(() => {
-    const validStaticFilters = new Set([
-      "all",
-      "unread",
-      "since-scan",
-      "features",
-      "reviewed",
-      "starred",
-      "low-confidence",
-    ]);
+    const names = new Set(recordCategoryKey ? recordCategoryKey.split("\u0000") : []);
+    setCategoryFilters((current) => {
+      if (![...current].some((name) => !names.has(name))) return current;
+      return new Set([...current].filter((name) => names.has(name)));
+    });
+  }, [recordCategoryKey]);
+  const railCategories = useMemo(
+    () => [...new Set([...categoryNames, ...categoryFilters])].sort(),
+    [categoryFilters, categoryNames]
+  );
 
-    if (validStaticFilters.has(filter) || categoryNames.includes(filter)) return;
-    setFilter("all");
-  }, [categoryNames, filter]);
+  const unreadFilterActive = statusFilters.has("unread");
+  const hasActiveFilters = statusFilters.size > 0 || categoryFilters.size > 0;
+  const caughtUp = unreadFilterActive && statusFilters.size === 1 && categoryFilters.size === 0 && !searchQuery;
 
-  const categoryCountMap = useMemo(() => {
-    const counts = {};
-    for (const pr of effectivePRs) {
-      counts[pr.category] = (counts[pr.category] || 0) + 1;
+  // Filters define the view; search is a lens laid over it. Narrowing by search
+  // and clearing it must give back exactly what was there, so search never
+  // re-snapshots and never counts as "no longer matching".
+  const liveMatch = useCallback((pr) => {
+    const context = { seen: seenRef.current, latestScanNumbers, reviewed: reviewedRef.current, starred: starredRef.current };
+    for (const id of statusFilters) if (!statusPredicate(id, context)(pr)) return false;
+    if (categoryFilters.size && !categoryFilters.has(pr.category)) return false;
+    if (hideNoise && pr.impact === "noise") return false;
+    return true;
+  }, [categoryFilters, hideNoise, latestScanNumbers, statusFilters]);
+
+  const effectivePRsRef = useRef(effectivePRs);
+  // Layout effect: it must be current before any passive effect (the snapshot
+  // below) reads it, regardless of declaration order.
+  useLayoutEffect(() => { effectivePRsRef.current = effectivePRs; }, [effectivePRs]);
+
+  // Re-snapshot when the view is chosen or the queue is refetched — never when
+  // read/star/review/override state moves, which is exactly what must not evict.
+  const viewKey = useMemo(() => JSON.stringify([
+    [...statusFilters].sort(), [...categoryFilters].sort(), hideNoise,
+  ]), [categoryFilters, hideNoise, statusFilters]);
+  const refreshViewSnapshot = useCallback(() => {
+    const matching = new Set(effectivePRsRef.current.filter(liveMatch).map((pr) => pr.pr_number));
+    setViewSnapshot(matching);
+    // An open row that the filters would now drop closes with the refresh.
+    setExpandedPR((current) => (current != null && !matching.has(current) ? null : current));
+    // The cursor moves to the nearest surviving row instead of resetting to the top.
+    const numbers = filteredPRNumbersRef.current;
+    const index = numbers.indexOf(activePRRef.current);
+    if (index !== -1 && !matching.has(activePRRef.current)) {
+      const after = numbers.slice(index + 1).find((prNumber) => matching.has(prNumber));
+      const before = [...numbers.slice(0, index)].reverse().find((prNumber) => matching.has(prNumber));
+      const next = after ?? before ?? null;
+      activePRRef.current = next;
+      setActivePR(next);
+      if (next != null && typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+        window.requestAnimationFrame(() => {
+          const node = rowRefs.current.get(next);
+          node?.focus?.({ preventScroll: true });
+          if (typeof node?.scrollIntoView === "function") node.scrollIntoView({ block: "nearest" });
+        });
+      }
     }
-    return counts;
-  }, [effectivePRs]);
+  }, [liveMatch]);
+  useEffect(() => { refreshViewSnapshot(); }, [viewKey, records, viewEpoch, refreshViewSnapshot]);
 
-  const {
-    unreadCount,
-    featureCount,
-    reviewedCount,
-    starredCount,
-    sinceScanCount,
-    lowConfidenceCount,
-  } = useMemo(() => ({
-    unreadCount: effectivePRs.filter((pr) => !seen.has(pr.pr_number)).length,
-    featureCount: effectivePRs.filter((pr) => pr.is_feature).length,
-    reviewedCount: effectivePRs.filter((pr) => Boolean(reviewed[String(pr.pr_number)])).length,
-    starredCount: effectivePRs.filter((pr) => starred.has(pr.pr_number)).length,
-    sinceScanCount: effectivePRs.filter((pr) => latestScanNumbers.has(pr.pr_number)).length,
-    lowConfidenceCount: effectivePRs.filter((pr) => isLowConfidence(pr)).length,
-  }), [effectivePRs, latestScanNumbers, reviewed, seen, starred]);
+  // A row that starts matching after the snapshot (a scan, an override, an
+  // Undo) joins the held set, so it does not vanish on the next keystroke.
+  useEffect(() => {
+    setViewSnapshot((current) => {
+      if (!current) return current;
+      let next = null;
+      for (const pr of effectivePRs) {
+        if (!current.has(pr.pr_number) && liveMatch(pr)) {
+          next ??= new Set(current);
+          next.add(pr.pr_number);
+        }
+      }
+      return next || current;
+    });
+    // liveMatch reads read/review/star state through refs; these deps re-run it
+    // when that state moves.
+  }, [effectivePRs, liveMatch, reviewed, seen, starred]);
+
+  // Chip counts are contextual: each says how many rows would remain if that
+  // chip joined the filters already pressed. A status chip's count applies the
+  // OTHER status chips plus the category set; a category chip's count applies
+  // the status chips only, since categories OR together.
+  const chipCounts = useMemo(() => {
+    const context = { seen, latestScanNumbers, reviewed, starred };
+    const base = effectivePRs
+      .filter((pr) => !hideNoise || pr.impact !== "noise")
+      .filter((pr) => !searchQuery.trim() || prMatchesQuery(pr, searchQuery));
+    const withCategories = categoryFilters.size
+      ? base.filter((pr) => categoryFilters.has(pr.category))
+      : base;
+    const applyStatus = (rows, except) => {
+      let next = rows;
+      for (const id of statusFilters) {
+        if (id === except) continue;
+        next = next.filter(statusPredicate(id, context));
+      }
+      return next;
+    };
+
+    const status = {};
+    for (const id of ["unread", "since-scan", "features", "reviewed", "starred", "low-confidence"]) {
+      status[id] = applyStatus(withCategories, id).filter(statusPredicate(id, context)).length;
+    }
+
+    const withStatus = applyStatus(base, null);
+    const category = {};
+    for (const pr of withStatus) {
+      category[pr.category] = (category[pr.category] || 0) + 1;
+    }
+
+    return { all: base.length, status, category };
+  }, [categoryFilters, effectivePRs, hideNoise, latestScanNumbers, reviewed, searchQuery, seen, starred, statusFilters]);
+
+  const unreadCount = chipCounts.status.unread;
+  const featureCount = chipCounts.status.features;
+  const reviewedCount = chipCounts.status.reviewed;
+  const starredCount = chipCounts.status.starred;
+  const sinceScanCount = chipCounts.status["since-scan"];
+  const lowConfidenceCount = chipCounts.status["low-confidence"];
+  const categoryCountMap = chipCounts.category;
 
   const filteredPRs = useMemo(() => {
-    let next = effectivePRs;
-    if (filter === "unread") next = next.filter((pr) => !seen.has(pr.pr_number));
-    else if (filter === "since-scan") next = next.filter((pr) => latestScanNumbers.has(pr.pr_number));
-    else if (filter === "features") next = next.filter((pr) => pr.is_feature);
-    else if (filter === "reviewed") next = next.filter((pr) => Boolean(reviewed[String(pr.pr_number)]));
-    else if (filter === "starred") next = next.filter((pr) => starred.has(pr.pr_number));
-    else if (filter === "low-confidence") next = next.filter((pr) => isLowConfidence(pr));
-    else if (filter !== "all") next = next.filter((pr) => pr.category === filter);
-    if (hideNoise) next = next.filter((pr) => pr.impact !== "noise");
-    if (searchQuery.trim()) next = next.filter((pr) => prMatchesQuery(pr, searchQuery));
+    const context = { seen, latestScanNumbers, reviewed, starred };
+    const matches = (pr) => {
+      for (const id of statusFilters) if (!statusPredicate(id, context)(pr)) return false;
+      if (categoryFilters.size && !categoryFilters.has(pr.category)) return false;
+      if (hideNoise && pr.impact === "noise") return false;
+      return true;
+    };
+    const query = searchQuery.trim();
+    // In the view (live, held by the snapshot, or open) and, on top, matching
+    // whatever is typed in search.
+    let next = effectivePRs
+      .filter((pr) => matches(pr) || Boolean(viewSnapshot?.has(pr.pr_number)) || pr.pr_number === expandedPR)
+      .filter((pr) => !query || prMatchesQuery(pr, searchQuery));
+
+    if (sortMode === "newest") {
+      next = [...next].sort((left, right) => (
+        new Date(right.merged_at_full || right.merged_at || 0).getTime()
+        - new Date(left.merged_at_full || left.merged_at || 0).getTime()
+      ));
+    }
+
     return next;
-  }, [effectivePRs, filter, hideNoise, latestScanNumbers, reviewed, searchQuery, seen, starred]);
+  }, [categoryFilters, effectivePRs, expandedPR, hideNoise, latestScanNumbers, reviewed, searchQuery, seen, sortMode, starred, statusFilters, viewSnapshot]);
+
+  // "Today" must roll over at midnight in a tab left open.
+  const groups = useMemo(() => buildGroups(filteredPRs, sortMode, currentTime), [currentTime, filteredPRs, sortMode]);
+
+  // One flat keyed list rather than a keyed fragment per group: an impact
+  // override that moves a PR into another band would otherwise remount its row
+  // and drop keyboard focus to <body>.
+  const ledgerItems = useMemo(() => groups.flatMap((group) => [
+    { kind: "head", key: `head-${group.key}`, group },
+    ...group.prs.map((pr) => ({ kind: "pr", key: `pr-${pr.pr_number}`, pr })),
+  ]), [groups]);
 
   const visibleUnreadCount = useMemo(
     () => filteredPRs.filter((pr) => !seen.has(pr.pr_number)).length,
     [filteredPRs, seen]
   );
 
+  // Rows the view is holding that no longer match it.
+  const heldCount = useMemo(() => (
+    hasActiveFilters || hideNoise
+      ? filteredPRs.filter((pr) => !liveMatch(pr)).length
+      : 0
+  ), [filteredPRs, hasActiveFilters, hideNoise, liveMatch]);
+
+  const toggleStatusFilter = useCallback((id) => {
+    viewChosenRef.current = true;
+    setStatusFilters((current) => toggleInSet(current, id));
+  }, []);
+
+  // The brand is home: the fresh default view, as if the tab had just been
+  // opened — without a reload, which would drop the in-memory token. Selection
+  // survives, as it does Escape; preferences (sort, noise) are not navigation.
+  const goHome = useCallback((event) => {
+    // A modifier or middle click keeps the anchor's own meaning: a new tab at the root.
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)) return;
+    event?.preventDefault();
+    setSearchQuery("");
+    setExpandedPR(null);
+    setShowSettings(false);
+    setShowHealth(false);
+    setShowShortcuts(false);
+    setStatusFilters(new Set(hydratedViewRef.current?.statusFilters ?? ["unread"]));
+    setCategoryFilters(new Set());
+    // A fresh tab has no cursor. Clearing it first also means the re-snapshot
+    // below has no cursor to follow, so nothing scrolls back down after this.
+    activePRRef.current = null;
+    setActivePR(null);
+    // Same filters or not, home means a fresh look: held rows are released.
+    // The snapshot is taken after this commit, against the restored filters.
+    setViewEpoch((epoch) => epoch + 1);
+    if (typeof window !== "undefined") window.scrollTo?.({ top: 0 });
+    if (typeof document !== "undefined") document.getElementById("review-queue")?.focus?.({ preventScroll: true });
+    announce("Back to the queue.");
+  }, [announce]);
+  const toggleCategoryFilter = useCallback((name) => setCategoryFilters((current) => toggleInSet(current, name)), []);
+  // Transient: Escape and the empty-state button widen the view for now.
+  const clearFilters = useCallback(() => {
+    setStatusFilters(new Set());
+    setCategoryFilters(new Set());
+  }, []);
+  // The rail's "All" is a choice, and is remembered like any other chip.
+  const chooseAll = useCallback(() => {
+    viewChosenRef.current = true;
+    clearFilters();
+  }, [clearFilters]);
+
   useEffect(() => {
     filteredPRNumbersRef.current = filteredPRs.map((pr) => pr.pr_number);
   }, [filteredPRs]);
+
+  useEffect(() => {
+    if (activePR == null) return;
+    if (filteredPRs.some((pr) => pr.pr_number === activePR)) return;
+    setActivePR(null);
+  }, [activePR, filteredPRs]);
 
   const selectedPRs = useMemo(
     () => effectivePRs.filter((pr) => selected.has(pr.pr_number)),
@@ -1692,6 +993,48 @@ export default function BraveNightlyTracker() {
     return () => window.clearTimeout(timer);
   }, [clipboardMessage]);
 
+  // Selection feedback belongs to that selection; an Undo outlives it.
+  useEffect(() => {
+    setActionStatus((current) => (current && current.scope === "selection" && !current.undo ? null : current));
+  }, [selected]);
+
+  useEffect(() => {
+    if (!manualCopyText) return;
+    const node = manualCopyRef.current;
+    if (!node) return;
+    if (typeof node.scrollIntoView === "function") node.scrollIntoView({ block: "center" });
+    node.focus?.({ preventScroll: true });
+    node.select?.();
+  }, [manualCopyText]);
+
+  useEffect(() => {
+    if (!actionStatus || typeof window === "undefined") return undefined;
+    // An Undo needs time to be noticed and reached; a confirmation does not.
+    const timer = window.setTimeout(() => {
+      if (mountRef.current) setActionStatus(null);
+    }, actionStatus.undo ? 12000 : 4000);
+    return () => window.clearTimeout(timer);
+  }, [actionStatus]);
+
+  // Focus follows the operator through Mark-as-read → Undo and back rather than
+  // dropping to <body> each time the button they were on unmounts.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (actionStatus?.undo && focusUndoRef.current) {
+      focusUndoRef.current = false;
+      const undoButton = document.querySelector("[data-undo]");
+      undoButton?.focus?.({ preventScroll: true });
+      return;
+    }
+    if (!actionStatus && focusAfterUndoRef.current) {
+      focusAfterUndoRef.current = false;
+      const target = markReadButtonRef.current
+        || rowRefs.current.get(activePRRef.current)
+        || document.getElementById("review-queue");
+      target?.focus?.({ preventScroll: true });
+    }
+  }, [actionStatus]);
+
   useEffect(() => {
     if (!tokenStatusMessage || tokenAction || typeof window === "undefined") return undefined;
 
@@ -1702,9 +1045,12 @@ export default function BraveNightlyTracker() {
     return () => window.clearTimeout(timer);
   }, [tokenAction, tokenStatusMessage]);
 
+  /* -------------------------------------------------------------- actions */
+
   const doFetch = useCallback(async () => {
-    if (scanInFlightRef.current) return;
+    if (!init || scanInFlightRef.current || modeSwitchRef.current) return;
     scanInFlightRef.current = true;
+    const useFixtures = settingsRef.current.useFixtures;
     setLoading(true);
     setError(null);
     replaceWarnings([]);
@@ -1717,7 +1063,7 @@ export default function BraveNightlyTracker() {
         scanHistory: scanHistoryRef.current,
         starred: [...starredRef.current],
         token: tokenRef.current,
-        useFixtures: settingsRef.current.useFixtures,
+        useFixtures,
         onPhase: (message) => {
           if (mountRef.current) setPhase(message);
         },
@@ -1732,9 +1078,10 @@ export default function BraveNightlyTracker() {
       setLastFetch(new Date(result.scanAt));
 
       const persistence = await Promise.all([
-        storageSetJSON(STORAGE_KEYS.cache, result.mergedRecords),
-        storageSetJSON(STORAGE_KEYS.scanHistory, result.nextHistory),
-        storageSetJSON(STORAGE_KEYS.lastFetch, result.scanAt),
+        storageSetJSON(queueStorageKey(STORAGE_KEYS.cache, useFixtures), result.mergedRecords),
+        storageSetJSON(queueStorageKey(STORAGE_KEYS.scanHistory, useFixtures), result.nextHistory),
+        storageSetJSON(queueStorageKey(STORAGE_KEYS.lastFetch, useFixtures), result.scanAt),
+        storageSetJSON(scanWarningsKey(useFixtures), result.warnings),
       ]);
 
       const persistenceWarnings = [];
@@ -1744,7 +1091,7 @@ export default function BraveNightlyTracker() {
       if (!mountRef.current) return;
       replaceWarnings([...result.warnings, ...persistenceWarnings]);
     } catch (scanError) {
-      if (mountRef.current) setError(scanError.message || "Scan failed");
+      if (mountRef.current) setError(buildScanErrorMessage(scanError?.message));
     } finally {
       scanInFlightRef.current = false;
       if (mountRef.current) {
@@ -1752,34 +1099,130 @@ export default function BraveNightlyTracker() {
         setPhase("");
       }
     }
-  }, [replaceWarnings, updateRateLimitBucket]);
+  }, [init, replaceWarnings, updateRateLimitBucket]);
 
-  const dismissOne = useCallback((prNumber) => {
+  const importScheduledArtifact = useCallback(async () => {
+    if (scanInFlightRef.current || modeSwitchRef.current) return;
+    const importBlockers = scheduledArtifactImportBlockers(scheduledArtifact, {
+      owner: GITHUB_OWNER,
+      repo: GITHUB_REPO,
+      maxAgeHours: STALE_ARTIFACT_HOURS,
+    });
+    if (importBlockers.length) {
+      pushWarnings(`Scheduled scan can\u2019t be imported. ${importBlockers.join(" ")}`);
+      return;
+    }
+    const artifactPRs = sanitizeStoredRecords(scheduledArtifact?.prs);
+    if (!artifactPRs.length) {
+      setClipboardMessage("The latest scheduled scan has no PRs to import.");
+      return;
+    }
+
+    const importStamp = isoDate(scheduledArtifact?.generated_at) || new Date().toISOString();
+    if (scanHistoryRef.current.some((entry) => entry.scanned_at === importStamp)) {
+      setClipboardMessage("This scheduled scan was already imported into the local queue.");
+      return;
+    }
+
+    const existing = recordsRef.current;
+    const merged = mergePRRecords(existing, artifactPRs, importStamp);
+    const pruned = pruneCachedRecords(merged, [...starredRef.current]);
+    const nextHistory = mergeScanHistory(scanHistoryRef.current, artifactPRs, importStamp, existing);
+
+    recordsRef.current = pruned;
+    scanHistoryRef.current = nextHistory;
+    setRecords(pruned);
+    setScanHistory(nextHistory);
+    setLastFetch(new Date(importStamp));
+
+    const imported = nextHistory.find((entry) => entry.scanned_at === importStamp)
+      || { new_pr_numbers: [], updated_pr_numbers: [] };
+    setClipboardMessage(`Imported scheduled scan results: ${imported.new_pr_numbers.length} new, ${imported.updated_pr_numbers.length} updated.`);
+
+    setWarnings((current) => current.filter((warning) => !warning.startsWith(RESTORED_WARNING_PREFIX)));
+    await Promise.all([
+      persistJson(STORAGE_KEYS.cache, pruned, "Imported PR data may not persist across sessions."),
+      persistJson(STORAGE_KEYS.scanHistory, nextHistory, "Scan history may not persist across sessions."),
+      storageRemove(scanWarningsKey(settingsRef.current.useFixtures)),
+    ]);
+  }, [persistJson, scheduledArtifact]);
+
+  const markSeen = useCallback((prNumbers) => {
     const next = new Set(seenRef.current);
-    next.add(prNumber);
+    let changed = false;
+    prNumbers.forEach((prNumber) => {
+      if (!next.has(prNumber)) {
+        next.add(prNumber);
+        changed = true;
+      }
+    });
+    if (!changed) return;
     seenRef.current = next;
     setSeen(next);
-    void persistJson(STORAGE_KEYS.seen, [...next], "Seen state may not persist across sessions.");
+    void persistJson(STORAGE_KEYS.seen, [...next], "Read state may not persist across sessions.");
   }, [persistJson]);
 
   const dismissVisible = useCallback(() => {
+    const targets = filteredPRNumbersRef.current.filter((prNumber) => !seenRef.current.has(prNumber));
+    if (!targets.length) return;
+    markSeen(targets);
+    // Remember what was marked, not the whole prior set: a row read by hand in
+    // the meantime must stay read when this is undone.
+    bulkSeenUndoRef.current = targets;
+    const n = targets.length;
+    const plural = n === 1 ? "" : "s";
+    if (typeof document !== "undefined" && document.activeElement === markReadButtonRef.current) {
+      focusUndoRef.current = true;
+    }
+    announce(`Marked ${n} PR${plural} as read. Press u to undo.`);
+    setActionStatus({
+      kind: "read",
+      scope: "queue",
+      message: `Marked ${n} as read`,
+      undoLabel: `Undo marking ${n} PR${plural} as read`,
+      undo: () => {
+        const marked = bulkSeenUndoRef.current;
+        if (!marked) return;
+        bulkSeenUndoRef.current = null;
+        const restore = new Set(seenRef.current);
+        marked.forEach((prNumber) => restore.delete(prNumber));
+        seenRef.current = restore;
+        setSeen(restore);
+        void persistJson(STORAGE_KEYS.seen, [...restore], "Read state may not persist across sessions.");
+        if (typeof document !== "undefined" && document.activeElement?.hasAttribute?.("data-undo")) {
+          focusAfterUndoRef.current = true;
+        }
+        setActionStatus(null);
+        announce(`Restored ${n} PR${plural} to unread`);
+      },
+    });
+  }, [announce, markSeen, persistJson]);
+
+  // One control toggles read state in both directions so it never has to
+  // unmount under the operator's focus.
+  const markUnseen = useCallback((prNumber, currentlyUnseen = false) => {
+    if (currentlyUnseen) {
+      markSeen([prNumber]);
+      return;
+    }
+    if (!seenRef.current.has(prNumber)) return;
     const next = new Set(seenRef.current);
-    filteredPRNumbersRef.current.forEach((prNumber) => next.add(prNumber));
+    next.delete(prNumber);
     seenRef.current = next;
     setSeen(next);
-    void persistJson(STORAGE_KEYS.seen, [...next], "Seen state may not persist across sessions.");
-  }, [persistJson]);
+    void persistJson(STORAGE_KEYS.seen, [...next], "Read state may not persist across sessions.");
+  }, [markSeen, persistJson]);
 
   const resetSeen = useCallback(() => {
     if (typeof window !== "undefined" && typeof window.confirm === "function") {
-      const confirmed = window.confirm("Reset seen state for every PR in the tracker?");
+      const confirmed = window.confirm("Mark every PR in the queue as unread?");
       if (!confirmed) return;
     }
 
     const next = new Set();
     seenRef.current = next;
     setSeen(next);
-    void persistJson(STORAGE_KEYS.seen, [], "Seen state may not persist across sessions.");
+    void persistJson(STORAGE_KEYS.seen, [], "Read state may not persist across sessions.");
   }, [persistJson]);
 
   const toggleStar = useCallback((prNumber) => {
@@ -1791,14 +1234,20 @@ export default function BraveNightlyTracker() {
     void persistJson(STORAGE_KEYS.starred, [...next], "Starred PRs may not persist across sessions.");
   }, [persistJson]);
 
+  const activatePR = useCallback((prNumber) => {
+    activePRRef.current = prNumber;
+    setActivePR(prNumber);
+  }, []);
+
   const toggleSelect = useCallback((prNumber) => {
+    activatePR(prNumber);
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(prNumber)) next.delete(prNumber);
       else next.add(prNumber);
       return next;
     });
-  }, []);
+  }, [activatePR]);
 
   const selectVisible = useCallback(() => {
     setSelected((current) => {
@@ -1810,7 +1259,46 @@ export default function BraveNightlyTracker() {
 
   const clearSelection = useCallback(() => {
     setSelected(new Set());
+    if (typeof document === "undefined") return;
+    // The bar unmounts with the selection. Only move focus when it was in the
+    // bar (or nowhere); a keyboard user mid-list keeps their place.
+    const active = document.activeElement;
+    const bar = document.getElementById("selection-actions");
+    if (active && active !== document.body && !bar?.contains(active)) return;
+    const row = rowRefs.current.get(activePRRef.current);
+    const target = row && typeof row.focus === "function" ? row : document.getElementById("review-queue");
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (typeof target.scrollIntoView === "function") target.scrollIntoView({ block: "nearest" });
   }, []);
+
+  const toggleExpand = useCallback((prNumber) => {
+    activatePR(prNumber);
+    const opening = expandedPR !== prNumber;
+    if (opening) markSeen([prNumber]);
+    setExpandedPR((current) => current === prNumber ? null : prNumber);
+    // A row expanded from the lower half of the screen otherwise opens its
+    // detail entirely below the fold.
+    if (opening && typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => {
+        const row = rowRefs.current.get(prNumber);
+        if (typeof row?.scrollIntoView !== "function") return;
+        // The title first: its scroll margin clears the sticky stack. Then pull
+        // the detail up, but only as far as the title's clearance allows.
+        row.scrollIntoView({ block: "nearest" });
+        const detail = row.querySelector(".detail");
+        if (!detail || typeof window.scrollBy !== "function") return;
+        const styles = window.getComputedStyle(row);
+        const marginTop = parseFloat(styles.scrollMarginTop) || 0;
+        const marginBottom = parseFloat(styles.scrollMarginBottom) || 0;
+        const overflow = detail.getBoundingClientRect().bottom + marginBottom - window.innerHeight;
+        if (overflow <= 0) return;
+        const room = Math.max(0, row.getBoundingClientRect().top - marginTop);
+        const distance = Math.min(overflow, room);
+        if (distance > 0) window.scrollBy({ top: distance });
+      });
+    }
+  }, [activatePR, expandedPR, markSeen]);
 
   const toggleReviewed = useCallback((prNumber) => {
     const key = String(prNumber);
@@ -1826,14 +1314,50 @@ export default function BraveNightlyTracker() {
     if (!selectedPRs.length) return;
     const current = { ...reviewedRef.current };
     const reviewedAt = new Date().toISOString();
+    const stamped = [];
     selectedPRs.forEach((pr) => {
-      current[String(pr.pr_number)] = reviewedAt;
+      // Keep an earlier review timestamp; only newly reviewed PRs get stamped.
+      if (!current[String(pr.pr_number)]) {
+        current[String(pr.pr_number)] = reviewedAt;
+        stamped.push(String(pr.pr_number));
+      }
     });
+    if (!stamped.length) return;
     reviewedRef.current = current;
     setReviewed(current);
     void persistJson(STORAGE_KEYS.reviewed, current, "Reviewed state may not persist across sessions.");
-    setClipboardMessage(`Marked ${selectedPRs.length} PR${selectedPRs.length === 1 ? "" : "s"} as reviewed.`);
-  }, [persistJson, selectedPRs]);
+    bulkReviewUndoRef.current = { stamp: reviewedAt, keys: stamped };
+    const n = stamped.length;
+    const plural = n === 1 ? "" : "s";
+    setActionStatus({
+      kind: "reviewed",
+      scope: "selection",
+      message: `Marked ${n} PR${plural} reviewed`,
+      undoLabel: `Undo marking ${n} PR${plural} reviewed`,
+      undo: () => undoBulkReviewedRef.current?.(),
+    });
+    announce(`Marked ${n} PR${plural} reviewed. Press u to undo.`);
+  }, [announce, persistJson, selectedPRs]);
+
+  // Reverses only the last bulk mark, leaving PRs reviewed earlier untouched.
+  const undoBulkReviewed = useCallback(() => {
+    const last = bulkReviewUndoRef.current;
+    if (!last) return;
+    bulkReviewUndoRef.current = null;
+    const current = { ...reviewedRef.current };
+    let n = 0;
+    for (const key of last.keys) {
+      if (current[key] === last.stamp) { delete current[key]; n += 1; }
+    }
+    reviewedRef.current = current;
+    setReviewed(current);
+    void persistJson(STORAGE_KEYS.reviewed, current, "Reviewed state may not persist across sessions.");
+    setActionStatus(null);
+    announce(`Restored ${n} PR${n === 1 ? "" : "s"} to unreviewed`);
+  }, [announce, persistJson]);
+  // The status closes over a stable ref so it never captures a stale undo.
+  const undoBulkReviewedRef = useRef(undoBulkReviewed);
+  useLayoutEffect(() => { undoBulkReviewedRef.current = undoBulkReviewed; }, [undoBulkReviewed]);
 
   const markSelectedUnreviewed = useCallback(() => {
     if (!selectedPRs.length) return;
@@ -1844,34 +1368,42 @@ export default function BraveNightlyTracker() {
     reviewedRef.current = current;
     setReviewed(current);
     void persistJson(STORAGE_KEYS.reviewed, current, "Reviewed state may not persist across sessions.");
-    setClipboardMessage(`Cleared reviewed state for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
-  }, [persistJson, selectedPRs]);
+    const n = selectedPRs.length;
+    setActionStatus({ kind: "unreviewed", scope: "selection", message: `Marked ${n} PR${n === 1 ? "" : "s"} unreviewed` });
+    announce(`Marked ${n} PR${n === 1 ? "" : "s"} unreviewed`);
+  }, [announce, persistJson, selectedPRs]);
 
   const copySelectedLeoPrompt = useCallback(async () => {
     if (!selectedPRs.length) return;
-    const prompt = buildLeoReviewPrompt(selectedPRs);
+    const prompt = withOverrideProvenance(buildLeoReviewPrompt(selectedPRs), selectedPRs);
     try {
       await copyToClipboard(prompt);
       setManualCopyText("");
-      setClipboardMessage(`Copied Leo review prompt for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
-    } catch (error) {
+      dismissWarning(COPY_FAILED_MESSAGE);
+      setActionStatus({ kind: "copied", scope: "selection", which: "review", message: "Copied review prompt \u00b7 paste it into Brave Leo" });
+      announce(`Copied review prompt for ${selectedPRs.length} PR${selectedPRs.length === 1 ? "" : "s"}`);
+    } catch {
       setManualCopyText(prompt);
-      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
+      setActionStatus({ kind: "failed", scope: "selection", message: "Couldn\u2019t copy \u00b7 use the Manual copy box above" });
+      pushWarnings(COPY_FAILED_MESSAGE);
     }
-  }, [pushWarnings, selectedPRs]);
+  }, [announce, dismissWarning, pushWarnings, selectedPRs]);
 
   const copySelectedXPrompt = useCallback(async () => {
     if (!selectedPRs.length) return;
-    const prompt = buildLeoPostPrompt(selectedPRs);
+    const prompt = withOverrideProvenance(buildLeoPostPrompt(selectedPRs), selectedPRs);
     try {
       await copyToClipboard(prompt);
       setManualCopyText("");
-      setClipboardMessage(`Copied X-draft prompt for ${selectedPRs.length} selected PR${selectedPRs.length === 1 ? "" : "s"}.`);
-    } catch (error) {
+      dismissWarning(COPY_FAILED_MESSAGE);
+      setActionStatus({ kind: "copied", scope: "selection", which: "post", message: "Copied post prompt \u00b7 paste it into Brave Leo" });
+      announce(`Copied post prompt for ${selectedPRs.length} PR${selectedPRs.length === 1 ? "" : "s"}`);
+    } catch {
       setManualCopyText(prompt);
-      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
+      setActionStatus({ kind: "failed", scope: "selection", message: "Couldn\u2019t copy \u00b7 use the Manual copy box above" });
+      pushWarnings(COPY_FAILED_MESSAGE);
     }
-  }, [pushWarnings, selectedPRs]);
+  }, [announce, dismissWarning, pushWarnings, selectedPRs]);
 
   const copyVisibleQueueSnapshot = useCallback(async () => {
     if (!filteredPRs.length) return;
@@ -1879,19 +1411,15 @@ export default function BraveNightlyTracker() {
     try {
       await copyToClipboard(snapshot);
       setManualCopyText("");
-      setClipboardMessage(`Copied queue snapshot for ${filteredPRs.length} visible PR${filteredPRs.length === 1 ? "" : "s"}.`);
-    } catch (error) {
+      dismissWarning(COPY_FAILED_MESSAGE);
+      const n = filteredPRs.length;
+      setClipboardMessage(`Copied summary of ${n} visible PR${n === 1 ? "" : "s"}.`);
+      announce(`Copied summary of ${n} visible PR${n === 1 ? "" : "s"}`);
+    } catch {
       setManualCopyText(snapshot);
-      pushWarnings(`Copy failed: ${error?.message || "Unable to access clipboard."} Use the manual copy box below.`);
+      pushWarnings(COPY_FAILED_MESSAGE);
     }
-  }, [filteredPRs, pushWarnings]);
-
-  const startOverride = useCallback((prNumber, field) => {
-    setEditingOverride((current) => {
-      if (current?.prNumber === prNumber && current?.field === field) return null;
-      return { prNumber, field };
-    });
-  }, []);
+  }, [announce, dismissWarning, filteredPRs, pushWarnings]);
 
   const commitOverride = useCallback((prNumber, field, value) => {
     const key = String(prNumber);
@@ -1902,7 +1430,6 @@ export default function BraveNightlyTracker() {
     };
     overridesRef.current = next;
     setOverrides(next);
-    setEditingOverride(null);
     void persistJson(STORAGE_KEYS.overrides, next, "Manual overrides may not persist across sessions.");
   }, [persistJson]);
 
@@ -1915,24 +1442,22 @@ export default function BraveNightlyTracker() {
     else delete next[key];
     overridesRef.current = next;
     setOverrides(next);
-    setEditingOverride(null);
     void persistJson(STORAGE_KEYS.overrides, next, "Manual overrides may not persist across sessions.");
   }, [persistJson]);
 
-  const saveToken = useCallback(async () => {
-    setTokenAction("saving");
-    setTokenStatusMessage("Saving the GitHub token for this tab session...");
+  const applyTokenValue = useCallback(async (nextToken, action) => {
+    setTokenAction(action);
+    setTokenStatusMessage(action === "clearing"
+      ? "Clearing the GitHub token from this tab session\u2026"
+      : "Saving the GitHub token for this tab session\u2026");
     try {
-      const nextSettings = {
-        ...settingsRef.current,
-        githubToken: draftToken.trim(),
-      };
+      const nextSettings = { ...settingsRef.current, githubToken: nextToken };
       // Keep the token live for this tab session while persistence continues
       // to flow through buildPersistedSettings(), which excludes it on write.
       settingsRef.current = nextSettings;
-      tokenRef.current = nextSettings.githubToken;
+      tokenRef.current = nextToken;
       setSettings(nextSettings);
-      setDraftToken(nextSettings.githubToken);
+      setDraftToken(nextToken);
       const results = await Promise.all([
         storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
         storageRemove(STORAGE_KEYS.githubToken),
@@ -1940,849 +1465,919 @@ export default function BraveNightlyTracker() {
       if (!results[0]?.ok || !results[1]?.ok) {
         pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
       }
-      const refreshResult = await refreshRateLimits(nextSettings.githubToken, nextSettings.useFixtures);
+      const refreshResult = await refreshRateLimits(nextToken, nextSettings.useFixtures);
       if (!mountRef.current) return;
       if (refreshResult?.ok === false) {
         pushWarnings(`GitHub rate limits could not be refreshed: ${refreshResult.error?.message || "unknown error"}`);
-        setTokenStatusMessage(
-          nextSettings.githubToken
-            ? "GitHub token saved for this tab, but rate limits could not be refreshed."
-            : "GitHub token cleared for this tab, but rate limits could not be refreshed."
-        );
+        setTokenStatusMessage(nextToken
+          ? "GitHub token saved for this tab, but rate limits could not be refreshed."
+          : "GitHub token cleared for this tab, but rate limits could not be refreshed.");
       } else {
-        setTokenStatusMessage(nextSettings.githubToken ? "GitHub token updated for this tab." : "GitHub token cleared for this tab.");
-      }
-    } finally {
-      if (mountRef.current) setTokenAction("");
-    }
-  }, [draftToken, pushWarnings, refreshRateLimits]);
-
-  const clearToken = useCallback(async () => {
-    setTokenAction("clearing");
-    setTokenStatusMessage("Clearing the GitHub token from this tab session...");
-    try {
-      setDraftToken("");
-      const nextSettings = { ...settingsRef.current, githubToken: "" };
-      settingsRef.current = nextSettings;
-      tokenRef.current = "";
-      setSettings(nextSettings);
-      const results = await Promise.all([
-        storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings)),
-        storageRemove(STORAGE_KEYS.githubToken),
-      ]);
-      if (!results[0]?.ok || !results[1]?.ok) {
-        pushWarnings("GitHub token could not be fully removed from persistent browser storage.");
-      }
-      const refreshResult = await refreshRateLimits("", nextSettings.useFixtures);
-      if (!mountRef.current) return;
-      if (refreshResult?.ok === false) {
-        pushWarnings(`GitHub rate limits could not be refreshed: ${refreshResult.error?.message || "unknown error"}`);
-        setTokenStatusMessage("GitHub token cleared for this tab, but rate limits could not be refreshed.");
-      } else {
-        setTokenStatusMessage("GitHub token cleared for this tab.");
+        setTokenStatusMessage(nextToken ? "GitHub token updated for this tab." : "GitHub token cleared for this tab.");
       }
     } finally {
       if (mountRef.current) setTokenAction("");
     }
   }, [pushWarnings, refreshRateLimits]);
+
+  const saveToken = useCallback(() => applyTokenValue(draftToken.trim(), "saving"), [applyTokenValue, draftToken]);
+  const clearToken = useCallback(() => applyTokenValue("", "clearing"), [applyTokenValue]);
 
   const toggleFixtures = useCallback(async () => {
+    if (scanInFlightRef.current || modeSwitchRef.current) return;
+    modeSwitchRef.current = true;
+    setSwitchingMode(true);
     setTokenStatusMessage("");
     const nextSettings = { ...settingsRef.current, useFixtures: !settingsRef.current.useFixtures };
-    settingsRef.current = nextSettings;
-    setSettings(nextSettings);
-    setRateLimits(null);
-    const persisted = await storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings));
-    if (!persisted?.ok) pushWarnings("Settings may not persist across sessions.");
-    if (nextSettings.useFixtures) {
-      setRateLimits({
-        core: { limit: 9999, remaining: 9999, reset_at: null },
-        search: { limit: 9999, remaining: 9999, reset_at: null },
-      });
-    } else {
-      const refreshResult = await refreshRateLimits(nextSettings.githubToken || tokenRef.current, false);
+    try {
+      const queue = await loadQueueState(nextSettings.useFixtures, { onError: ({ label }) => {
+        pushWarnings(storageReadWarning(label));
+      } });
       if (!mountRef.current) return;
-      if (refreshResult?.ok === false) {
-        pushWarnings(`GitHub rate limits could not be refreshed after leaving fixture mode: ${refreshResult.error?.message || "unknown error"}`);
-      }
+      applyQueueState(queue);
+      settingsRef.current = nextSettings;
+      setSettings(nextSettings);
+      setSearchQuery("");
+      setCategoryFilters(new Set());
+      setScheduledArtifact(null);
+      setRateLimits(null);
+      setError(null);
+      const persisted = await storageSetJSON(STORAGE_KEYS.settings, buildPersistedSettings(nextSettings));
+      if (!persisted?.ok) pushWarnings("Settings may not persist across sessions.");
+    } finally {
+      modeSwitchRef.current = false;
+      if (mountRef.current) setSwitchingMode(false);
     }
-  }, [pushWarnings, refreshRateLimits]);
+  }, [pushWarnings, applyQueueState]);
 
-  const showRateWarning = useMemo(() => (
+  const startFixtureDemo = useCallback(async () => {
+    if (!settingsRef.current.useFixtures) await toggleFixtures();
+    await doFetch();
+  }, [doFetch, toggleFixtures]);
+
+  /* ------------------------------------------------------------- keyboard */
+
+  const moveActive = useCallback((delta) => {
+    const numbers = filteredPRNumbersRef.current;
+    if (!numbers.length) return;
+
+    const index = numbers.indexOf(activePRRef.current);
+    const nextIndex = index === -1
+      ? (delta > 0 ? 0 : numbers.length - 1)
+      : Math.min(numbers.length - 1, Math.max(0, index + delta));
+    const nextNumber = numbers[nextIndex];
+
+    activatePR(nextNumber);
+
+    // Keyboard navigation is the only thing that moves the viewport; clicking a
+    // row must not yank the page around under the pointer.
+    const node = rowRefs.current.get(nextNumber);
+    node?.focus({ preventScroll: true });
+    if (typeof node?.scrollIntoView === "function") {
+      node.scrollIntoView({ block: "nearest" });
+    }
+  }, [activatePR]);
+
+  // Resolve through the visible queue: filtering or searching can hide the row
+  // the cursor was on, and acting on an invisible PR is a silent mutation.
+  // A mutating key acts only on a row the operator has put the cursor on. With
+  // no cursor it does nothing except say so, so a stray keypress from a button
+  // or switch cannot star, read, or open the first row by accident.
+  const withActive = useCallback((action) => () => {
+    const numbers = filteredPRNumbersRef.current;
+    if (!numbers.length) {
+      announce("No PRs in this view.");
+      return;
+    }
+    const current = numbers.includes(activePRRef.current) ? activePRRef.current : null;
+    if (current == null) {
+      announce("No PR is focused. Press j to move to the first one.");
+      return;
+    }
+    action(current);
+  }, [announce]);
+
+  const keyboardHandlers = useMemo(() => ({
+    onNext: () => moveActive(1),
+    onPrev: () => moveActive(-1),
+    onToggleSelect: withActive((prNumber) => {
+      toggleSelect(prNumber);
+      announce(`PR ${prNumber} ${selected.has(prNumber) ? "deselected" : "selected"}`);
+    }),
+    onStar: withActive((prNumber) => {
+      toggleStar(prNumber);
+      announce(`PR ${prNumber} ${starred.has(prNumber) ? "unstarred" : "starred"}`);
+    }),
+    onToggleReviewed: withActive((prNumber) => {
+      toggleReviewed(prNumber);
+      announce(`PR ${prNumber} marked ${reviewed[String(prNumber)] ? "unreviewed" : "reviewed"}`);
+    }),
+    onToggleExpand: withActive((prNumber) => {
+      const opening = expandedPR !== prNumber;
+      toggleExpand(prNumber);
+      announce(`PR ${prNumber} details ${opening ? "shown" : "hidden"}`);
+    }),
+    onOpen: withActive((prNumber) => {
+      const pr = filteredPRs.find((candidate) => candidate.pr_number === prNumber);
+      if (!pr?.url || typeof window === "undefined") return;
+      // Opening the PR is reading it, the same as following the title link.
+      markSeen([prNumber]);
+      window.open(pr.url, "_blank", "noopener,noreferrer");
+    }),
+    onCopyPrompt: () => { void copySelectedLeoPrompt(); },
+    onCopyPostPrompt: () => { void copySelectedXPrompt(); },
+    onToggleSelectionReviewed: () => {
+      if (!selectedPRs.length) return;
+      const unreviewed = selectedPRs.filter((pr) => !reviewed[String(pr.pr_number)]).length;
+      if (unreviewed > 0) markSelectedReviewed();
+      else markSelectedUnreviewed();
+    },
+    onToggleRead: withActive((prNumber) => {
+      const wasUnread = !seenRef.current.has(prNumber);
+      markUnseen(prNumber, wasUnread);
+      announce(`PR ${prNumber} marked ${wasUnread ? "read" : "unread"}`);
+    }),
+    onMarkVisibleRead: () => dismissVisible(),
+    onUndo: () => {
+      if (!actionStatus?.undo) {
+        announce("Nothing to undo.");
+        return;
+      }
+      actionStatus.undo();
+    },
+    // Toggles: when every visible row is already selected, the same key
+    // clears, so a keyboard user can always get out of a selection.
+    onSelectVisible: () => {
+      const numbers = filteredPRNumbersRef.current;
+      if (numbers.length && numbers.every((prNumber) => selected.has(prNumber))) {
+        clearSelection();
+        announce("Selection cleared");
+        return;
+      }
+      selectVisible();
+      const n = numbers.length;
+      announce(`Selected ${n} visible PR${n === 1 ? "" : "s"}`);
+    },
+    onFocusSearch: () => searchRef.current?.focus(),
+    onShowShortcuts: () => setShowShortcuts(true),
+    // Escape closes things; it never destroys work. Order is the most recent
+    // narrowing first: the search being typed, an open row, a leftover query,
+    // then stacked filters. A selection is cleared only by its own button.
+    onEscape: (typing, target) => {
+      if (typing) {
+        if (target !== searchRef.current) return false;
+        if (searchQuery) {
+          setSearchQuery("");
+          return true;
+        }
+        searchRef.current?.blur();
+        return true;
+      }
+      // An open row that search has hidden is not on top of anything.
+      if (expandedPR != null && filteredPRNumbersRef.current.includes(expandedPR)) {
+        setExpandedPR(null);
+        return true;
+      }
+      if (searchQuery) {
+        setSearchQuery("");
+        return true;
+      }
+      if (hasActiveFilters) {
+        clearFilters();
+        return true;
+      }
+      return false;
+    },
+  }), [
+    actionStatus, announce, clearFilters, clearSelection, copySelectedLeoPrompt, copySelectedXPrompt, dismissVisible,
+    expandedPR, markSeen, markUnseen, filteredPRs, hasActiveFilters, markSelectedReviewed, markSelectedUnreviewed,
+    moveActive, reviewed, searchQuery, selectVisible, selected, selectedPRs, starred, toggleExpand, toggleReviewed,
+    toggleSelect, toggleStar, withActive,
+  ]);
+
+  useQueueKeyboard({
+    enabled: init && !switchingMode && !showSettings && !showShortcuts,
+    handlers: keyboardHandlers,
+  });
+
+  /* ---------------------------------------------------------- health data */
+
+  const artifactSummary = useMemo(() => {
+    if (!scheduledArtifact) return null;
+    const latestRun = scheduledArtifact.generated_at || scheduledArtifact.latest_scan?.scan_at;
+    return {
+      latestRun,
+      newCount: scheduledArtifact.latest_scan?.new_pr_numbers?.length || 0,
+      updatedCount: scheduledArtifact.latest_scan?.updated_pr_numbers?.length || 0,
+      checkpointAdvanced: Boolean(scheduledArtifact.checkpoint_advanced),
+      prCount: (scheduledArtifact.prs || []).length,
+    };
+  }, [scheduledArtifact]);
+
+  const artifactAgeHours = artifactSummary ? ageInHours(artifactSummary.latestRun, currentTime) : null;
+  const artifactStale = Number.isFinite(artifactAgeHours) && artifactAgeHours > STALE_ARTIFACT_HOURS;
+
+  // The library states blockers in pipeline terms; the operator reads them in
+  // terms of what it means for today's queue.
+  const artifactImportBlockers = useMemo(() => {
+    if (!scheduledArtifact) return [];
+    const raw = scheduledArtifactImportBlockers(scheduledArtifact, {
+      owner: GITHUB_OWNER,
+      repo: GITHUB_REPO,
+      maxAgeHours: STALE_ARTIFACT_HOURS,
+      now: currentTime,
+    });
+    const translated = raw.map((reason) => {
+      if (/older than/i.test(reason)) {
+        return `The scheduled scan is more than ${STALE_ARTIFACT_HOURS} hours old, so it can\u2019t be imported. Scan brave-core for today instead.`;
+      }
+      if (/checkpoint/i.test(reason)) {
+        return "The scheduled scan didn\u2019t finish cleanly, so its results can\u2019t be trusted yet.";
+      }
+      if (/schema|structure|evidence|owner|repo/i.test(reason)) {
+        return "The scheduled scan file isn\u2019t in a form this app can read.";
+      }
+      return reason;
+    });
+    return uniqMessages(translated);
+  }, [scheduledArtifact, currentTime]);
+
+  // Blockers are what stops an import; warnings are everything else the scan
+  // reported. The chip counts both; the panel shows them apart.
+  const artifactWarnings = useMemo(() => uniqMessages([
+    ...(scheduledArtifact?.checkpoint_blocked_reasons || []),
+    ...(scheduledArtifact?.warnings || []),
+  ]).filter((message) => !artifactImportBlockers.includes(message)), [artifactImportBlockers, scheduledArtifact]);
+  const artifactIssueCount = artifactImportBlockers.length + artifactWarnings.length;
+
+  const artifactImportStamp = useMemo(
+    () => (scheduledArtifact ? isoDate(scheduledArtifact.generated_at) : null),
+    [scheduledArtifact]
+  );
+
+  const artifactAlreadyImported = useMemo(
+    () => Boolean(artifactImportStamp) && scanHistory.some((entry) => entry.scanned_at === artifactImportStamp),
+    [artifactImportStamp, scanHistory]
+  );
+
+  // What importing would actually change, measured against the queue as it is
+  // now, so a manual scan that already caught most of it is not re-offered.
+  const importPreview = useMemo(() => {
+    if (!scheduledArtifact || artifactAlreadyImported || artifactImportBlockers.length) return null;
+    const artifactPRs = sanitizeStoredRecords(scheduledArtifact.prs);
+    if (!artifactPRs.length) return null;
+    const [entry] = mergeScanHistory([], artifactPRs, artifactImportStamp || new Date().toISOString(), records);
+    const added = entry?.new_pr_numbers?.length || 0;
+    const updated = entry?.updated_pr_numbers?.length || 0;
+    return added + updated > 0 ? { added, updated, total: artifactPRs.length } : null;
+  }, [artifactAlreadyImported, artifactImportBlockers.length, artifactImportStamp, records, scheduledArtifact]);
+
+  const pendingImportCount = importPreview ? importPreview.added + importPreview.updated : 0;
+
+  const rateWarning = useMemo(() => (
     !settings.useFixtures && (
       (rateLimits?.core && rateLimits.core.remaining <= Math.max(10, Math.round(rateLimits.core.limit * 0.15)))
       || (rateLimits?.search && rateLimits.search.remaining <= Math.max(4, Math.round(rateLimits.search.limit * 0.15)))
     )
   ), [rateLimits, settings.useFixtures]);
 
-  const editingPrNumber = editingOverride?.prNumber || null;
-  const editingField = editingOverride?.field || null;
-  const dismissVisibleLabel = visibleUnreadCount > 0
-    ? `mark ${visibleUnreadCount} visible as seen`
-    : "mark visible as seen";
-  const hideNoiseDescriptionId = "hide-noise-description";
+  // Every shortLabel is a substring of its label, so the aria-label built from
+  // the long form contains whatever is visible at any breakpoint (WCAG 2.5.3).
+  const health = useMemo(() => {
+    if (settings.useFixtures) return { tone: "warn", label: "Sample data", shortLabel: "Sample", detail: "Sample queue; GitHub is not contacted" };
+    if (rateWarning) {
+      return { tone: "warn", label: "GitHub budget low", shortLabel: "Budget", detail: "GitHub rate limit is nearly exhausted" };
+    }
+    if (scheduledArtifactStatus === "error") {
+      return { tone: "", label: "Scheduled scan unreadable", shortLabel: "Unreadable", detail: "The latest scheduled scan could not be read; a token may be needed" };
+    }
+    if (scheduledArtifactStatus === "loading") {
+      return { tone: "", label: "Checking\u2026", shortLabel: "\u2026", detail: "Reading the latest scheduled scan" };
+    }
+    if (artifactStale) {
+      const age = formatAge(artifactAgeHours);
+      return { tone: "warn", label: `Scheduled scan stale ${age}`, shortLabel: age, detail: "The daily scheduled scan has not run recently" };
+    }
+    if (artifactIssueCount) {
+      const n = artifactIssueCount;
+      return { tone: "warn", label: `${n} scan warning${n === 1 ? "" : "s"}`, shortLabel: String(n), detail: "The scheduled scan reported warnings" };
+    }
+    if (artifactSummary) {
+      const age = formatAge(artifactAgeHours);
+      return { tone: "", ok: true, label: `Scheduled scan ${age} ago`, shortLabel: age, detail: "The scheduled scan is healthy; import status is shown separately" };
+    }
+    return { tone: "", label: "No scan published", shortLabel: "No scan", detail: "No scheduled scan published yet" };
+  }, [artifactAgeHours, artifactIssueCount, artifactStale, artifactSummary, rateWarning, scheduledArtifactStatus, settings.useFixtures]);
+
+  /* ------------------------------------------------------------- rendering */
+
+  const hasRecords = effectivePRs.length > 0;
+
+  // Section headers stick beneath whatever is already sticky above them. That
+  // height depends on viewport and text size, so it is measured, not assumed;
+  // a static (mobile) header contributes nothing.
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const shell = shellRef.current;
+    if (!shell) return undefined;
+
+    const measure = () => {
+      let total = 0;
+      for (const selector of [".topbar", ".subbar"]) {
+        const node = shell.querySelector(selector);
+        if (node && window.getComputedStyle(node).position === "sticky") {
+          total += node.getBoundingClientRect().height;
+        }
+      }
+      shell.style.setProperty("--stack-h", `${Math.round(total)}px`);
+
+      // Section heads scale with text size; the scroll margin must clear the
+      // tallest one, not a guessed constant.
+      const headHeights = [...shell.querySelectorAll(".entry--head")].map((node) => node.getBoundingClientRect().height);
+      shell.style.setProperty("--head-h", `${Math.round(headHeights.length ? Math.max(...headHeights) : 0)}px`);
+
+      // The selection bar is sticky at the bottom; j/k must not park a row under it.
+      const bar = shell.querySelector(".selectionbar");
+      shell.style.setProperty("--bar-h", `${Math.round(bar ? bar.getBoundingClientRect().height : 0)}px`);
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(shell);
+    return () => {
+      window.removeEventListener("resize", measure);
+      observer?.disconnect();
+    };
+  }, [hasRecords, selectedCount, ledgerItems.length]);
+
+  const scanLabel = loading
+    ? (phase || "Scanning\u2026")
+    : settings.useFixtures ? "Run sample scan" : "Scan brave-core";
+
+  const brandSubtitle = [
+    lastFetch ? `queue as of ${formatShortStamp(lastFetch)}` : "not scanned yet",
+    `${MERGE_LOOKBACK_DAYS}d window`,
+    latestScan ? `${latestScan.new_pr_numbers.length} from latest scan` : null,
+  ].filter(Boolean).join(" · ");
+
+  const rowRefCallbacks = useRef(new Map());
+  const registerRow = useCallback((prNumber) => {
+    let callback = rowRefCallbacks.current.get(prNumber);
+    if (!callback) {
+      callback = (node) => {
+        if (node) rowRefs.current.set(prNumber, node);
+        else rowRefs.current.delete(prNumber);
+      };
+      rowRefCallbacks.current.set(prNumber, callback);
+    }
+    return callback;
+  }, []);
+
+  const statusChips = [
+    { id: "unread", label: "Unread", count: unreadCount, color: "var(--nightly)" },
+    // "New" would promise "since I last looked"; this chip is exactly what the
+    // most recent scan or import brought in, and says so.
+    { id: "since-scan", label: "Latest scan", count: sinceScanCount, color: "var(--text-2)" },
+    { id: "features", label: "Features", count: featureCount, color: "var(--text-2)" },
+    { id: "starred", label: "Starred", count: starredCount, color: "var(--warn)" },
+    { id: "reviewed", label: "Reviewed", count: reviewedCount, color: "var(--ok)" },
+    { id: "low-confidence", label: "Low confidence", count: lowConfidenceCount, color: "var(--text-3)" },
+  ];
 
   return (
-    <div className="tracker-shell">
-      <header className="tracker-header">
-        <div className="tracker-header-top">
-          <div className="tracker-header-identity">
-            <img
-              src={braveNightlyIcon}
-              alt="Brave Nightly"
-              width={44}
-              height={44}
-              style={{
-                display: "block",
-                flexShrink: 0,
-                filter: "drop-shadow(0 8px 22px rgba(117, 28, 199, 0.28))",
-              }}
-            />
-            <div className="tracker-header-copy">
-              <h1 style={{ margin: 0, fontSize: 18, color: "#fff", letterSpacing: "-0.02em" }}>
-                brave-core / nightly tracker
-              </h1>
-              <p style={{
-                margin: "2px 0 0",
-                fontSize: 11,
-                color: "#9097a4",
-                fontFamily: "'JetBrains Mono', monospace",
-                lineHeight: 1.5,
-              }}>
-                {lastFetch ? `scanned ${lastFetch.toLocaleString()}` : "not yet scanned"}
-                {` · merged last ${MERGE_LOOKBACK_DAYS}d`}
-                {latestScan && ` · ${latestScan.new_pr_numbers.length} new vs previous scan`}
-              </p>
-            </div>
+    <div className="shell" ref={shellRef}>
+      <a className="skip-link" href="#review-queue">Skip to review queue</a>
+      <p className="visually-hidden" role="status" aria-live="polite">{announcement}</p>
+
+      <header className="topbar">
+        <div className="wrap topbar__inner">
+          <div className="brand">
+            <a className="brand__home" href="./" onClick={goHome} title="Home: back to the queue">
+              <img className="brand__mark" src={braveNightlyIcon} alt="" width={30} height={30} />
+              <h1 className="brand__title">brave-core / nightly tracker</h1>
+            </a>
+            <p className="brand__sub" title={brandSubtitle}>{brandSubtitle}</p>
           </div>
 
-          <div className="tracker-header-actions">
-            <RatePill label="core" bucket={rateLimits?.core} />
-            <RatePill label="search" bucket={rateLimits?.search} />
-            <WorkflowPill />
+          <div className="topbar__actions">
             <button
               type="button"
-              onClick={() => setShowSettings((value) => !value)}
+              className="healthchip"
+              data-tone={health.tone || undefined}
+              aria-expanded={showHealth}
+              aria-controls="tracker-health-panel"
+              onClick={() => setShowHealth((value) => !value)}
+              title={health.detail}
+              aria-label={health.label}
+            >
+              <span
+                className={loading ? "dot dot--pulse" : "dot"}
+                style={{ background: health.tone ? "currentColor" : health.ok ? "var(--ok)" : "var(--text-3)" }}
+                aria-hidden="true"
+              />
+              <span className="healthchip__long">{health.label}</span>
+              <span className="healthchip__short">{health.shortLabel}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon topbar__kbd"
+              onClick={() => setShowShortcuts(true)}
+              aria-label="Keyboard shortcuts"
+            >
+              <IconKeyboard />
+            </button>
+            <button
+              type="button"
+              className="btn btn--ghost btn--icon"
+              onClick={() => setShowSettings(true)}
               aria-expanded={showSettings}
               aria-controls={SETTINGS_PANEL_ID}
-              className="tracker-action-button"
-              style={{
-                padding: CONTROL_PADDING,
-                minHeight: 40,
-                borderRadius: CONTROL_RADIUS,
-                border: "1px solid #1b1c23",
-                background: "transparent",
-                color: "#a6a7b3",
-                cursor: "pointer",
-                fontSize: 11,
-                fontFamily: "'JetBrains Mono', monospace",
-                display: "inline-flex",
-                alignItems: "center",
-              }}
+              aria-label="Settings"
+              title="Settings"
             >
-              settings
+              <IconSettings />
             </button>
-            {visibleUnreadCount > 0 && (
-              <button
-                type="button"
-                onClick={dismissVisible}
-                className="tracker-action-button"
-                style={{
-                  padding: CONTROL_PADDING,
-                  minHeight: 40,
-                  borderRadius: CONTROL_RADIUS,
-                  border: "1px solid #1b1c23",
-                  background: "transparent",
-                  color: "#a6a7b3",
-                  cursor: "pointer",
-                  fontSize: 11,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  display: "inline-flex",
-                  alignItems: "center",
-                }}
-              >
-                {dismissVisibleLabel}
-              </button>
-            )}
-            {seen.size > 0 && (
-              <button
-                type="button"
-                onClick={resetSeen}
-                className="tracker-action-button"
-                style={{
-                  padding: CONTROL_PADDING,
-                  minHeight: 36,
-                  borderRadius: CONTROL_RADIUS,
-                  border: "1px solid #1b1c23",
-                  background: "transparent",
-                  color: "#a6a7b3",
-                  cursor: "pointer",
-                  fontSize: 11,
-                  fontFamily: "'JetBrains Mono', monospace",
-                  display: "inline-flex",
-                  alignItems: "center",
-                }}
-              >
-                reset seen
-              </button>
-            )}
             <button
               type="button"
+              className="btn btn--primary"
               onClick={doFetch}
-              disabled={loading}
-              className="tracker-action-button"
-              style={{
-                padding: "9px 18px",
-                minHeight: 40,
-                borderRadius: CONTROL_RADIUS,
-                border: "none",
-                background: loading ? "#1a1a20" : "linear-gradient(135deg, #fb542b, #ff7654)",
-                color: "#fff",
-                cursor: loading ? "not-allowed" : "pointer",
-                fontSize: 12,
-                fontWeight: 700,
-                boxShadow: loading ? "none" : "0 8px 22px #fb542b24",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
+              disabled={!init || loading || switchingMode}
             >
-              {loading ? phase || "Scanning..." : settings.useFixtures ? "Run fixture scan" : "Scan brave-core"}
+              <IconRefresh />
+              {scanLabel}
             </button>
           </div>
         </div>
-
-        {showSettings && (
-          <SettingsPanel
-            panelId={SETTINGS_PANEL_ID}
-            settings={settings}
-            draftToken={draftToken}
-            tokenStatusMessage={tokenStatusMessage}
-            tokenAction={tokenAction}
-            setDraftToken={setDraftToken}
-            onSaveToken={saveToken}
-            onClearToken={clearToken}
-            onToggleFixtures={toggleFixtures}
-            onClose={() => setShowSettings(false)}
-          />
-        )}
-
-        {(showRateWarning || latestScan) && (
-          <div style={{
-            marginTop: 14,
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-          }}>
-            {showRateWarning && (
-              <div style={{
-                padding: "10px 12px",
-                borderRadius: 10,
-                border: "1px solid #5a2d19",
-                background: "#1a100d",
-                color: "#ffbb94",
-                fontSize: 11,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                GitHub rate limit is getting tight. Adding a PAT will raise the core bucket and make daily scans much more reliable.
-              </div>
-            )}
-            {latestScan && (
-              <div style={{
-                padding: "10px 12px",
-                borderRadius: 10,
-                border: "1px solid #181a22",
-                background: "#0b0c11",
-                color: "#a0a7b4",
-                fontSize: 11,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                latest scan: {latestScan.total_results} merged PRs, {latestScan.new_pr_numbers.length} first-seen items
-                {previousScan && ` · previous scan was ${new Date(previousScan.scanned_at).toLocaleString()}`}
-              </div>
-            )}
-          </div>
-        )}
-
-        {init && (
-          <ScheduledScanCard
-            artifact={scheduledArtifact}
-            status={scheduledArtifactStatus}
-            errorMessage={scheduledArtifactError}
-          />
-        )}
-
-        {effectivePRs.length > 0 && (
-          <div className="tracker-stats-strip">
-            {[
-              { label: "PRs", value: effectivePRs.length, color: "#8f909b" },
-              { label: "Unread", value: unreadCount, color: "#2ecc71" },
-              { label: "Since Scan", value: sinceScanCount, color: "#fb542b" },
-              { label: "Features", value: featureCount, color: "#ff8f6a" },
-              { label: "Low Conf", value: lowConfidenceCount, color: "#ffd8a8" },
-              { label: "Reviewed", value: reviewedCount, color: "#8ce99a" },
-              { label: "Starred", value: starredCount, color: "#ffa94d" },
-            ].map((stat) => (
-              <div key={stat.label} style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                <span style={{
-                  fontSize: 18,
-                  fontWeight: 800,
-                  color: stat.color,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}>
-                  {stat.value}
-                </span>
-                <span style={{
-                  fontSize: 10,
-                  color: "#a0a7b4",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                }}>
-                  {stat.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
+        {loading && <div className="scanbar" aria-hidden="true" />}
       </header>
 
-      <main className="tracker-body">
-        {error && (
-          <div role="alert" style={{
-            background: "#160d0d",
-            border: "1px solid #351818",
-            borderRadius: 10,
-            padding: "12px 14px",
-            marginBottom: 14,
-            color: "#ff8c8c",
-            fontSize: 12,
-            fontFamily: "'JetBrains Mono', monospace",
-          }}>
-            <div className="tracker-message">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={() => setError(null)}
-                style={{
-                  padding: "6px 10px",
-                  minHeight: 32,
-                  borderRadius: CONTROL_RADIUS,
-                  border: "1px solid #4b2222",
-                  background: "transparent",
-                  color: "#ffb3b3",
-                  cursor: "pointer",
-                  fontSize: 10,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                dismiss
-              </button>
-            </div>
-          </div>
-        )}
-
-        {warnings.length > 0 && (
-          <div aria-live="polite" style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            marginBottom: 14,
-          }}>
-            {warnings.map((warning) => (
-              <div
-                key={warning}
-                style={{
-                  background: "#191108",
-                  border: "1px solid #4b2f12",
-                  borderRadius: 10,
-                  padding: "12px 14px",
-                  color: "#ffcf9e",
-                  fontSize: 12,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                <div className="tracker-message">
-                  <span>{warning}</span>
-                  <button
-                    type="button"
-                    onClick={() => dismissWarning(warning)}
-                    style={{
-                      padding: "6px 10px",
-                      minHeight: 32,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #5e3d1d",
-                      background: "transparent",
-                      color: "#ffd6ad",
-                      cursor: "pointer",
-                      fontSize: 10,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    dismiss
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {clipboardMessage && (
-          <div role="status" aria-live="polite" style={{
-            background: "#0f1c15",
-            border: "1px solid #21432f",
-            borderRadius: 10,
-            padding: "12px 14px",
-            marginBottom: 14,
-            color: "#c9f7d6",
-            fontSize: 12,
-            fontFamily: "'JetBrains Mono', monospace",
-          }}>
-            <div className="tracker-message">
-              <span>{clipboardMessage}</span>
-              <button
-                type="button"
-                onClick={() => setClipboardMessage("")}
-                style={{
-                  padding: "6px 10px",
-                  minHeight: 32,
-                  borderRadius: CONTROL_RADIUS,
-                  border: "1px solid #2f5a3d",
-                  background: "transparent",
-                  color: "#d7ffe1",
-                  cursor: "pointer",
-                  fontSize: 10,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}
-              >
-                dismiss
-              </button>
-            </div>
-          </div>
-        )}
-
-        {manualCopyText && (
-          <section aria-labelledby="manual-copy-heading" style={{
-            background: "#0d1118",
-            border: "1px solid #1c3148",
-            borderRadius: 10,
-            padding: "12px 14px",
-            marginBottom: 14,
-          }}>
-            <div className="tracker-message" style={{ marginBottom: 10 }}>
-              <h2 id="manual-copy-heading" style={{
-                margin: 0,
-                color: "#9db5d9",
-                fontSize: 12,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}>
-                Manual copy
-              </h2>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    manualCopyRef.current?.focus();
-                    manualCopyRef.current?.select();
-                  }}
-                  style={{
-                    padding: "6px 10px",
-                    minHeight: 32,
-                    borderRadius: CONTROL_RADIUS,
-                    border: "1px solid #294661",
-                    background: "transparent",
-                    color: "#b9d9ff",
-                    cursor: "pointer",
-                    fontSize: 10,
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}
-                >
-                  select text
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setManualCopyText("")}
-                  style={{
-                    padding: "6px 10px",
-                    minHeight: 32,
-                    borderRadius: CONTROL_RADIUS,
-                    border: "1px solid #294661",
-                    background: "transparent",
-                    color: "#b9d9ff",
-                    cursor: "pointer",
-                    fontSize: 10,
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}
-                >
-                  dismiss
-                </button>
-              </div>
-            </div>
-            <textarea
-              ref={manualCopyRef}
-              readOnly
-              value={manualCopyText}
-              aria-label="Manual copy text"
-              onFocus={(event) => event.currentTarget.select()}
-              style={{
-                width: "100%",
-                minHeight: 160,
-                resize: "vertical",
-                background: "#080a0f",
-                color: "#d4d4da",
-                border: "1px solid #1d1f28",
-                borderRadius: 8,
-                padding: 10,
-                fontSize: 11,
-                lineHeight: 1.5,
-                fontFamily: "'JetBrains Mono', monospace",
-              }}
-            />
-          </section>
-        )}
-
-        {!init ? (
-          <div role="status" style={{ textAlign: "center", padding: 70, color: "#6d7380" }}>Loading...</div>
-        ) : effectivePRs.length === 0 && !loading ? (
-          <section style={{ textAlign: "center", padding: "80px 20px" }}>
-            <div style={{ fontSize: 42, marginBottom: 12, opacity: 0.65 }}>{"\u{1F981}"}</div>
-            <h2 style={{ margin: "0 0 6px", fontSize: 17, color: "#52535f" }}>
-              No Brave PR history yet
-            </h2>
-            <p style={{
-              margin: 0,
-              color: "#6d7380",
-              fontSize: 12,
-              lineHeight: 1.6,
-              fontFamily: "'JetBrains Mono', monospace",
-              maxWidth: 420,
-              marginInline: "auto",
-            }}>
-              Run a scan to pull recent merged PRs, enrich them with changed-file signals, classify them, and keep building a running Nightly watchlist.
-            </p>
-          </section>
-        ) : (
-          <>
-            <section aria-label="Queue tools" className="tracker-queue-toolbar">
-              <div className="tracker-search-field">
-                <label
-                  htmlFor="tracker-queue-search"
-                  style={{
-                    display: "block",
-                    fontSize: 11,
-                    color: "#c8ced8",
-                    fontFamily: "'JetBrains Mono', monospace",
-                    marginBottom: 6,
-                  }}
-                >
-                  Search queue
-                </label>
+      {hasRecords && (
+        <div className="subbar">
+          <div className="wrap">
+            <div className="subbar__row">
+              <div className="search">
+                <span className="search__icon"><IconSearch /></span>
                 <input
                   id="tracker-queue-search"
-                  className="tracker-search-input"
+                  ref={searchRef}
+                  className="field"
                   type="search"
                   value={searchQuery}
-                  onInput={(event) => setSearchQuery(event.currentTarget.value)}
                   onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder="Title, PR number, author, label, or path"
+                  placeholder="Search PRs, authors, labels, paths"
+                  aria-label="Search queue"
                 />
+                {searchQuery ? (
+                  <button
+                    type="button"
+                    className="iconbtn search__clear"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                  >
+                    <IconClose />
+                  </button>
+                ) : (
+                  <span className="search__hint" aria-hidden="true">/</span>
+                )}
               </div>
-              <div className="tracker-queue-actions">
+
+              <div className="segmented" role="group" aria-label="Sort order">
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
-                  disabled={!searchQuery}
-                  style={{
-                    padding: CONTROL_PADDING,
-                    minHeight: 40,
-                    borderRadius: CONTROL_RADIUS,
-                    border: "1px solid #1b1c23",
-                    background: "transparent",
-                    color: searchQuery ? "#a6a7b3" : "#4f5059",
-                    cursor: searchQuery ? "pointer" : "not-allowed",
-                    fontSize: 11,
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}
+                  className="segmented__btn"
+                  aria-pressed={sortMode === "priority"}
+                  onClick={() => setSortMode("priority")}
                 >
-                  clear search
+                  Priority
                 </button>
                 <button
                   type="button"
-                  onClick={() => { void copyVisibleQueueSnapshot(); }}
-                  disabled={filteredPRs.length === 0}
-                  style={{
-                    padding: CONTROL_PADDING,
-                    minHeight: 40,
-                    borderRadius: CONTROL_RADIUS,
-                    border: "1px solid #1c3148",
-                    background: filteredPRs.length === 0 ? "#0d1118" : "#0e1420",
-                    color: filteredPRs.length === 0 ? "#4f5f73" : "#9db5d9",
-                    cursor: filteredPRs.length === 0 ? "not-allowed" : "pointer",
-                    fontSize: 11,
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}
+                  className="segmented__btn"
+                  aria-pressed={sortMode === "newest"}
+                  onClick={() => setSortMode("newest")}
                 >
-                  copy visible summary
+                  Newest
                 </button>
-                <span style={{
-                  alignSelf: "center",
-                  fontSize: 11,
-                  color: "#7d8390",
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}>
-                  {filteredPRs.length} shown
+              </div>
+
+              <div className="noisetoggle">
+                <span aria-hidden="true">Hide noise</span>
+                <ToggleSwitch
+                  size="sm"
+                  checked={hideNoise}
+                  onClick={() => setHideNoise((value) => !value)}
+                  label="Hide noise"
+                  describedBy="hide-noise-description"
+                />
+                <span id="hide-noise-description" className="visually-hidden">
+                  Keeps dependency bumps, CI churn, and other maintenance PRs out of the review queue.
                 </span>
               </div>
-            </section>
+            </div>
 
-            <nav aria-label="PR filters" className="tracker-filters-scroll" style={{ marginBottom: 12 }}>
-              <div className="tracker-filters-row">
-                <FilterPill label="All" active={filter === "all"} color="#8f909b" count={effectivePRs.length} onClick={() => setFilter("all")} />
-                <FilterPill label="Unread" active={filter === "unread"} color="#2ecc71" count={unreadCount} onClick={() => setFilter("unread")} />
-                <FilterPill label="Since Scan" active={filter === "since-scan"} color="#fb542b" count={sinceScanCount} onClick={() => setFilter("since-scan")} />
-                <FilterPill label="Features" active={filter === "features"} color="#ff8f6a" count={featureCount} onClick={() => setFilter("features")} />
-                <FilterPill label="Reviewed" active={filter === "reviewed"} color="#8ce99a" count={reviewedCount} onClick={() => setFilter("reviewed")} />
-                <FilterPill label="Starred" active={filter === "starred"} color="#ffa94d" count={starredCount} onClick={() => setFilter("starred")} />
-                <FilterPill label="Low Conf" active={filter === "low-confidence"} color="#ffd8a8" count={lowConfidenceCount} onClick={() => setFilter("low-confidence")} />
-                <div aria-hidden="true" style={{ width: 1, height: 16, background: "#15161d", margin: "0 4px" }}/>
-                {categoryNames.map((category) => {
-                  const meta = CATEGORY_META[category] || CATEGORY_META.Other;
+            <nav aria-label="Queue filters" className="railscroll">
+              <div className="rail">
+                <button
+                  type="button"
+                  className="chip"
+                  style={{ "--chip-color": "var(--text-1)" }}
+                  aria-pressed={!hasActiveFilters}
+                  onClick={chooseAll}
+                  title={hasActiveFilters ? "Clear filters" : undefined}
+                >
+                  <span>All</span>
+                  <span className="chip__count">{chipCounts.all}</span>
+                </button>
+
+                {statusChips.map((chip) => (
+                  <button
+                    type="button"
+                    key={chip.id}
+                    className="chip"
+                    style={{ "--chip-color": chip.color }}
+                    aria-pressed={statusFilters.has(chip.id)}
+                    data-empty={chip.count === 0 ? "true" : undefined}
+                    onClick={() => toggleStatusFilter(chip.id)}
+                  >
+                    <span>{chip.label}</span>
+                    <span className="chip__count">{chip.count}</span>
+                  </button>
+                ))}
+
+                {railCategories.length > 0 && <span className="rail__sep" aria-hidden="true" />}
+
+                {railCategories.map((category) => {
+                  const meta = categoryStyle(category);
                   return (
-                    <FilterPill
+                    <button
+                      type="button"
                       key={category}
-                      label={`${meta.icon} ${category}`}
-                      active={filter === category}
-                      color={meta.color}
-                      count={categoryCountMap[category] || 0}
-                      onClick={() => setFilter(category)}
-                    />
+                      className="chip"
+                      style={{ "--chip-color": meta.color }}
+                      aria-pressed={categoryFilters.has(category)}
+                      data-empty={(categoryCountMap[category] || 0) === 0 ? "true" : undefined}
+                      onClick={() => toggleCategoryFilter(category)}
+                      title={meta.short !== category ? category : undefined}
+                    >
+                      <span className="chip__swatch" aria-hidden="true" />
+                      <span>{meta.short}</span>
+                      <span className="chip__count">{categoryCountMap[category] || 0}</span>
+                    </button>
                   );
                 })}
               </div>
             </nav>
+          </div>
+        </div>
+      )}
 
-            <section aria-labelledby="leo-workflow-heading" style={{
-              display: "grid",
-              gap: 10,
-              marginBottom: 14,
-            }}>
-              <div style={{
-                padding: "12px 14px",
-                borderRadius: PANEL_RADIUS,
-                border: "1px solid #1a2431",
-                background: "linear-gradient(180deg, #0b1017 0%, #0a0c11 100%)",
-              }}>
-                <h2
-                  id="leo-workflow-heading"
-                  style={{
-                    margin: 0,
-                    fontSize: 11,
-                    color: "#9db5d9",
-                    fontFamily: "'JetBrains Mono', monospace",
-                    marginBottom: 8,
+      <main className="wrap" id="review-queue" tabIndex={-1}>
+        {showHealth && (
+          <div id="tracker-health-panel">
+            <HealthPanel
+              artifact={artifactSummary}
+              status={scheduledArtifactStatus}
+              errorMessage={scheduledArtifactError}
+              ageHours={artifactAgeHours}
+              ageLabel={formatAge(artifactAgeHours)}
+              warnings={artifactWarnings}
+              blockers={artifactImportBlockers}
+              rateLimits={rateLimits}
+              useFixtures={settings.useFixtures}
+              imported={artifactAlreadyImported}
+              latestRunLabel={formatDateTime(artifactSummary?.latestRun)}
+              mergedSinceLabel={formatDateTime(scheduledArtifact?.merged_since)}
+              sourcePath={`${SCHEDULED_SCAN_BRANCH}/${SCHEDULED_SCAN_ARTIFACT_PATH}`}
+              trusted={artifactImportBlockers.length === 0 && !artifactStale}
+              onRefresh={() => setArtifactRefresh((value) => value + 1)}
+            />
+          </div>
+        )}
+
+        <div className="notices">
+          {settings.useFixtures && (
+            <div className="notice notice--warn">
+              <IconAlert style={{ flexShrink: 0, marginTop: 2 }} />
+              <div className="notice__body">
+                Sample data &mdash; a demo queue kept apart from your live queue. Nothing here comes from brave-core.
+              </div>
+              <button type="button" className="btn" disabled={loading || switchingMode} onClick={() => { void toggleFixtures(); }}>Return to live queue</button>
+            </div>
+          )}
+          {/* The empty state carries its own import call to action; this notice
+              is for a queue that already exists. */}
+          {hasRecords && importPreview && (
+            <div className="notice notice--info">
+              <IconDownload style={{ flexShrink: 0, marginTop: 2 }} />
+              <div className="notice__body">
+                {describeImportPreview(importPreview, artifactSummary ? formatAge(artifactAgeHours) : null)}{" "}
+                Importing costs no GitHub requests.
+              </div>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => { void importScheduledArtifact(); }}
+                disabled={loading}
+              >
+                Import {pendingImportCount} PR{pendingImportCount === 1 ? "" : "s"}
+              </button>
+            </div>
+          )}
+
+          {error && (
+            <div className="notice notice--danger" role="alert">
+              <IconAlert style={{ flexShrink: 0, marginTop: 2 }} />
+              <div className="notice__body">{error}</div>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setError(null)}>
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {warnings.map((warning) => (
+            <div className="notice notice--warn" role="status" key={warning}>
+              <IconAlert style={{ flexShrink: 0, marginTop: 2 }} />
+              <div className="notice__body">{warning}</div>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => dismissWarning(warning)}>
+                Dismiss
+              </button>
+            </div>
+          ))}
+
+          {clipboardMessage && (
+            <div className="notice notice--ok" role="status">
+              <IconCheck style={{ flexShrink: 0, marginTop: 2 }} />
+              <div className="notice__body">{clipboardMessage}</div>
+              <button type="button" className="btn btn--sm btn--ghost" onClick={() => setClipboardMessage("")}>
+                Dismiss
+              </button>
+            </div>
+          )}
+        </div>
+
+        {manualCopyText && (
+          <section className="panel" aria-labelledby="manual-copy-heading">
+            <div className="panel__head">
+              <h2 id="manual-copy-heading" className="panel__title">Manual copy</h2>
+              <div style={{ display: "flex", gap: "var(--s-2)" }}>
+                <button
+                  type="button"
+                  className="btn btn--quiet"
+                  onClick={() => {
+                    manualCopyRef.current?.focus();
+                    manualCopyRef.current?.select();
                   }}
                 >
-                  Brave Leo workflow
-                </h2>
-                <div style={{
-                  fontSize: 12,
-                  color: "#a0a7b4",
-                  lineHeight: 1.6,
-                  marginBottom: 10,
-                }}>
-                  Select the PRs worth reviewing, copy a Leo prompt, paste it into Brave Leo, then mark the reviewed items so you can keep a clean posting queue.
-                </div>
-                <div className="tracker-workflow-actions">
-                  <button
-                    type="button"
-                    onClick={selectVisible}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #1c3148",
-                      background: "#0e1420",
-                      color: "#9db5d9",
-                      cursor: "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    select visible
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    disabled={selectedCount === 0}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #1b1c23",
-                      background: "transparent",
-                      color: selectedCount === 0 ? "#4f5059" : "#a6a7b3",
-                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    clear selection
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { void copySelectedLeoPrompt(); }}
-                    disabled={selectedCount === 0}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #21432f",
-                      background: selectedCount === 0 ? "#122018" : "#16311f",
-                      color: selectedCount === 0 ? "#57715f" : "#bff2cb",
-                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    copy Leo review prompt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { void copySelectedXPrompt(); }}
-                    disabled={selectedCount === 0}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #4b2f12",
-                      background: selectedCount === 0 ? "#20170f" : "#2a170e",
-                      color: selectedCount === 0 ? "#7b6654" : "#ffd6ad",
-                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    copy X draft prompt
-                  </button>
-                  <button
-                    type="button"
-                    onClick={markSelectedReviewed}
-                    disabled={selectedCount === 0}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #21432f",
-                      background: "transparent",
-                      color: selectedCount === 0 ? "#4f5059" : "#8ce99a",
-                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    mark reviewed
-                  </button>
-                  <button
-                    type="button"
-                    onClick={markSelectedUnreviewed}
-                    disabled={selectedCount === 0}
-                    style={{
-                      padding: CONTROL_PADDING,
-                      minHeight: 40,
-                      borderRadius: CONTROL_RADIUS,
-                      border: "1px solid #1b1c23",
-                      background: "transparent",
-                      color: selectedCount === 0 ? "#4f5059" : "#ffd6ad",
-                      cursor: selectedCount === 0 ? "not-allowed" : "pointer",
-                      fontSize: 11,
-                      fontFamily: "'JetBrains Mono', monospace",
-                    }}
-                  >
-                    mark unreviewed
-                  </button>
-                  <span style={{
-                    fontSize: 11,
-                    color: "#a0a7b4",
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}>
-                    {selectedCount ? `${selectedCount} selected` : "no PRs selected"}
-                  </span>
-                </div>
+                  Select text
+                </button>
+                <button type="button" className="btn btn--quiet" onClick={() => setManualCopyText("")}>
+                  Dismiss
+                </button>
               </div>
+            </div>
+            <div className="panel__body">
+              <textarea
+                ref={manualCopyRef}
+                className="field"
+                readOnly
+                value={manualCopyText}
+                aria-label="Manual copy text"
+                onFocus={(event) => event.currentTarget.select()}
+                style={{ minHeight: 180 }}
+              />
+            </div>
+          </section>
+        )}
 
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                padding: "12px 14px",
-                borderRadius: PANEL_RADIUS,
-                border: "1px solid #14151b",
-                background: "#0b0c11",
-              }}>
-                <div>
-                  <div style={{
-                    fontSize: 11,
-                    color: "#c8ced8",
-                    fontFamily: "'JetBrains Mono', monospace",
-                  }}>
-                    Hide maintenance noise
+        {!init ? (
+          <div role="status" className="empty">
+            <p className="empty__body">Loading your queue…</p>
+          </div>
+        ) : !hasRecords && !loading ? (
+          <section className="empty">
+            <img className="empty__mark" src={braveNightlyIcon} alt="" width={46} height={46} />
+            <h2 className="empty__title">Your review queue is empty</h2>
+            <p className="empty__body">
+              {settings.useFixtures
+                ? "Sample data is on. Run a sample scan to explore the queue without touching GitHub."
+                : pendingImportCount > 0
+                  ? `${describeImportPreview(importPreview, null)} Importing costs no GitHub requests.`
+                  : `Scan brave-core to pull the last ${MERGE_LOOKBACK_DAYS} days of merged PRs, sorted by likely impact, so you can pick what\u2019s worth covering.`}
+            </p>
+            <div className="empty__actions">
+              {/* One flame per screen: the free import when it exists, else the scan. */}
+              <button
+                type="button"
+                className={pendingImportCount > 0 ? "btn" : "btn btn--primary"}
+                onClick={doFetch}
+                disabled={loading}
+              >
+                <IconRefresh />
+                {scanLabel}
+              </button>
+              {pendingImportCount > 0 ? (
+                <button type="button" className="btn btn--primary" onClick={() => { void importScheduledArtifact(); }}>
+                  <IconDownload />
+                  Import {pendingImportCount} PR{pendingImportCount === 1 ? "" : "s"}
+                </button>
+              ) : !settings.useFixtures && (
+                <button type="button" className="btn btn--quiet" onClick={() => { void startFixtureDemo(); }}>
+                  Explore with sample data
+                </button>
+              )}
+            </div>
+          </section>
+        ) : (
+          <>
+            {selectedCount > 0 && (
+              <a className="skip-link" href="#selection-actions">
+                Skip to selection actions ({selectedCount} selected)
+              </a>
+            )}
+            <div className="ledger">
+              {ledgerItems.map((item) => (item.kind === "head" ? (
+                <div className="entry entry--head" key={item.key}>
+                  <div className="entry__rail">
+                    <span
+                      className={item.group.isToday ? "daymark daymark--today" : "daymark"}
+                      aria-hidden="true"
+                    />
                   </div>
-                  <div id={hideNoiseDescriptionId} style={{
-                    fontSize: 12,
-                    color: "#a0a7b4",
-                    lineHeight: 1.6,
-                    marginTop: 4,
-                  }}>
-                    Keep dependency bumps, CI churn, and other low-signal PRs out of the active review queue.
+                  <div className={item.group.isToday ? "dayhead dayhead--today" : "dayhead"}>
+                    <h2 className="dayhead__date">{item.group.label}</h2>
+                    <span className="dayhead__count">{item.group.prs.length}</span>
+                    <span className="dayhead__rule" aria-hidden="true" />
                   </div>
                 </div>
-                <ToggleSwitch
-                  checked={hideNoise}
-                  onClick={() => setHideNoise((value) => !value)}
-                  label="Hide maintenance noise"
-                  describedBy={hideNoiseDescriptionId}
-                />
-              </div>
-            </section>
-
-            <section aria-label="PR list" className="tracker-pr-list">
-              {filteredPRs.map((pr) => (
-                <PRCard
-                  key={pr.pr_number}
-                  pr={pr}
-                  unread={!seen.has(pr.pr_number)}
-                  starred={starred.has(pr.pr_number)}
-                  selected={selected.has(pr.pr_number)}
-                  inLatestScan={latestScanNumbers.has(pr.pr_number)}
-                  reviewedAt={reviewed[String(pr.pr_number)] || null}
-                  editingPrNumber={editingPrNumber}
-                  editingField={editingField}
-                  onStartOverride={startOverride}
+              ) : (
+                <PRRow
+                  key={item.key}
+                  pr={item.pr}
+                  unseen={!seen.has(item.pr.pr_number)}
+                  starred={starred.has(item.pr.pr_number)}
+                  selected={selected.has(item.pr.pr_number)}
+                  showUnreadTag={!unreadFilterActive}
+                  showReadTag={unreadFilterActive}
+                  active={activePR === item.pr.pr_number}
+                  expanded={expandedPR === item.pr.pr_number}
+                  reviewedAt={reviewed[String(item.pr.pr_number)] || null}
+                  // Grouping by day already states the date; repeating it in
+                  // every row is noise.
+                  showMergeDate={sortMode !== "newest"}
+                  // Priority bands below "Feature work" are pure impact
+                  // partitions, so the header already said this.
+                  showImpact={sortMode === "newest" || item.pr.is_feature}
+                  onToggleSelect={toggleSelect}
+                  onToggleExpand={toggleExpand}
+                  onStar={toggleStar}
+                  onToggleReviewed={toggleReviewed}
                   onCommitOverride={commitOverride}
                   onClearOverride={clearOverride}
-                  onDismiss={dismissOne}
-                  onStar={toggleStar}
-                  onToggleSelect={toggleSelect}
-                  onToggleReviewed={toggleReviewed}
+                  onToggleSeen={markUnseen}
+                  onActivate={activatePR}
+                  registerRef={registerRow(item.pr.pr_number)}
                 />
-              ))}
-              {filteredPRs.length === 0 && (
-                <div style={{
-                  textAlign: "center",
-                  padding: 50,
-                  color: "#6d7380",
-                  fontSize: 12,
-                  fontFamily: "'JetBrains Mono', monospace",
-                }}>
-                  No PRs match this view.
+              )))}
+            </div>
+
+            {filteredPRs.length === 0 && !loading && (
+              <section className="empty empty--inline">
+                <h2 className="empty__title">{caughtUp ? "You\u2019re caught up" : "No PRs match this view"}</h2>
+                <p className="empty__body">
+                  {searchQuery
+                    ? `Nothing in the queue matches "${searchQuery}".`
+                    : caughtUp
+                      ? "Nothing unread. Read PRs stay in the queue for reference."
+                    : hasActiveFilters
+                      ? "No PRs match every active filter. Remove one, or clear them all."
+                    : hideNoise
+                      ? "Everything here is currently classed as maintenance noise."
+                      : "Try another filter."}
+                </p>
+                {(searchQuery || hasActiveFilters || hideNoise) && (
+                  <div className="empty__actions">
+                    {searchQuery && (
+                      <button type="button" className="btn" onClick={() => setSearchQuery("")}>
+                        Clear search
+                      </button>
+                    )}
+                    {hasActiveFilters && (
+                      <button type="button" className="btn" onClick={clearFilters}>
+                        {caughtUp ? "Show read PRs" : "Clear filters"}
+                      </button>
+                    )}
+                    {hideNoise && !searchQuery && !hasActiveFilters && (
+                      <button type="button" className="btn" onClick={() => setHideNoise(false)}>
+                        Show maintenance PRs
+                      </button>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {filteredPRs.length > 0 && (
+              <div
+                style={{
+                  display: "flex",
+                  gap: "var(--s-2)",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  marginTop: "var(--s-6)",
+                  paddingTop: "var(--s-4)",
+                  borderTop: "1px solid var(--line)",
+                }}
+              >
+                <span className="eyebrow">
+                  {filteredPRs.length} shown{heldCount > 0 ? ` \u00b7 ${heldCount} held` : ""}
+                </span>
+                {heldCount > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    onClick={refreshViewSnapshot}
+                    title="These rows stayed put while you worked; refresh to apply the current filters"
+                  >
+                    {heldCount} no longer match — refresh view
+                  </button>
+                )}
+                <div style={{ display: "flex", gap: "var(--s-2)", flexWrap: "wrap", marginLeft: "auto" }}>
+                  <button type="button" className="btn btn--quiet" onClick={selectVisible}>
+                    Select visible
+                  </button>
+                  {visibleUnreadCount > 0 && (
+                    <button type="button" className="btn btn--quiet" ref={markReadButtonRef} onClick={dismissVisible}>
+                      <IconEye />
+                      Mark {visibleUnreadCount} as read
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn--quiet"
+                    onClick={() => { void copyVisibleQueueSnapshot(); }}
+                  >
+                    <IconCopy />
+                    Copy visible summary
+                  </button>
                 </div>
-              )}
-            </section>
+              </div>
+            )}
           </>
         )}
+
+        {selectedCount === 0 && actionStatus && (
+          <div className="statusbar" role="region" aria-label="Last action">
+            <span className="statusbar__message" data-kind={actionStatus.kind}>{actionStatus.message}</span>
+            {actionStatus.undo && (
+              <button
+                type="button"
+                className="btn btn--sm"
+                data-undo="true"
+                aria-label={actionStatus.undoLabel}
+                onClick={actionStatus.undo}
+              >
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+
+        <SelectionBar
+          count={selectedCount}
+          hiddenCount={selectedCount - filteredPRs.filter((pr) => selected.has(pr.pr_number)).length}
+          unreviewedCount={selectedPRs.filter((pr) => !reviewed[String(pr.pr_number)]).length}
+          status={actionStatus}
+          onUndo={actionStatus?.undo}
+          undoLabel={actionStatus?.undoLabel}
+          onCopyReviewPrompt={() => { void copySelectedLeoPrompt(); }}
+          onCopyXPrompt={() => { void copySelectedXPrompt(); }}
+          onMarkReviewed={markSelectedReviewed}
+          onMarkUnreviewed={markSelectedUnreviewed}
+          onClear={clearSelection}
+        />
       </main>
+
+      {showSettings && (
+        <SettingsDialog
+          panelId={SETTINGS_PANEL_ID}
+          settings={settings}
+          draftToken={draftToken}
+          tokenStatusMessage={tokenStatusMessage}
+          tokenAction={tokenAction}
+          scanBusy={loading || switchingMode}
+          setDraftToken={setDraftToken}
+          onSaveToken={saveToken}
+          onClearToken={clearToken}
+          onToggleFixtures={toggleFixtures}
+          onResetSeen={resetSeen}
+          seenCount={seen.size}
+          scheduledScanBranch={SCHEDULED_SCAN_BRANCH}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {showShortcuts && <ShortcutsDialog onClose={() => setShowShortcuts(false)} />}
     </div>
   );
 }

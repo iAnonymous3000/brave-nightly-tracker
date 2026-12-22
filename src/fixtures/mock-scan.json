@@ -14,7 +14,8 @@
         "labels": [{ "name": "feature/web3/wallet/ui" }],
         "milestone": { "title": "1.89.x - Nightly" },
         "pull_request": {
-          "url": "https://api.github.com/repos/brave/brave-core/pulls/86123"
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86123",
+          "merged_at": "2026-03-24T07:08:00Z"
         }
       },
       {
@@ -28,7 +29,8 @@
         "labels": [{ "name": "area/privacy" }, { "name": "component/settings" }],
         "milestone": { "title": "1.89.x - Nightly" },
         "pull_request": {
-          "url": "https://api.github.com/repos/brave/brave-core/pulls/86111"
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86111",
+          "merged_at": "2026-03-23T17:18:00Z"
         }
       },
       {
@@ -42,7 +44,8 @@
         "labels": [{ "name": "area/search" }],
         "milestone": { "title": "1.89.x - Nightly" },
         "pull_request": {
-          "url": "https://api.github.com/repos/brave/brave-core/pulls/86088"
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86088",
+          "merged_at": "2026-03-22T12:00:00Z"
         }
       },
       {
@@ -56,7 +59,8 @@
         "labels": [{ "name": "chromium" }, { "name": "deps" }],
         "milestone": { "title": "1.89.x - Nightly" },
         "pull_request": {
-          "url": "https://api.github.com/repos/brave/brave-core/pulls/86055"
+          "url": "https://api.github.com/repos/brave/brave-core/pulls/86055",
+          "merged_at": "2026-03-21T22:10:00Z"
         }
       }
     ]

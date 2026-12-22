@@ -11,10 +11,11 @@
     "security:check": "node scripts/security-check.mjs",
     "security:audit": "npm audit",
     "test": "vitest run",
-    "test:mobile": "playwright test",
+    "test:mobile": "playwright test --project=iphone-13 --project=narrow-mobile",
     "test:watch": "vitest",
     "scan:scheduled": "node scripts/run-scheduled-scan.mjs",
-    "check": "npm run lint && npm run security:check && npm run security:audit && npm run test && npm run build"
+    "check": "npm run lint && npm run security:check && npm run security:audit && npm run test && npm run build",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.1.0",
@@ -22,13 +23,13 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.59.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "eslint": "^10.2.1",
+    "@playwright/test": "^1.66.1",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
     "globals": "^17.5.0",
-    "jsdom": "^26.1.0",
-    "postcss": "^8.5.10",
-    "vite": "^6.4.2",
-    "vitest": "^3.2.4"
+    "jsdom": "^31.3.0",
+    "postcss": "^8.5.35",
+    "vite": "^8.4.5",
+    "vitest": "^4.1.12"
   }
 }

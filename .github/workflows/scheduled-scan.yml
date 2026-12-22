@@ -6,68 +6,91 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: scheduled-scan
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   scan:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      SCAN_STATE_BRANCH: scan-data
-      SCAN_WORKTREE_DIR: .scheduled-scan-worktree
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the personal scan history
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: .scheduled-scan-worktree
+          persist-credentials: false
+          sparse-checkout: data
+
+      - name: Load the checkpoint
+        run: |
+          mkdir -p data
+          cp .scheduled-scan-worktree/data/scheduled-scan-state.json data/
+          git -C .scheduled-scan-worktree rev-parse HEAD > data/base-sha
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run scheduled scan
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: npm run scan:scheduled
+
+      - name: Upload scheduled scan artifact
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: scheduled-scan-data
+          path: |
+            data/scheduled-scan-state.json
+            data/latest-scheduled-scan.json
+            data/base-sha
+
+  commit-state:
+    needs: scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout personal scan state
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+
+      - name: Download validated scan state
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: scheduled-scan-data
+          path: incoming
+
+      - name: Check that the scan is still based on the current state
+        run: |
+          test "$(git rev-parse HEAD)" = "$(cat incoming/base-sha)"
+          cp incoming/scheduled-scan-state.json incoming/latest-scheduled-scan.json data/
 
       - name: Configure Git author
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Prepare scan state worktree
-        run: |
-          rm -rf "${SCAN_WORKTREE_DIR}"
-          git fetch origin "${SCAN_STATE_BRANCH}:${SCAN_STATE_BRANCH}" || true
-          if git show-ref --verify --quiet "refs/heads/${SCAN_STATE_BRANCH}"; then
-            git worktree add --force "${SCAN_WORKTREE_DIR}" "${SCAN_STATE_BRANCH}"
-          else
-            git worktree add --force -b "${SCAN_STATE_BRANCH}" "${SCAN_WORKTREE_DIR}"
-          fi
-
-      - name: Run scheduled scan
-        env:
-          BRAVE_SCAN_GITHUB_TOKEN: ${{ secrets.BRAVE_SCAN_GITHUB_TOKEN }}
-        run: >
-          npm run scan:scheduled --
-          --state-file "$PWD/${SCAN_WORKTREE_DIR}/data/scheduled-scan-state.json"
-          --output-file "$PWD/${SCAN_WORKTREE_DIR}/data/latest-scheduled-scan.json"
-
-      - name: Upload scheduled scan artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: scheduled-scan-data
-          path: |
-            ${{ env.SCAN_WORKTREE_DIR }}/data/scheduled-scan-state.json
-            ${{ env.SCAN_WORKTREE_DIR }}/data/latest-scheduled-scan.json
-
       - name: Commit and push scan state
-        working-directory: ${{ env.SCAN_WORKTREE_DIR }}
         run: |
           if [[ -z "$(git status --porcelain -- data/scheduled-scan-state.json data/latest-scheduled-scan.json)" ]]; then
             echo "No scheduled scan changes to commit."
@@ -76,4 +99,4 @@ jobs:
 
           git add data/scheduled-scan-state.json data/latest-scheduled-scan.json
           git commit -m "chore: update scheduled scan state"
-          git push origin HEAD:"${SCAN_STATE_BRANCH}"
+          git push origin HEAD:scan-data

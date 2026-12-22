@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const scanRoots = [
+  ".github/workflows",
   "index.html",
   "vite.config.js",
   "src",
@@ -45,6 +46,10 @@ const forbiddenPatterns = [
     name: "persisted GitHub token",
     pattern: /storageSetJSON\s*\([^,\n]+,\s*[^)\n]*githubToken/,
   },
+  {
+    name: "external Google font origin",
+    pattern: /https:\/\/fonts\.(?:googleapis|gstatic)\.com/,
+  },
 ];
 
 async function collectFiles(path) {
@@ -68,8 +73,103 @@ async function collectFiles(path) {
   return files;
 }
 
+// The build injects PROD_CSP by exact string replacement of DEV_CSP inside
+// index.html. If the two drift apart, production silently ships the dev policy
+// (websocket origins, script-src 'unsafe-inline'), so enforce sync here.
+async function collectCspFindings() {
+  const indexHtml = await readFile(join(root, "index.html"), "utf8");
+  const viteConfig = await readFile(join(root, "vite.config.js"), "utf8");
+
+  const metaMatch = /http-equiv="Content-Security-Policy"[\s\S]*?content="([^"]*)"/.exec(indexHtml);
+  const devMatch = /const DEV_CSP = "([^"]*)";/.exec(viteConfig);
+  const prodMatch = /const PROD_CSP = "([^"]*)";/.exec(viteConfig);
+
+  const cspFindings = [];
+  if (!metaMatch) cspFindings.push("index.html is missing a Content-Security-Policy meta tag.");
+  if (!devMatch) cspFindings.push("vite.config.js is missing the DEV_CSP constant.");
+  if (!prodMatch) cspFindings.push("vite.config.js is missing the PROD_CSP constant.");
+
+  if (metaMatch && devMatch && metaMatch[1] !== devMatch[1]) {
+    cspFindings.push("index.html CSP does not exactly match DEV_CSP in vite.config.js; the production build would silently keep the dev policy.");
+  }
+
+  if (prodMatch) {
+    const prodCsp = prodMatch[1];
+    if (prodCsp.includes("ws://")) {
+      cspFindings.push("PROD_CSP must not allow websocket origins.");
+    }
+    if (prodCsp.includes("fonts.googleapis.com") || prodCsp.includes("fonts.gstatic.com")) {
+      cspFindings.push("PROD_CSP must not allow Google Fonts origins.");
+    }
+    if (!prodCsp.includes("font-src 'self';")) {
+      cspFindings.push("PROD_CSP font-src must stay restricted to 'self'.");
+    }
+    if (!prodCsp.includes("connect-src 'self' https://api.github.com;")) {
+      cspFindings.push("PROD_CSP connect-src must stay restricted to 'self' and https://api.github.com.");
+    }
+    if (/script-src[^;]*'unsafe-inline'/.test(prodCsp)) {
+      cspFindings.push("PROD_CSP script-src must not include 'unsafe-inline'.");
+    }
+    if (prodCsp.includes("unsafe-eval")) {
+      cspFindings.push("PROD_CSP must not include 'unsafe-eval'.");
+    }
+  }
+
+  return cspFindings;
+}
+
+async function collectWorkflowFindings() {
+  const scheduled = await readFile(join(root, ".github/workflows/scheduled-scan.yml"), "utf8");
+  const scheduledRunner = await readFile(join(root, "scripts/run-scheduled-scan.mjs"), "utf8");
+  const findings = [];
+  const workflowFiles = await collectFiles(".github/workflows");
+  for (const workflowFile of workflowFiles) {
+    const source = await readFile(workflowFile, "utf8");
+    for (const [index, line] of source.split("\n").entries()) {
+      const match = /^\s*uses:\s*([^\s#]+)\s*(?:#.*)?$/.exec(line);
+      if (!match || match[1].startsWith("./")) continue;
+      if (!/@[0-9a-f]{40}$/i.test(match[1])) {
+        findings.push(`${relative(root, workflowFile)}:${index + 1} must pin ${match[1]} to a full commit SHA.`);
+      }
+    }
+  }
+  const scanJob = scheduled.split(/^ {2}commit-state:/m)[0];
+  const commitJob = scheduled.split(/^ {2}commit-state:/m)[1] || "";
+
+  if (!/^permissions:\n {2}contents: read$/m.test(scheduled)) {
+    findings.push("scheduled-scan.yml must default to read-only contents permission.");
+  }
+  if (/contents: write/.test(scanJob)) {
+    findings.push("scheduled-scan.yml must not expose contents: write to the API scan job.");
+  }
+  if (!/^ {4}permissions:\n {6}contents: write$/m.test(commitJob)) {
+    findings.push("scheduled-scan.yml must isolate contents: write in the commit-state job.");
+  }
+  if (!/^ {4}needs: scan$/m.test(commitJob)) {
+    findings.push("scheduled-scan.yml commit-state must depend on a successful scan job.");
+  }
+  if (!/- name: Upload scheduled scan artifact\n {8}if: always\(\)/m.test(scanJob)) {
+    findings.push("scheduled-scan.yml must preserve diagnostics from failed or blocked scans.");
+  }
+  if (!/process\.exitCode\s*=\s*scheduledScanExitCode\(artifact\)/.test(scheduledRunner)) {
+    findings.push("run-scheduled-scan.mjs must return a non-zero status for a blocked checkpoint.");
+  }
+  if (!/ref: scan-data/.test(scanJob) || !/ref: scan-data/.test(commitJob)
+    || !/git push origin HEAD:scan-data/.test(commitJob)) {
+    findings.push("Read and write the personal scan-data branch only.");
+  }
+  if (/secrets\./.test(scheduled)) {
+    findings.push("Use the read-only GitHub Actions token for public PR collection.");
+  }
+
+  return findings;
+}
+
 const files = (await Promise.all(scanRoots.map((path) => collectFiles(path)))).flat();
-const findings = [];
+const findings = [
+  ...await collectCspFindings(),
+  ...await collectWorkflowFindings(),
+];
 
 for (const file of files) {
   const relativePath = relative(root, file);

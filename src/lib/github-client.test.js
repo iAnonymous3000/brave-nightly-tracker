@@ -1,7 +1,9 @@
 import {
+  GITHUB_SEARCH_PAGE_CAP,
   buildGitHubHeaders,
   bucketFromHeaders,
   buildGitHubError,
+  fetchGitHubJson,
   fetchRepoJsonFile,
   mapWithConcurrency,
   searchQueryForMergedPRs,
@@ -50,14 +52,17 @@ function makeSearchItem(number) {
     user: { login: "dev" },
     labels: [],
     milestone: null,
-    pull_request: { url: `https://api.github.com/repos/brave/brave-core/pulls/${number}` },
+    pull_request: {
+      url: `https://api.github.com/repos/brave/brave-core/pulls/${number}`,
+      merged_at: "2026-03-24T00:00:00Z",
+    },
   };
 }
 
 describe("buildGitHubHeaders", () => {
   test("includes Authorization when token is non-empty", () => {
-    const headers = buildGitHubHeaders("ghp_token123");
-    expect(headers.Authorization).toBe("Bearer ghp_token123");
+    const headers = buildGitHubHeaders("test-github-token");
+    expect(headers.Authorization).toBe("Bearer test-github-token");
   });
 
   test("omits Authorization when token is an empty string", () => {
@@ -154,6 +159,175 @@ describe("mapWithConcurrency", () => {
   });
 });
 
+describe("fetchGitHubJson retry behavior", () => {
+  test("retries a 500 response with backoff and succeeds on the next attempt", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) return makeResponse({ message: "boom" }, { status: 500 });
+      return makeResponse({ ok: true }, { headers: rateLimitHeaders("core") });
+    });
+
+    const payload = await fetchGitHubJson("/rate_limit", { fetchImpl, sleepImpl });
+
+    expect(payload).toEqual({ ok: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(sleepImpl).toHaveBeenCalledWith(1000);
+  });
+
+  test("honors Retry-After for 403 secondary rate limits", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return makeResponse({ message: "You have exceeded a secondary rate limit" }, {
+          status: 403,
+          headers: { ...rateLimitHeaders("core", { remaining: 30 }), "retry-after": "2" },
+        });
+      }
+      return makeResponse({ ok: true }, { headers: rateLimitHeaders("core") });
+    });
+
+    await fetchGitHubJson("/repos/brave/brave-core/pulls/1", { fetchImpl, sleepImpl });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(sleepImpl).toHaveBeenCalledWith(2000);
+  });
+
+  // Regression: audit finding 02. Number(null) and Number("") are both 0, so an
+  // absent Retry-After used to read as "retry after 0ms" — which also defeated
+  // the `?? retryDelaysMs[attempt]` fallback and mislabelled unrelated 403s.
+  test("does not treat a 403 without Retry-After as a secondary rate limit", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () =>
+      makeResponse({ message: "Bad credentials" }, {
+        status: 403,
+        headers: rateLimitHeaders("core", { remaining: 30 }),
+      })
+    );
+
+    await expect(fetchGitHubJson("/repos/brave/brave-core/pulls/1", { fetchImpl, sleepImpl }))
+      .rejects.toThrow("Bad credentials");
+
+    // Only a 403 carrying a Retry-After hint is retryable, so this must not
+    // hammer GitHub three times with a zero delay.
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleepImpl).not.toHaveBeenCalled();
+  });
+
+  test("retries a 429 without Retry-After using the backoff ladder, not a zero delay", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls < 3) {
+        return makeResponse({ message: "Too many requests" }, {
+          status: 429,
+          headers: rateLimitHeaders("core", { remaining: 30 }),
+        });
+      }
+      return makeResponse({ ok: true }, { headers: rateLimitHeaders("core") });
+    });
+
+    await fetchGitHubJson("/repos/brave/brave-core/pulls/1", { fetchImpl, sleepImpl });
+
+    expect(sleepImpl.mock.calls.map(([ms]) => ms)).toEqual([1_000, 4_000]);
+  });
+
+  test("ignores an empty Retry-After header instead of retrying immediately", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return makeResponse({ message: "Too many requests" }, {
+          status: 429,
+          headers: { ...rateLimitHeaders("core", { remaining: 30 }), "retry-after": "  " },
+        });
+      }
+      return makeResponse({ ok: true }, { headers: rateLimitHeaders("core") });
+    });
+
+    await fetchGitHubJson("/repos/brave/brave-core/pulls/1", { fetchImpl, sleepImpl });
+
+    expect(sleepImpl).toHaveBeenCalledWith(1_000);
+  });
+
+  test("does not retry when the primary rate limit is exhausted", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => makeResponse({ message: "API rate limit exceeded" }, {
+      status: 403,
+      headers: rateLimitHeaders("core", { remaining: 0 }),
+    }));
+
+    await expect(fetchGitHubJson("/rate_limit", { fetchImpl, sleepImpl }))
+      .rejects.toThrow("rate limit exceeded");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleepImpl).not.toHaveBeenCalled();
+  });
+
+  test("does not retry plain 4xx responses", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => makeResponse({ message: "Not Found" }, { status: 404 }));
+
+    await expect(fetchGitHubJson("/nope", { fetchImpl, sleepImpl })).rejects.toThrow("Not Found");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  test("fails fast with a secondary-limit message when Retry-After exceeds the wait cap", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => makeResponse({ message: "secondary limit" }, {
+      status: 403,
+      headers: { ...rateLimitHeaders("core", { remaining: 30 }), "retry-after": "300" },
+    }));
+
+    await expect(fetchGitHubJson("/rate_limit", { fetchImpl, sleepImpl }))
+      .rejects.toThrow("secondary rate limit");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(sleepImpl).not.toHaveBeenCalled();
+  });
+
+  test("retries network errors before giving up", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new TypeError("fetch failed");
+      return makeResponse({ ok: true }, { headers: rateLimitHeaders("core") });
+    });
+
+    await expect(fetchGitHubJson("/rate_limit", { fetchImpl, sleepImpl })).resolves.toEqual({ ok: true });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  test("surfaces a clear error when every attempt times out", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => {
+      const timeoutError = new Error("operation aborted");
+      timeoutError.name = "TimeoutError";
+      throw timeoutError;
+    });
+
+    await expect(fetchGitHubJson("/rate_limit", {
+      fetchImpl,
+      sleepImpl,
+      retryDelaysMs: [1],
+    })).rejects.toThrow("timed out");
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  test("does not retry non-network thrown errors", async () => {
+    const sleepImpl = vi.fn(async () => {});
+    const fetchImpl = vi.fn(async () => { throw new Error("Unhandled fetch URL in test"); });
+
+    await expect(fetchGitHubJson("/rate_limit", { fetchImpl, sleepImpl }))
+      .rejects.toThrow("Unhandled fetch URL");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("searchQueryForMergedPRs", () => {
   test("returns query string with correct repo, filter, and date range", () => {
     const now = new Date("2026-03-25T12:00:00Z");
@@ -176,9 +350,25 @@ describe("searchQueryForMergedPRs", () => {
 
     expect(query).toContain("merged:>=2026-03-24T07:08:00.000Z");
   });
+
+  test("uses a bounded merge-time range when mergedUntil is provided", () => {
+    const query = searchQueryForMergedPRs("brave", "brave-core", {
+      mergedSince: "2026-03-20T00:00:00Z",
+      mergedUntil: "2026-03-25T12:00:00Z",
+    });
+
+    expect(query).toContain("merged:2026-03-20T00:00:00.000Z..2026-03-25T12:00:00.000Z");
+  });
 });
 
 describe("fetchMergedSearchResults", () => {
+  test.each([{}, { total_count: -1, incomplete_results: false, items: [] },
+    { total_count: 0, incomplete_results: false, items: null },
+    { total_count: 0, items: [] }])("rejects malformed search evidence instead of accepting an empty checkpoint: %j", async (payload) => {
+    await expect(fetchMergedSearchResults({ owner: "brave", repo: "brave-core",
+      fetchImpl: async () => makeResponse(payload) })).rejects.toThrow("Malformed GitHub search");
+  });
+
   test("returns PRs and calls onRateLimit with search bucket", async () => {
     const items = Array.from({ length: 50 }, (_, i) => makeSearchItem(i + 1));
     const fetchImpl = vi.fn(async () =>
@@ -234,6 +424,81 @@ describe("fetchMergedSearchResults", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  test("flags incomplete results reported on any page", async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return makeResponse(
+          { total_count: 150, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) },
+          { headers: rateLimitHeaders("search") }
+        );
+      }
+      return makeResponse(
+        { total_count: 150, incomplete_results: true, items: Array.from({ length: 50 }, (_, i) => makeSearchItem(i + 101)) },
+        { headers: rateLimitHeaders("search") }
+      );
+    });
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl });
+    expect(result.incompleteResults).toBe(true);
+  });
+
+  test("clamps page depth to the GitHub search result cap", async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeResponse(
+        { total_count: 5000, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) },
+        { headers: rateLimitHeaders("search") }
+      )
+    );
+
+    const result = await fetchMergedSearchResults({
+      owner: "brave",
+      repo: "brave-core",
+      fetchImpl,
+      searchPages: 50,
+      partitionSearch: false,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(GITHUB_SEARCH_PAGE_CAP);
+    expect(result.truncated).toBe(true);
+  });
+
+  test("partitions an overflowing merge-time window instead of truncating it", async () => {
+    const seenQueries = new Map();
+    const fetchImpl = vi.fn(async (url) => {
+      const parsed = new URL(url);
+      const query = parsed.searchParams.get("q");
+      if (!seenQueries.has(query)) seenQueries.set(query, seenQueries.size);
+      const queryIndex = seenQueries.get(query);
+
+      if (queryIndex === 0) {
+        return makeResponse(
+          { total_count: 1500, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) },
+          { headers: rateLimitHeaders("search") }
+        );
+      }
+
+      return makeResponse(
+        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex)] },
+        { headers: rateLimitHeaders("search") }
+      );
+    });
+
+    const result = await fetchMergedSearchResults({
+      owner: "brave",
+      repo: "brave-core",
+      mergedSince: "2026-01-01T00:00:00Z",
+      mergedUntil: "2026-03-25T12:00:00Z",
+      fetchImpl,
+    });
+
+    expect(result.partitioned).toBe(true);
+    expect(result.windowCount).toBe(2);
+    expect(result.truncated).toBe(false);
+    expect(result.prs.map((pr) => pr.pr_number)).toEqual([2001, 2002]);
+  });
+
   test("deduplicates PRs with the same pr_number across pages", async () => {
     // First call returns 100 items (full page), second returns 1 duplicate
     let calls = 0;
@@ -254,51 +519,173 @@ describe("fetchMergedSearchResults", () => {
     const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
     expect(result.prs).toHaveLength(100); // deduplicated
   });
+
+  // Regression: audit finding 01. `truncated` reports only the 1000-result cap,
+  // so a window that assembled fewer PRs than GitHub said existed used to look
+  // completely healthy and advance the scheduled checkpoint with no warning.
+  test("flags an assembly gap when a full first page is followed by an empty page", async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      const items = calls === 1 ? Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) : [];
+      return makeResponse(
+        { total_count: 250, incomplete_results: false, items },
+        { headers: rateLimitHeaders("search") }
+      );
+    });
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+
+    expect(result.prs).toHaveLength(100);
+    expect(result.totalCount).toBe(250);
+    expect(result.truncated).toBe(false);
+    expect(result.incompleteResults).toBe(false);
+    expect(result.assemblyIncomplete).toBe(true);
+  });
+
+  test("flags an assembly gap when a short first page stops pagination before it starts", async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeResponse(
+        { total_count: 250, incomplete_results: false, items: Array.from({ length: 60 }, (_, i) => makeSearchItem(i + 1)) },
+        { headers: rateLimitHeaders("search") }
+      )
+    );
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.prs).toHaveLength(60);
+    expect(result.truncated).toBe(false);
+    expect(result.assemblyIncomplete).toBe(true);
+  });
+
+  test("flags an assembly gap when a shifted page re-serves an item from the previous page", async () => {
+    // The query sorts on `updated`, which mutates while we page: a PR touched
+    // between fetches shifts the boundary, page 2 repeats a page-1 item, and the
+    // tail of the window becomes unreachable.
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      const items = calls === 1
+        ? Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1))
+        : Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 100));
+      return makeResponse(
+        { total_count: 200, incomplete_results: false, items },
+        { headers: rateLimitHeaders("search") }
+      );
+    });
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+
+    expect(result.prs).toHaveLength(199);
+    expect(result.totalCount).toBe(200);
+    expect(result.assemblyIncomplete).toBe(true);
+  });
+
+  test("does not flag an assembly gap for a window that returns everything it promised", async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeResponse(
+        { total_count: 2, incomplete_results: false, items: [makeSearchItem(1), makeSearchItem(2)] },
+        { headers: rateLimitHeaders("search") }
+      )
+    );
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 3 });
+
+    expect(result.prs).toHaveLength(2);
+    expect(result.assemblyIncomplete).toBe(false);
+  });
+
+  test("does not double-report a legitimately capped window that assembled its full capacity", async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeResponse(
+        { total_count: 350, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) },
+        { headers: rateLimitHeaders("search") }
+      )
+    );
+
+    const result = await fetchMergedSearchResults({ owner: "brave", repo: "brave-core", fetchImpl, searchPages: 1 });
+
+    expect(result.prs).toHaveLength(100);
+    expect(result.truncated).toBe(true);
+    expect(result.assemblyIncomplete).toBe(false);
+  });
+
+  test("flags a parent coverage gap even when both partitions individually appear complete", async () => {
+    const seenQueries = new Map();
+    const fetchImpl = vi.fn(async (url) => {
+      const query = new URL(url).searchParams.get("q");
+      if (!seenQueries.has(query)) seenQueries.set(query, seenQueries.size);
+      const queryIndex = seenQueries.get(query);
+
+      if (queryIndex === 0) {
+        return makeResponse(
+          { total_count: 1500, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => makeSearchItem(i + 1)) },
+          { headers: rateLimitHeaders("search") }
+        );
+      }
+      return makeResponse(
+        { total_count: 1, incomplete_results: false, items: [makeSearchItem(2000 + queryIndex)] },
+        { headers: rateLimitHeaders("search") }
+      );
+    });
+
+    const result = await fetchMergedSearchResults({
+      owner: "brave",
+      repo: "brave-core",
+      mergedSince: "2026-01-01T00:00:00Z",
+      mergedUntil: "2026-03-25T12:00:00Z",
+      fetchImpl,
+    });
+
+    expect(result.partitioned).toBe(true);
+    expect(result.assemblyIncomplete).toBe(true);
+  });
 });
 
 describe("fetchRepoJsonFile", () => {
-  test("decodes a base64 JSON blob from the GitHub contents API", async () => {
-    const content = Buffer.from(JSON.stringify({ latest_scan: { total_results: 4 } }), "utf8").toString("base64");
-    const fetchImpl = vi.fn(async () => makeResponse({
-      type: "file",
-      encoding: "base64",
-      content,
-    }, { headers: rateLimitHeaders("core") }));
+  test("fetches file JSON via the raw contents media type", async () => {
+    const fetchImpl = vi.fn(async () => makeResponse(
+      { latest_scan: { total_results: 4 } },
+      { headers: rateLimitHeaders("core") }
+    ));
 
     const payload = await fetchRepoJsonFile({
       owner: "brave",
       repo: "brave-core",
       path: "data/latest-scheduled-scan.json",
-      ref: "scan-data",
+      ref: "main",
       fetchImpl,
     });
 
     expect(payload.latest_scan.total_results).toBe(4);
-    expect(fetchImpl.mock.calls[0][0]).toContain("/contents/data/latest-scheduled-scan.json?ref=scan-data");
+    expect(fetchImpl.mock.calls[0][0]).toContain("/contents/data/latest-scheduled-scan.json?ref=main");
+    // Raw media type keeps >1MB artifacts loadable; the default JSON media
+    // type stops inlining base64 content at 1MB.
+    expect(fetchImpl.mock.calls[0][1].headers.Accept).toBe("application/vnd.github.raw+json");
   });
 
-  test("throws when GitHub contents returns a non-file payload", async () => {
-    const fetchImpl = vi.fn(async () => makeResponse({
-      type: "dir",
-      encoding: "base64",
-      content: "",
-    }, { headers: rateLimitHeaders("core") }));
+  test("throws when GitHub contents returns a directory listing", async () => {
+    const fetchImpl = vi.fn(async () => makeResponse(
+      [{ type: "file", name: "latest-scheduled-scan.json" }],
+      { headers: rateLimitHeaders("core") }
+    ));
 
     await expect(fetchRepoJsonFile({
       owner: "brave",
       repo: "brave-core",
-      path: "data/latest-scheduled-scan.json",
+      path: "data",
       fetchImpl,
     })).rejects.toThrow("was not a file");
   });
 
   test("adds path context when repo JSON is malformed", async () => {
-    const content = Buffer.from("{not json", "utf8").toString("base64");
-    const fetchImpl = vi.fn(async () => makeResponse({
-      type: "file",
-      encoding: "base64",
-      content,
-    }, { headers: rateLimitHeaders("core") }));
+    const fetchImpl = vi.fn(async () => ({
+      ...makeResponse(null, { headers: rateLimitHeaders("core") }),
+      async json() {
+        throw new SyntaxError("Unexpected token n in JSON at position 1");
+      },
+    }));
 
     await expect(fetchRepoJsonFile({
       owner: "brave",
@@ -310,6 +697,17 @@ describe("fetchRepoJsonFile", () => {
 });
 
 describe("fetchPullFiles", () => {
+  test.each([{ message: "wrong shape" }, [{}], [{ filename: "" }]])("rejects malformed file evidence: %j", async (payload) => {
+    await expect(fetchPullFiles({ owner: "brave", repo: "brave-core", prNumber: 123,
+      fetchImpl: async () => makeResponse(payload) })).rejects.toThrow(/Malformed/i);
+  });
+
+  test("rejects a repeated full page rather than reporting an exact file count", async () => {
+    await expect(fetchPullFiles({ owner: "brave", repo: "brave-core", prNumber: 123,
+      filesPageSize: 1, filesPageLimit: 2,
+      fetchImpl: async () => makeResponse([{ filename: "same.cc" }]) })).rejects.toThrow(/duplicate/i);
+  });
+
   test("stops after a short page because there cannot be another file page", async () => {
     let page = 0;
     const fetchImpl = vi.fn(async () => {
@@ -320,27 +718,30 @@ describe("fetchPullFiles", () => {
       return makeResponse(files, { headers: rateLimitHeaders("core") });
     });
 
-    const files = await fetchPullFiles({
+    const result = await fetchPullFiles({
       owner: "brave", repo: "brave-core", prNumber: 123,
       fetchImpl, filesPageSize: 100, filesPageLimit: 5,
     });
 
-    expect(files).toHaveLength(1);
+    expect(result.files).toHaveLength(1);
+    expect(result.truncated).toBe(false);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   test("stops at filesPageLimit even if all pages are full", async () => {
     const fullPage = Array.from({ length: 100 }, (_, i) => ({ filename: `file${i}.cc`, changes: 1 }));
-    const fetchImpl = vi.fn(async () =>
-      makeResponse(fullPage, { headers: rateLimitHeaders("core") })
+    const fetchImpl = vi.fn(async (url) =>
+      makeResponse(fullPage.map((file) => ({ ...file, filename: `${new URL(url).searchParams.get("page")}/${file.filename}` })), { headers: rateLimitHeaders("core") })
     );
 
-    await fetchPullFiles({
+    const result = await fetchPullFiles({
       owner: "brave", repo: "brave-core", prNumber: 123,
       fetchImpl, filesPageSize: 100, filesPageLimit: 2,
     });
 
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.files).toHaveLength(200);
+    expect(result.truncated).toBe(true);
   });
 });
 
@@ -351,6 +752,8 @@ describe("enrichPRDetails", () => {
     changed_files_count: 5,
     key_paths: ["components/cached.cc"],
     file_paths: ["components/cached.cc"],
+    file_evidence_complete: true,
+    files_truncated: false,
   };
 
   function makePR(overrides = {}) {
@@ -384,8 +787,10 @@ describe("enrichPRDetails", () => {
       fetchImpl,
     });
 
-    expect(result.prs[0].changed_files_count).toBe(7);
+    expect(result.prs[0].changed_files_count).toBe(1);
     expect(result.prs[0].key_paths.length).toBeGreaterThan(0);
+    expect(result.prs[0].file_evidence_complete).toBe(true);
+    expect(result.prs[0].files_truncated).toBe(false);
     expect(result.failedPRNumbers).toHaveLength(0);
   });
 
@@ -410,8 +815,30 @@ describe("enrichPRDetails", () => {
       fetchImpl,
     });
 
-    expect(result.prs[0].changed_files_count).toBe(2);
+    expect(result.prs[0].changed_files_count).toBe(1);
     expect(result.failedPRNumbers).toEqual([]);
+  });
+
+  test("marks a full final file page as truncated and does not claim an exact count", async () => {
+    const fullPage = Array.from({ length: 100 }, (_, index) => ({
+      filename: `components/feature_${index}.cc`,
+      changes: 1,
+    }));
+    const fetchImpl = vi.fn(async (url) => makeResponse(fullPage.map((file) => ({ ...file,
+      filename: `${new URL(url).searchParams.get("page")}/${file.filename}` })), { headers: rateLimitHeaders("core") }));
+
+    const result = await enrichPRDetails({
+      owner: "brave",
+      repo: "brave-core",
+      prs: [makePR({ merged_at_from_search: true })],
+      fetchImpl,
+      filesPageLimit: 2,
+    });
+
+    expect(result.prs[0].changed_files_count).toBeNull();
+    expect(result.prs[0].observed_files_count).toBe(200);
+    expect(result.prs[0].files_truncated).toBe(true);
+    expect(result.prs[0].file_evidence_complete).toBe(false);
   });
 
   test("records PR in failedPRNumbers and falls back to cached data on enrichment failure", async () => {
@@ -429,6 +856,79 @@ describe("enrichPRDetails", () => {
     expect(result.failedPRNumbers).toContain(100);
     expect(result.prs[0].changed_files_count).toBe(5); // from cached
     expect(result.prs[0].key_paths).toEqual(["components/cached.cc"]); // from cached
+  });
+
+  // Regression: audit finding 07. fetchPullFiles writes null deliberately on a
+  // truncated listing so no exact count is claimed. Coercing that to 0 asserted
+  // a false count AND stranded the record: the re-enrichment filter only
+  // re-targets records whose count is null.
+  const truncatedRecord = {
+    pr_number: 100,
+    updated_at: "2026-03-24T00:00:00Z",
+    changed_files_count: null,
+    observed_files_count: 200,
+    key_paths: ["components/cached.cc"],
+    file_paths: ["components/cached.cc"],
+    file_evidence_complete: false,
+    files_truncated: true,
+  };
+
+  test("preserves the null changed-files sentinel when enrichment fails on a truncated record", async () => {
+    const fetchImpl = vi.fn(async () =>
+      makeResponse({ message: "Forbidden" }, { status: 403, headers: rateLimitHeaders("core", { remaining: 0 }) })
+    );
+
+    const result = await enrichPRDetails({
+      owner: "brave", repo: "brave-core",
+      prs: [makePR()],
+      existingByNumber: new Map([[100, truncatedRecord]]),
+      fetchImpl,
+    });
+
+    expect(result.failedPRNumbers).toContain(100);
+    expect(result.prs[0].changed_files_count).toBeNull();
+    expect(result.prs[0].observed_files_count).toBe(200);
+    expect(result.prs[0].files_truncated).toBe(true);
+    expect(result.prs[0].file_evidence_complete).toBe(false);
+  });
+
+  test("preserves the null sentinel for a truncated record that is not re-enriched", async () => {
+    // Same updated_at as the cached record, so this PR is not a detail target.
+    // The record must pass through untouched rather than acquiring a 0.
+    const fetchImpl = vi.fn(async () => makeResponse([], { headers: rateLimitHeaders("core") }));
+
+    const result = await enrichPRDetails({
+      owner: "brave", repo: "brave-core",
+      prs: [makePR({ updated_at: "2026-03-24T00:00:00Z" })],
+      existingByNumber: new Map([[100, truncatedRecord]]),
+      fetchImpl,
+    });
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result.prs[0].changed_files_count).toBeNull();
+    expect(result.prs[0].observed_files_count).toBe(200);
+  });
+
+  test("does not re-enrich a truncated record forever", async () => {
+    // The null sentinel must not create an endless re-enrichment loop: a
+    // truncated listing always comes back truncated, so the filter has to keep
+    // excluding it once its updated_at is unchanged.
+    const fetchImpl = vi.fn(async () => makeResponse([], { headers: rateLimitHeaders("core") }));
+    let carried = truncatedRecord;
+
+    for (let round = 0; round < 3; round += 1) {
+      const result = await enrichPRDetails({
+        owner: "brave", repo: "brave-core",
+        prs: [makePR({ updated_at: "2026-03-24T00:00:00Z" })],
+        existingByNumber: new Map([[100, carried]]),
+        fetchImpl,
+      });
+      carried = { ...carried, ...result.prs[0] };
+    }
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(carried.changed_files_count).toBeNull();
+    expect(carried.files_truncated).toBe(true);
   });
 
   test("skips enrichment for PRs whose updated_at, changed_files_count, and key_paths match the cache", async () => {

@@ -2,8 +2,13 @@ node_modules/
 dist/
 coverage/
 .vite/
+.cache/
+.eslintcache
+.turbo/
 test-results/
 playwright-report/
+artifacts/
+.scheduled-scan-worktree/
 
 .DS_Store
 Thumbs.db
@@ -11,6 +16,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+.npmrc
 
 *.log
 npm-debug.log*
@@ -20,3 +26,10 @@ pnpm-debug.log*
 
 .idea/
 .vscode/
+.cursor/
+.windsurf/
+.history/
+
+.codex/
+.claude/
+CLAUDE.md

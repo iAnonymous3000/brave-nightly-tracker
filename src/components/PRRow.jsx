@@ -1,0 +1,538 @@
+import React from "react";
+import { CATEGORY_NAMES, IMPACT_NAMES, categoryStyle, impactStyle } from "../lib/presentation.js";
+import { isLowConfidence } from "../lib/tracker-core.js";
+import {
+  IconCheck,
+  IconCheckCircle,
+  IconChevron,
+  IconExternal,
+  IconStar,
+} from "./icons.jsx";
+
+function formatDay(value) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+function formatStamp(value) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatShortDate(value) {
+  const date = new Date(value || "");
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+/**
+ * The heuristic classifier's summary is the title re-punctuated, so on live
+ * data the second line of every row said nothing. The PR description is the
+ * one free text that actually says what changed.
+ *
+ * What arrives here is excerpt() output: ONE line, whitespace collapsed, inline
+ * code already replaced by spaces (leaving holes), HTML comments gone, other
+ * markdown and HTML intact, cut at 320 chars. Nothing below may assume a
+ * newline exists.
+ */
+function normalizeForCompare(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/^(?:\[[^\]]+\]\s*)+/, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function tokens(text) {
+  return new Set(normalizeForCompare(text).split(" ").filter(Boolean));
+}
+
+// A summary that adds at most one word to the title is an echo, not information.
+function echoesTitle(summary, title) {
+  if (!summary) return true;
+  const a = normalizeForCompare(summary);
+  const b = normalizeForCompare(title);
+  if (a === b) return true;
+  const extra = [...tokens(summary)].filter((word) => !tokens(title).has(word));
+  return extra.length <= 1;
+}
+
+// Sections of a PR body that are never the description. Unambiguous section
+// names cut with or without a leading "##"; words that are also ordinary prose
+// ("before", "tests", "results") only cut when headed or followed by a colon.
+const STRONG_SECTION = "(?:manual\\s+)?test\\s*plans?|test\\s+steps|steps\\s+to\\s+(?:test|reproduce|verify)|how\\s+to\\s+test|"
+  + "checklist|reviewers?|screenshots?|screen\\s*recordings?|pre-approval\\s+checklist|release\\s+notes?|"
+  + "uplift(?:\\s+(?:approval|request|checklist))?";
+const WEAK_SECTION = "test\\w*|steps|qa|verification|demo|before|after|results?";
+const SECTION_CUT = new RegExp(
+  "(?:^|\\s)(?:"
+  + `#{1,6}\\s*(?:${STRONG_SECTION}|${WEAK_SECTION})\\b\\s*[:\\-\\u2013\\u2014]?`
+  + `|(?:${STRONG_SECTION})\\b\\s*[:\\-\\u2013\\u2014]?`
+  + `|(?:${WEAK_SECTION})\\b\\s*:`
+  + ")(?=\\s|$)",
+  "i"
+);
+
+const HEADING_WORDS = /^(?:description|summary|overview|context|background|motivation|changes?|what(?: changed)?|why|details?|notes?|problem|solution|rationale|goal|purpose)$/i;
+
+// Marks where a link, image or issue number was removed. Separators and
+// reference words are cleaned up only when they sit next to a mark, so a dash
+// or "See" in ordinary prose is left alone. Private-use codepoint: never in prose.
+const GONE = "\uE000";
+
+const REFERENCE_WORD = /\b(?:uplift\s+of|resolves?|fixes?|fix|closes?|subtask\s+of|part\s+of|related(?:\s+to)?|reported\s+(?:in|by)|see(?:\s+also)?|bug|issue|ref(?:s|erences?)?)\b\s*[:\-–—]?\s*(?=\uE000)/gi;
+
+export function descriptionOnly(excerpt) {
+  let text = String(excerpt || "");
+  if (!text) return "";
+
+  // 1. Cut at the first non-description section, however it is spelled.
+  text = text.split(SECTION_CUT)[0];
+
+  // 2. Markup becomes words; links, images and issue numbers become marks.
+  text = text
+    .replace(/<img\b[^>]*>/gi, GONE)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, GONE)
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/(\*\*|__)(.*?)\1/g, "$2")
+    .replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
+    .replace(/https?:\/\/\S+/g, GONE)
+    .replace(/(?:\b[\w.-]+\/[\w.-]+)?#\d+\b/g, GONE);
+
+  // 3. Heading words, leading or inline: "## Description - ", "Summary:".
+  text = text
+    .replace(/(?:^|\s)#{1,6}\s*([A-Za-z][A-Za-z ]{0,30}?)\s*[:\-–—]?\s+(?=\S)/g, (match, lead) => (
+      HEADING_WORDS.test(lead.trim()) || lead.trim().split(/\s+/).length <= 2 ? " " : match
+    ))
+    .replace(/(?:^|\s)#{1,6}\s+/g, " ");
+
+  // 4. A reference word is only a reference when it points at something removed.
+  text = text
+    .replace(REFERENCE_WORD, GONE)
+    .replace(/\b(?:resolves?|fixes?|closes?)\b\s*[:\-–—]?\s*no\s+issue\.?/gi, GONE);
+
+  // 5. Separators glued to removed content go with it; sentence punctuation
+  //    after it is kept so a stub like "Part of." still ends where it did.
+  text = text
+    .replace(/\s*[-–—|:]*\s*\uE000+/g, GONE)
+    .replace(/\uE000\s*([.,;:])/g, "$1")
+    .replace(/\uE000/g, " ")
+    // Bullets that never mean prose, and a list marker opening the text.
+    .replace(/\s[*+•]\s+/g, " ")
+    .replace(/^\s*[-*+•]\s+/, "")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s.,;:)-]+/, "")
+    .trim();
+
+  return text;
+}
+
+const ABBREVIATION_END = /\b(?:e\.g|i\.e|etc|vs|cf|approx|incl|resp|no|fig|ver|v\d+(?:\.\d+)*)\.?$/i;
+
+function sentences(text) {
+  const out = [];
+  let start = 0;
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (ch === "(") depth += 1;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if ((ch === "." || ch === "!" || ch === "?") && (index + 1 === text.length || /\s/.test(text[index + 1]))) {
+      const candidate = text.slice(start, index + 1).trim();
+      if (depth === 0 && !ABBREVIATION_END.test(candidate.slice(0, -1))) {
+        out.push(candidate);
+        start = index + 1;
+      }
+    }
+  }
+  const tail = text.slice(start).trim();
+  if (tail) out.push(tail);
+  return out;
+}
+
+// A sentence worth showing has words in it and no holes where code used to be.
+function isUsableSentence(candidate) {
+  const words = candidate.split(/\s+/).filter((word) => /[A-Za-z0-9]/.test(word));
+  if (words.length < 3) return false;
+  if (/[a-z0-9]\s+[.,;:)]|\(\s*[,;)]/i.test(candidate)) return false;
+  if (/^[^A-Za-z0-9"'“(]/.test(candidate)) return false;
+  return true;
+}
+
+function capAtWord(text, max = 200) {
+  if (text.length <= max) return text;
+  const cut = text.lastIndexOf(" ", max - 3);
+  return `${text.slice(0, cut > max * 0.6 ? cut : max - 3).trimEnd()}…`;
+}
+
+export function rowSummary(pr) {
+  const summary = String(pr.summary || "").trim();
+  if (!echoesTitle(summary, pr.title)) return summary;
+  const description = descriptionOnly(pr.body_excerpt);
+  if (!description) return "";
+  const sentence = sentences(description).find(isUsableSentence);
+  return sentence ? capAtWord(sentence) : "";
+}
+
+// True when the row's second line came from the description, so the expanded
+// detail should not repeat it.
+export function summaryIsDerived(pr) {
+  return echoesTitle(String(pr.summary || "").trim(), pr.title);
+}
+
+function fileCountLabel(pr) {
+  if (Number.isFinite(pr.changed_files_count)) {
+    return `${pr.changed_files_count} file${pr.changed_files_count === 1 ? "" : "s"}`;
+  }
+  if (pr.files_truncated && Number.isFinite(pr.observed_files_count)) {
+    return `${pr.observed_files_count}+ files`;
+  }
+  return null;
+}
+
+function OverrideSelect({ id, legend, options, value, overridden, onPick, onClear, labelFor }) {
+  return (
+    <div className="detail__group">
+      <label className="field-label" htmlFor={id}>
+        {legend}
+        {overridden && <span className="detail__overridden"> · edited</span>}
+      </label>
+      <div className="inputrow" style={{ marginTop: "var(--s-2)" }}>
+        <select
+          id={id}
+          className="field"
+          value={value}
+          onChange={(event) => onPick(event.target.value)}
+        >
+          {options.map((option) => (
+            <option key={option} value={option}>{labelFor ? labelFor(option) : option}</option>
+          ))}
+        </select>
+        {overridden && (
+          <button
+            type="button"
+            className="btn btn--quiet"
+            onClick={() => {
+              document.getElementById(id)?.focus({ preventScroll: true });
+              onClear();
+            }}
+          >
+            Reset to auto
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const PRRow = React.memo(function PRRow({
+  pr,
+  unseen,
+  starred,
+  selected,
+  active,
+  expanded,
+  reviewedAt,
+  showMergeDate,
+  showImpact,
+  showUnreadTag,
+  showReadTag,
+  onToggleSelect,
+  onToggleExpand,
+  onStar,
+  onToggleReviewed,
+  onCommitOverride,
+  onClearOverride,
+  onToggleSeen,
+  onActivate,
+  registerRef,
+}) {
+  const category = categoryStyle(pr.category);
+  const impact = impactStyle(pr.impact);
+  const lowConfidence = isLowConfidence(pr);
+  const summary = rowSummary(pr);
+  const rowLabels = (pr.labels || []).slice(0, 2);
+  const description = descriptionOnly(pr.body_excerpt);
+  // When the row line is the description's first sentence, the detail shows
+  // the rest rather than repeating it.
+  const detailExcerpt = summaryIsDerived(pr) && summary && description.startsWith(summary.replace(/\u2026$/, ""))
+    ? description.slice(summary.replace(/\u2026$/, "").length).trim()
+    : description;
+  const detailId = `pr-detail-${pr.pr_number}`;
+  const mergedDay = formatDay(pr.merged_at_full || pr.merged_at);
+  const files = fileCountLabel(pr);
+  const reviewed = Boolean(reviewedAt);
+
+  const rowStyle = {
+    "--cat-color": category.color,
+    "--impact-color": impact.color,
+  };
+
+  return (
+    <div className="entry">
+      <div className="entry__rail">
+        <button
+          type="button"
+          role="checkbox"
+          aria-checked={selected}
+          aria-label={`Select PR ${pr.pr_number}`}
+          data-unseen={unseen ? "true" : "false"}
+          className="row__node"
+          onClick={() => onToggleSelect(pr.pr_number)}
+          onFocus={() => onActivate(pr.pr_number)}
+        >
+          <IconCheck width={10} height={10} style={{ color: "#fff" }} />
+        </button>
+      </div>
+
+      <div
+        className="row"
+        style={rowStyle}
+        data-active={active ? "true" : "false"}
+        data-selected={selected ? "true" : "false"}
+        data-unseen={unseen ? "true" : "false"}
+        data-expanded={expanded ? "true" : "false"}
+        data-reviewed={reviewed ? "true" : "false"}
+        ref={registerRef}
+        tabIndex={-1}
+        role="group"
+        aria-label={[
+          `PR ${pr.pr_number}: ${pr.title}`,
+          selected ? "selected" : null,
+          starred ? "starred" : null,
+          reviewed ? "reviewed" : null,
+          unseen ? "unread" : null,
+          lowConfidence ? "low confidence" : null,
+        ].filter(Boolean).join(", ")}
+        onFocusCapture={() => onActivate(pr.pr_number)}
+        onClick={(event) => {
+          if (event.target.closest("a, button, input, textarea, select, label, .detail")) return;
+          onToggleExpand(pr.pr_number);
+        }}
+      >
+        <div className="row__main">
+          <span className="row__stripe" aria-hidden="true" />
+
+          <div className="row__body">
+            <div className="row__titleline">
+              <a
+                className="row__title"
+                href={pr.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (unseen) onToggleSeen(pr.pr_number, true);
+                }}
+              >
+                <span className="row__num">#{pr.pr_number}</span>{" "}
+                {pr.title}
+              </a>
+              {showUnreadTag && unseen && <span className="tag tag--nightly">Unread</span>}
+              {/* In the Unread view a read row is the exception: it is being held. */}
+              {showReadTag && !unseen && <span className="tag">Read</span>}
+              {lowConfidence && <span className="tag">Low confidence</span>}
+              {pr.has_manual_override && <span className="tag">Edited</span>}
+              {/* Repo labels are the strongest signal the repo itself offers. */}
+              {rowLabels.map((label) => (
+                <span className="tag tag--label" key={label}>{label}</span>
+              ))}
+            </div>
+
+            {summary && <p className="row__summary">{summary}</p>}
+
+            <div className="row__meta">
+              <b>{category.short}</b>
+              {showImpact && (
+                <>
+                  <span className="row__meta-sep" aria-hidden="true">·</span>
+                  <em>{impact.short}</em>
+                </>
+              )}
+              <span className="row__meta-sep" aria-hidden="true">·</span>
+              <span>@{pr.author}</span>
+              {showMergeDate && mergedDay && (
+                <>
+                  <span className="row__meta-sep" aria-hidden="true">·</span>
+                  <span>{mergedDay}</span>
+                </>
+              )}
+              {files && (
+                <span className="row__meta-optional">
+                  <span className="row__meta-sep" aria-hidden="true">·</span> {files}
+                </span>
+              )}
+              {pr.milestone && (
+                <span className="row__meta-optional">
+                  <span className="row__meta-sep" aria-hidden="true">·</span> {pr.milestone}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="row__actions">
+            <button
+              type="button"
+              className="iconbtn btn--reveal"
+              data-kind="star"
+              aria-pressed={starred}
+              aria-label={`Star PR ${pr.pr_number}`}
+              onClick={() => onStar(pr.pr_number)}
+              style={starred ? { opacity: 1 } : undefined}
+            >
+              <IconStar filled={starred} />
+            </button>
+            <button
+              type="button"
+              className="iconbtn btn--reveal"
+              data-kind="review"
+              aria-pressed={reviewed}
+              aria-label={`Mark PR ${pr.pr_number} reviewed`}
+              onClick={() => onToggleReviewed(pr.pr_number)}
+              style={reviewed ? { opacity: 1 } : undefined}
+            >
+              <IconCheckCircle filled={reviewed} />
+            </button>
+            <button
+              type="button"
+              className="iconbtn"
+              aria-expanded={expanded}
+              aria-controls={detailId}
+              aria-label={`Details for PR ${pr.pr_number}`}
+              onClick={() => onToggleExpand(pr.pr_number)}
+            >
+              <IconChevron />
+            </button>
+          </div>
+        </div>
+
+        {expanded && (
+          <div className="detail" id={detailId} role="region" aria-label={`Details for PR ${pr.pr_number}`}>
+            {detailExcerpt && <p className="detail__excerpt">{detailExcerpt}</p>}
+
+            <dl className="detail__grid">
+              <div>
+                <dt className="stat__label">Merged</dt>
+                <dd className="stat__value mono">{formatStamp(pr.merged_at_full) || pr.merged_at || "unknown"}</dd>
+              </div>
+              <div>
+                <dt className="stat__label">Added to queue</dt>
+                <dd className="stat__value mono">{formatShortDate(pr.first_seen_at) || "Not recorded"}</dd>
+              </div>
+              <div>
+                <dt className="stat__label">Milestone</dt>
+                <dd className="stat__value mono">
+                  {pr.milestone || "Not recorded"}
+                  {/* Intent is the milestone as it stood when first scanned. It only
+                      needs saying when the release train has since moved it. */}
+                  {pr.nightly_intent_milestone && pr.nightly_intent_milestone !== pr.milestone && (
+                    <span className="stat__note">
+                      was {pr.nightly_intent_milestone}
+                      {formatShortDate(pr.nightly_intent_observed_at) ? ` on ${formatShortDate(pr.nightly_intent_observed_at)}` : ""}
+                    </span>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt className="stat__label">Confidence</dt>
+                <dd className="stat__value mono">{Math.round(Number(pr.confidence || 0) * 100)}%</dd>
+              </div>
+              {reviewedAt && (
+                <div>
+                  <dt className="stat__label">Reviewed</dt>
+                  <dd className="stat__value mono">{formatShortDate(reviewedAt) || "yes"}</dd>
+                </div>
+              )}
+            </dl>
+
+            <p className="detail__note">
+              Category, impact and confidence are the classifier&rsquo;s own estimate from PR
+              metadata. Nothing in this queue checks whether the change shipped in a Nightly build.
+            </p>
+
+            {(pr.labels || []).length > 0 && (
+              <div className="detail__group">
+                <div className="stat__label">Labels</div>
+                <div className="taglist">
+                  {pr.labels.map((label) => (
+                    <span className="tag" key={label}>{label}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(pr.key_paths || []).length > 0 && (
+              <div className="detail__group">
+                <div className="stat__label">Key paths</div>
+                <div className="taglist">
+                  {pr.key_paths.map((path) => (
+                    <span className="tag tag--info" key={path}>{path}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="detail__grid">
+              <OverrideSelect
+                id={`pr-category-${pr.pr_number}`}
+                legend="Category"
+                options={CATEGORY_NAMES}
+                value={pr.category}
+                overridden={Boolean(pr.manual_override?.category)}
+                onPick={(value) => onCommitOverride(pr.pr_number, "category", value)}
+                onClear={() => onClearOverride(pr.pr_number, "category")}
+              />
+
+              <OverrideSelect
+                id={`pr-impact-${pr.pr_number}`}
+                legend="Impact"
+                options={IMPACT_NAMES}
+                value={pr.impact}
+                labelFor={(option) => impactStyle(option).short}
+                overridden={Boolean(pr.manual_override?.impact)}
+                onPick={(value) => onCommitOverride(pr.pr_number, "impact", value)}
+                onClear={() => onClearOverride(pr.pr_number, "impact")}
+              />
+            </div>
+
+            <div className="detail__actions">
+              <a
+                className="btn btn--quiet"
+                href={pr.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (unseen) onToggleSeen(pr.pr_number, true);
+                }}
+              >
+                <IconExternal />
+                Open on GitHub
+              </a>
+              {/* Always mounted: activating it must not unmount the control under
+                  focus. Opening a PR marks it read; this is the per-PR way back. */}
+              <button
+                type="button"
+                className="btn btn--quiet"
+                onClick={() => onToggleSeen(pr.pr_number, unseen)}
+              >
+                {unseen ? "Mark as read" : "Mark as unread"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+export default PRRow;

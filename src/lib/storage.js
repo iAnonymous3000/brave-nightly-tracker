@@ -8,7 +8,7 @@ function hasLocalStorage() {
 
 const STORAGE_WARNING_BYTES = 4_000_000;
 
-export async function storageGetJSON(key, fallback = null) {
+export async function storageGetJSON(key, fallback = null, { onError } = {}) {
   try {
     if (hasAppStorage()) {
       const record = await window.storage.get(key);
@@ -21,7 +21,11 @@ export async function storageGetJSON(key, fallback = null) {
     }
 
     return fallback;
-  } catch {
+  } catch (error) {
+    onError?.({
+      key,
+      error: error instanceof Error ? error : new Error("Storage read failed."),
+    });
     return fallback;
   }
 }
@@ -56,7 +60,10 @@ export async function storageSetJSON(key, value) {
 
 export async function storageRemove(key) {
   try {
-    if (hasAppStorage() && typeof window.storage.delete === "function") {
+    if (hasAppStorage()) {
+      if (typeof window.storage.delete !== "function") {
+        return { ok: false, error: "The active app storage backend does not support deletion." };
+      }
       await window.storage.delete(key);
       return { ok: true };
     }

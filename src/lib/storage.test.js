@@ -38,7 +38,29 @@ describe("storage helpers", () => {
     expect(JSON.parse(window.localStorage.getItem("key"))).toEqual({ saved: true });
   });
 
-  test("storageRemove falls back to localStorage when app storage delete is unavailable", async () => {
+  test("storageGetJSON reports corrupt JSON while preserving fallback compatibility", async () => {
+    window.localStorage.setItem("key", "{not valid json");
+    const onError = vi.fn();
+    await expect(storageGetJSON("key", { fallback: true }, { onError }))
+      .resolves.toEqual({ fallback: true });
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({
+      key: "key",
+      error: expect.any(SyntaxError),
+    }));
+    expect(window.localStorage.getItem("key")).toBe("{not valid json");
+  });
+
+  test("storageSetJSON reports failure when the backend throws, e.g. quota exceeded", async () => {
+    window.localStorage.setItem.mockImplementation(() => {
+      throw new Error("QuotaExceededError: the quota has been exceeded");
+    });
+
+    const result = await storageSetJSON("key", { big: true });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("Quota");
+  });
+
+  test("storageRemove does not claim deletion from the wrong backend", async () => {
     window.storage = {
       get: vi.fn(),
       set: vi.fn(),
@@ -46,7 +68,7 @@ describe("storage helpers", () => {
     window.localStorage.setItem("key", JSON.stringify({ saved: true }));
 
     const result = await storageRemove("key");
-    expect(result.ok).toBe(true);
-    expect(window.localStorage.getItem("key")).toBeNull();
+    expect(result.ok).toBe(false);
+    expect(window.localStorage.getItem("key")).not.toBeNull();
   });
 });
