@@ -1,5 +1,6 @@
 // Only for the disposable AVD. Android's native accessibility tree exposes
 // a single Web View, so use the browser's page controls for internal pages.
+import { drawerLogo, webStore } from "./extension-probes.mjs";
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { networkInterfaces } from "node:os";
@@ -128,7 +129,8 @@ async function observe(id, arm) {
     record("android-extension-menu", arm, status || "inconclusive");
   }
   const url = id === extensions ? "chrome://extensions/" : "chrome://recap/";
-  const targets = results.filter((item) => item.flag_id === id && item.id !== "android-extension-menu");
+  const targets = results.filter((item) => item.flag_id === id && item.id !== "android-extension-menu"
+    && !item.id.startsWith("android-extension-store-"));
   if (!targets.length) return;
   try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
@@ -151,6 +153,17 @@ async function observe(id, arm) {
   await heading.waitFor();
   const list = page.locator("extensions-item-list");
   await list.waitFor();
+  if (checks.has("android-extension-logo")) {
+    try {
+      if (await drawerLogo(page)) record("android-extension-logo", arm, "present");
+    } catch (error) {
+      diagnostic(error);
+    } finally {
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await list.waitFor();
+      await heading.waitFor();
+    }
+  }
   const box = await list.evaluate((element) => {
     const root = document.documentElement;
     const { left, right } = element.getBoundingClientRect();
@@ -177,6 +190,15 @@ async function observe(id, arm) {
   }
 }
 
+async function exercise(id, arm) {
+  await observe(id, arm).catch(diagnostic);
+  if (id === extensions && (checks.has("android-extension-store-labels") || checks.has("android-extension-store-ua"))) {
+    const verdict = await webStore(page).catch(diagnostic);
+    if (verdict?.labels) record("android-extension-store-labels", arm, verdict.labels);
+    if (verdict?.ua) record("android-extension-store-ua", arm, verdict.ua);
+  }
+}
+
 const diagnostic = (error) => console.warn("Android WebUI incomplete:", String(error.message).split("\n")[0].slice(0, 200));
 try {
   await attach();
@@ -191,7 +213,7 @@ try {
   const groups = [recap, extensions].filter((id) => results.some((item) => item.flag_id === id));
   for (const id of groups) {
     await flag(id, "Default");
-    await observe(id, "baseline").catch(diagnostic);
+    await exercise(id, "baseline");
   }
   for (const id of groups) {
     let previous = "Default";
@@ -199,7 +221,7 @@ try {
       if (arm === "baseline") continue;
       await switchFlag(id, previous, choice);
       previous = choice;
-      await observe(id, arm).catch(diagnostic);
+      await exercise(id, arm);
     }
     if (id !== groups.at(-1)) await switchFlag(id, previous, "Default");
   }

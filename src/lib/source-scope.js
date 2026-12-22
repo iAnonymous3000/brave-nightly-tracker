@@ -60,6 +60,53 @@ const androidRemovals = new Map([
     "The author reports that the deleted Android TabUtils methods had no callers."]],
 ]);
 
+// These exceptions were checked against the individual public merge diffs.
+// Keep the full file set, including removed paths reported by GitHub. Other
+// interface, mobile and mixed source changes still require their own review.
+const sameOutput = "The generated C++ is unchanged.";
+const reviewedDiffs = new Map([
+  [42891, ["db4bd949ffca5ec6bc09927326008307bf3a134b", [
+    "components/endpoint_client/BUILD.gn", "components/endpoint_client/README.md",
+    "components/endpoint_client/json_test_endpoint_bodies.idl",
+    "components/endpoint_client/json_test_endpoint_bodies.webidl",
+  ], "Only the test endpoint schema, its build reference and documentation changed."]],
+  [42894, ["5416e231ec0d0b67ef77206373d6cbf61e6bb803", [
+    "components/ai_chat/core/browser/BUILD.gn", "components/ai_chat/core/browser/brave_search_responses.idl",
+    "components/ai_chat/core/browser/brave_search_responses.webidl",
+  ], "The Search response schema moved to WebIDL. The author reports unchanged generated C++.", sameOutput]],
+  [42895, ["741ace1248709a88b9424c4afad3f57f3fae4434", [
+    "components/email_aliases/BUILD.gn", "components/email_aliases/email_aliases_api.webidl",
+  ], "The Email Aliases schema moved to WebIDL. The author reports unchanged generated C++.", sameOutput]],
+  [42609, ["8ca76f90579a28f7ad72fa079bc18bd57bf5ef77", [
+    "browser/playlist/test/BUILD.gn", "browser/sources.gni", "browser/ui/BUILD.gn",
+    "browser/ui/browser_window/internal/BUILD.gn", "browser/ui/views/side_panel/BUILD.gn",
+    "browser/ui/views/side_panel/brave_side_panel_coordinator.cc", "browser/ui/views/side_panel/playlist/BUILD.gn",
+    "browser/ui/views/side_panel/wallet/BUILD.gn", "browser/ui/webui/BUILD.gn",
+  ], "The side panel build targets moved. The only C++ edit removed an unused include."]],
+  [42577, ["ed1b3b51e9c767e1ef83355f2b70d860c3021f52", [
+    "ios/nala/BUILD.gn",
+  ], "The iOS Nala framework changed one build rule import to use the upstream Swift framework rule."]],
+  [42864, ["442e7f3bb2826cd609f1b12ac79c6cfc4f30803e", [
+    "android/java/org/chromium/chrome/browser/notifications/retention/RetentionNotificationUtil.java",
+  ], "The extracted Android notification helper keeps the same IDs, delays, channel and message resources."]],
+  [42364, ["f82a94253b1d5106b3d7c0304075080d0d4c70dd", [
+    "browser/resources/brave_new_tab_page_refresh/state/browser_background_store.test.ts",
+    "browser/resources/brave_new_tab_page_refresh/state/top_sites_store.ts",
+    "browser/ui/webui/brave_new_tab_page_refresh/BUILD.gn",
+    "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page.mojom",
+    "browser/ui/webui/brave_new_tab_page_refresh/brave_new_tab_page_ui.cc",
+    "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_handler.cc",
+    "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_handler.h",
+    "components/ntp_background_images/browser/BUILD.gn", "components/ntp_background_images/browser/DEPS",
+    "components/ntp_background_images/browser/mojom/ntp_background_images.mojom",
+    "components/ntp_background_images/browser/sponsored_content/site/sponsored_sites_provider.cc",
+    "components/ntp_background_images/browser/sponsored_content/site/sponsored_sites_provider.h",
+    "components/ntp_background_images/browser/sponsored_content/site/sponsored_sites_provider_unittest.cc",
+    "test/BUILD.gn",
+  ], "The author reports no behavioral changes from moving sponsored site eligibility and visit checks into a shared component.",
+    "No behavioral changes."]],
+]);
+
 // Keep the allowlist narrow. Generic build definitions, dependency manifests,
 // patches and generated resources can change what actually ships.
 const developerFiles = [
@@ -117,10 +164,17 @@ export function sourceOnlyReason(pr) {
   if (excluded.test(pr.title) || /\brevert(?:s|ed)?\b/i.test(pr.body_excerpt)
     || pr.revert_pr_numbers?.length
     || related.some((row) => excluded.test(row?.title) || mobile.test(row?.title))
-    || labels.some((label) => excluded.test(label) || releaseNote.test(label))
-    || pr.file_paths.some((path) => /\.(?:mojom|webidl|idl)\b/i.test(path))) {
+    || labels.some((label) => excluded.test(label) || releaseNote.test(label))) {
     return null;
   }
+  const diff = reviewedDiffs.get(pr.pr_number);
+  if (diff) {
+    const [sha, paths, reason, authorNote] = diff;
+    if (!matchesMerge(pr, [sha, paths.length]) || !paths.every((path) => pr.file_paths.includes(path))
+      || (authorNote && (typeof pr.body_excerpt !== "string" || !pr.body_excerpt.includes(authorNote)))) return null;
+    return reason;
+  }
+  if (pr.file_paths.some((path) => /\.(?:mojom|webidl|idl)\b/i.test(path))) return null;
   const removal = androidRemovals.get(pr.pr_number);
   if (removal) {
     if (!matchesMerge(pr, removal) || typeof pr.body_excerpt !== "string" || !pr.body_excerpt.includes(removal[2])

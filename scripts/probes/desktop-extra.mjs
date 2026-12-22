@@ -1,0 +1,114 @@
+const unknown = (detail) => ({ state: "inconclusive", detail });
+const expected = ["Leo AI", "Brave Talk", "Brave Wallet", "Bookmarks", "Reading List"];
+
+// Adapt #42829's ProfileBuiltInItemProviderTest.DefaultOrder to visible
+// native controls. Never accept the separate Leo and Wallet toolbar icons.
+export function sidebarMatches(tree) {
+  const rows = tree.split("\n");
+  const containers = rows.filter((row) => /\bclass_name=SidebarItemsContentsView\b/.test(row));
+  if (containers.length !== 1 || containers[0].includes("INVISIBLE")) return false;
+  const index = rows.indexOf(containers[0]);
+  const depth = (line) => line.match(/^\+*/)[0].length;
+  const level = depth(containers[0]);
+  const names = [];
+  for (const row of rows.slice(index + 1)) {
+    if (depth(row) <= level) break;
+    if (!/\bclass_name=SidebarItemView\b/.test(row)) continue;
+    if (!/\bbutton\b/.test(row) || !/\bFOCUSABLE\b/.test(row)
+      || /INVISIBLE|restriction=disabled/.test(row) || !/\baction=press\b/.test(row)
+      || !/-\([1-9]\d*,\s*[1-9]\d*\)/.test(row)) return false;
+    names.push(row.match(/\bname=(.+?)\s+\w+=/)?.[1]);
+  }
+  return expected.every((name, i) => name === names[i])
+    && (names.length === 5 || (names.length === 6 && names[5] === "Playlist"));
+}
+
+async function sidebarDefaults(context) {
+  let page;
+  try {
+    page = await context.newPage();
+    await page.goto("chrome://accessibility/", { waitUntil: "domcontentloaded" });
+    if (page.url() !== "chrome://accessibility/") return unknown("Accessibility page redirected.");
+    if (process.platform === "linux") {
+      const native = page.locator("input#native");
+      if (!await native.isChecked() && await native.isEnabled()) await native.check();
+      if (!await native.isChecked()) return unknown("Native accessibility support is unavailable.");
+    }
+    const refresh = page.locator('button[id^="browser_"][id$="-showOrRefreshTree"]');
+    const output = page.locator('pre[id^="browser_"][id$="-tree"]');
+    for (const delay of [0, 400, 900]) {
+      if (delay) await page.waitForTimeout(delay);
+      await refresh.click();
+      if (sidebarMatches(await output.innerText())) {
+        return { state: "present", detail: "Verified the built-in sidebar sequence without a News entry on the fresh profile." };
+      }
+    }
+    return unknown("Could not verify the native sidebar order and controls.");
+  } catch {
+    return unknown("The native sidebar was unavailable.");
+  } finally {
+    await page?.close().catch(() => {});
+  }
+}
+
+// #42565 moved both bundles. A valid HTML shell with a missing script
+// would otherwise pass. Record only whether each exact script parsed.
+async function popup(context, name, disabled) {
+  const url = "chrome://email-aliases." + name + "/";
+  const bundle = url + "email_aliases_" + name + ".bundle.js";
+  const page = await context.newPage();
+  let session;
+  try {
+    let parsed = false;
+    session = await context.newCDPSession(page);
+    session.on("Debugger.scriptParsed", (event) => {
+      if (event.url === bundle) parsed = true;
+    });
+    await session.send("Debugger.enable");
+    try {
+      await page.goto(url, { waitUntil: "load" });
+    } catch (error) {
+      if (disabled && error.message.includes("net::ERR_INVALID_URL at " + url)) return "absent";
+      throw error;
+    }
+    if (page.url() !== url || !parsed || disabled) return "inconclusive";
+    if (name === "promo") {
+      await page.getByRole("heading", { name: "Email aliases", exact: true }).waitFor();
+      await page.getByRole("button", { name: "Get started", exact: true }).waitFor();
+    }
+    return "present";
+  } finally {
+    await session?.detach().catch(() => {});
+    await page.close().catch(() => {});
+  }
+}
+
+async function aliasResources(context) {
+  let page;
+  try {
+    page = await context.newPage();
+    await page.goto("chrome://flags/#brave-email-aliases", { waitUntil: "domcontentloaded" });
+    const flag = page.locator('flags-experiment#brave-email-aliases select[data-internal-name="brave-email-aliases"]');
+    await flag.waitFor();
+    const choice = await flag.inputValue();
+    const disabled = ["Default (Disabled)", "Disabled"].includes(choice);
+    const panel = await popup(context, "panel", disabled);
+    const promo = await popup(context, "promo", disabled);
+    if (panel === "present" && promo === "present") {
+      return { state: "present", detail: "Both popup scripts parsed, and the promo showed its heading and Get started button." };
+    }
+    if (panel === "absent" && promo === "absent") {
+      return { state: "absent", detail: "Both internal popup URLs were rejected while Email aliases was disabled." };
+    }
+    return unknown("The two popup resources did not establish a consistent result.");
+  } catch {
+    return unknown("Could not verify both email aliases popup resources.");
+  } finally {
+    await page?.close().catch(() => {});
+  }
+}
+
+export const desktopProbes = {
+  "alias-resources": aliasResources,
+  "sidebar-defaults": sidebarDefaults,
+};

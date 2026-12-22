@@ -1,3 +1,5 @@
+import { androidRecipes } from "./android-extra.js";
+import { desktopRecipes } from "./desktop-extra.js";
 import { codeOnlyReason, editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 
 // Upstream PR text supplies evidence and bounded literal assertions only.
@@ -14,6 +16,7 @@ const conversions = "/brave_ads/browser/resources/components/conversions.tsx";
 const lock = "/browser/settings/BraveMainPreferencesBase.java";
 const onboarding = "/firstrun/BraveAppearanceCustomizerActivity.java";
 const recipes = [
+  ...androidRecipes, ...desktopRecipes,
   ["conversion-patterns", /\bshow checkout URL and rename thank you URL\b/i, conversions,
     "Checkout and thank-you URL columns", "The Conversions page in Ads internals displays both URL column headings."],
   ["conversion-events", /\badd (?:a )?conversion events panel\b/i, conversions,
@@ -169,7 +172,7 @@ export function recipeFor(pr) {
   if (/\bremove\b/i.test(title) && !["news-nav", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
   if (!matches.length) return mobile ? null : newFlag(title, paths) ?? newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
-  if (options?.platform === "Android" && /\b(?:desktop|linux)\b/i.test(title)) return null;
+  if (options?.platform === "Android" && id !== "android-extension-store-ua" && /\b(?:desktop|linux)\b/i.test(title)) return null;
   return { id, title: name, description, ...options };
 }
 

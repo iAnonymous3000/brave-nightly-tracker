@@ -1,3 +1,4 @@
+import { desktopProbes } from "./probes/desktop-extra.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ import { probeFlagEntry, probeLabel, probeNamedSwitch } from "./probes/labels.mj
 import { tabCycleMru, copyCleanSelection } from "./probes/shortcuts.mjs";
 
 const probes = {
+  ...desktopProbes,
   "conversion-patterns": probeConversionPatterns,
   "conversion-events": probeConversionEvents,
   "extracted-orders": probeExtractedOrders,

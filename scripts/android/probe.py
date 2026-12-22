@@ -15,6 +15,7 @@ IDS = (
     "android-sync-flag", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
     "android-extension-viewport", "android-extension-background", "android-recap",
+    "android-extension-logo", "android-extension-store-ua", "android-extension-store-labels",
 )
 SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
             "android-url-bar", "android-frequent"}
@@ -23,6 +24,9 @@ WEB_FLAGS = {
     "android-recap": "brave-recap",
     "android-extension-toolbar": "brave-android-extensions",
     "android-extension-menu": "brave-android-extensions",
+    "android-extension-logo": "brave-android-extensions",
+    "android-extension-store-ua": "brave-android-extensions",
+    "android-extension-store-labels": "brave-android-extensions",
     "android-extension-viewport": "brave-android-extensions",
     "android-extension-background": "brave-android-extensions",
 }

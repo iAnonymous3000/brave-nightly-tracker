@@ -97,3 +97,35 @@ test("the reviewed Node toolchain update does not set a precedent for dependency
   expect(sourceOnlyReason({ ...pr, pr_number: 42922 })).toBeNull();
   expect(sourceOnlyReason({ ...pr, merge_commit_sha: "b".repeat(40) })).toBeNull();
 });
+
+test.each([
+  [42891, "db4bd949ffca5ec6bc09927326008307bf3a134b", /test endpoint schema/, [
+    "components/endpoint_client/README.md", "components/endpoint_client/BUILD.gn",
+    "components/endpoint_client/json_test_endpoint_bodies.idl",
+    "components/endpoint_client/json_test_endpoint_bodies.webidl",
+  ]],
+  [42577, "ed1b3b51e9c767e1ef83355f2b70d860c3021f52", /framework rule/, ["ios/nala/BUILD.gn"]],
+  [42864, "442e7f3bb2826cd609f1b12ac79c6cfc4f30803e", /same IDs/, [
+    "android/java/org/chromium/chrome/browser/notifications/retention/RetentionNotificationUtil.java",
+  ]],
+])("reviewed diff #%i requires the exact merge and full set of paths", (pr_number, merge_commit_sha, reason, paths) => {
+  const pr = { pr_number, merge_commit_sha, ...files(...paths) };
+  expect(sourceOnlyReason(pr)).toMatch(reason);
+  for (const change of [
+    { pr_number: 12 }, { merge_commit_sha: "0".repeat(40) }, { build_evidence: { merge_sha: "a".repeat(40) } },
+    { labels: ["release-notes/include"] }, { files_truncated: true }, { title: "Revert build change" },
+    files(...paths.slice(1), "browser/other.cc"), files(...paths, "browser/added.cc"),
+  ]) expect(sourceOnlyReason({ ...pr, ...change })).toBeNull();
+});
+
+test("a production schema migration also needs the reviewed author statement", () => {
+  const pr = {
+    ...files("components/email_aliases/BUILD.gn", "components/email_aliases/email_aliases_api.webidl"),
+    pr_number: 42895, merge_commit_sha: "741ace1248709a88b9424c4afad3f57f3fae4434",
+    body_excerpt: "Port the IDL schema to WebIDL. The generated C++ is unchanged.",
+  };
+  expect(sourceOnlyReason(pr)).toMatch(/author reports unchanged generated C\+\+/);
+  expect(sourceOnlyReason({ ...pr, body_excerpt: "Port the IDL schema to WebIDL." })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, body_excerpt: undefined })).toBeNull();
+  expect(sourceOnlyReason({ ...pr, pr_number: 42894 })).toBeNull();
+});
