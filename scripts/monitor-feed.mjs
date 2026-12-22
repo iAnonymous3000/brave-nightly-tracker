@@ -27,19 +27,19 @@ function runtimeHealth(snapshot, latest, now) {
     return { status: "invalid", checked_at: checkedAt, reason: "No single verified Linux release." };
   }
   const proof = { ...release, checked_at: latest?.checked_at };
-  const report = readRuntimeReport(raw, proof, snapshot.batch_id, now);
+  const report = readRuntimeReport(raw, proof, snapshot.batch_id, now, snapshot.prs);
   if (!report) {
     // Let the shared reader define expiry. A report that would have validated
     // at its own check time has since aged out. Future timestamps are invalid.
     const expired = checkedAt && Date.parse(checkedAt) < now.getTime()
-      && readRuntimeReport(raw, proof, snapshot.batch_id, new Date(checkedAt));
+      && readRuntimeReport(raw, proof, snapshot.batch_id, new Date(checkedAt), snapshot.prs);
     return { status: expired ? "expired" : "invalid", checked_at: checkedAt };
   }
   const inconclusive = report.checks.filter((check) => check.status === "inconclusive").map((check) => check.id);
   return {
     status: inconclusive.length ? "inconclusive" : "passed",
     version: report.version, checked_at: report.checkedAt, platform: report.platform,
-    run_url: report.runUrl, sha256: report.sha256,
+    run_url: report.runUrl, sha256: report.sha256, generated: report.generatedCount, android: report.android,
     checks: Object.fromEntries(report.checks.map((check) => [check.id, check.status])),
     inconclusive,
   };

@@ -9,7 +9,36 @@ import { probeWelcome } from "./probes/welcome.mjs";
 import { probeShields } from "./probes/shields.mjs";
 import { probeSiteList } from "./probes/site-list.mjs";
 
+import { probeConversionPatterns, probeConversionEvents, probeExtractedOrders, probeCampaignOrderColumns } from "./probes/diagnostics.mjs";
+import { probeAccountSearch, probeAliasPromo, probeWelcomeImport, seedImportSource } from "./probes/onboarding.mjs";
+import { probeNewsNavigation, probeWayback, probeReadingList } from "./probes/content-ui.mjs";
+import { probeLeoLayout, probeLeoTriggers, probeLeoFiles, probeWorkspaces } from "./probes/leo.mjs";
+import { probeTabReset, probeSharedDuplicate, tabFixtureOptions } from "./probes/tab-actions.mjs";
+import { probeLabel } from "./probes/labels.mjs";
+import { tabCycleMru, copyCleanSelection } from "./probes/shortcuts.mjs";
+
 const probes = {
+  "conversion-patterns": probeConversionPatterns,
+  "conversion-events": probeConversionEvents,
+  "extracted-orders": probeExtractedOrders,
+  "campaign-orders": probeCampaignOrderColumns,
+  "account-search": probeAccountSearch,
+  "alias-promo": probeAliasPromo,
+  "welcome-import": probeWelcomeImport,
+  "news-nav": probeNewsNavigation,
+  wayback: probeWayback,
+  "reading-list": probeReadingList,
+  "leo-layout": probeLeoLayout,
+  "leo-triggers": probeLeoTriggers,
+  "leo-files": probeLeoFiles,
+  spaces: probeWorkspaces,
+  "tab-reset": probeTabReset,
+  "shared-duplicate": probeSharedDuplicate,
+  "tab-cycle": tabCycleMru,
+  "copy-selection": copyCleanSelection,
+  "settings-label": probeLabel,
+  "newtab-label": probeLabel,
+  "leo-label": probeLabel,
   "pinned-tabs": probePinnedTabs,
   "recap-menu": probeRecap,
   "recap-layout": probeRecapLayout,
@@ -21,13 +50,17 @@ const probes = {
 async function openBrowser(folder, options) {
   const env = {
     PATH: "/usr/bin:/bin", HOME: folder, TMPDIR: folder, LANG: "en_US.UTF-8",
-    XDG_CONFIG_HOME: folder, XDG_CACHE_HOME: folder,
+    XDG_CONFIG_HOME: join(folder, ".config"), XDG_CACHE_HOME: folder,
   };
+  if (process.platform === "darwin") env.CFFIXED_USER_HOME = folder;
+  const tabFixture = options.fixture === "tabs" ? tabFixtureOptions : null;
   for (const key of ["DISPLAY", "XAUTHORITY"]) if (process.env[key]) env[key] = process.env[key];
   const context = await chromium.launchPersistentContext(join(folder, "profile"), {
     executablePath: options.executable, headless: options.headless ?? false,
     env, locale: "en-US", viewport: { width: 1280, height: 800 }, timeout: 30_000,
+    ignoreDefaultArgs: tabFixture?.ignoreDefaultArgs,
     args: [
+      ...(tabFixture?.args || []),
       "--no-first-run", "--no-default-browser-check", "--lang=en-US", "--disable-sync",
       "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability",
       "--disable-breakpad", "--use-mock-keychain", "--password-store=basic", "--host-resolver-rules=MAP * ~NOTFOUND",
@@ -63,6 +96,7 @@ async function runGroup(options, specs, field, selection) {
   let context;
   const results = {};
   try {
+    if (options.fixture === "import") await seedImportSource(dir);
     context = await openBrowser(dir, options);
     if (selection) {
       // Set one real brave://flags control, then confirm it persisted across
@@ -78,7 +112,11 @@ async function runGroup(options, specs, field, selection) {
       await reopened.page.close();
     }
     for (const spec of specs) {
-      const observation = await probes[spec.id](context);
+      const observe = probes[spec.action ?? spec.id];
+      if (!observe) throw new Error("No approved browser action");
+      const observation = await observe(context, spec).catch(() => ({
+        state: "inconclusive", detail: "Browser action did not complete.",
+      }));
       console.log(field, spec.id, observation.state, observation.detail);
       results[spec.id] = observation;
     }
@@ -93,16 +131,27 @@ async function runGroup(options, specs, field, selection) {
   return results;
 }
 
-export async function runProbes(options) {
-  const defaults = await runGroup(options, PROBES, "default", null);
-  const on = {}, off = {};
-  const flags = new Set(PROBES.map((spec) => spec.flagId).filter(Boolean));
-  for (const flag of flags) {
-    const specs = PROBES.filter((spec) => spec.flagId === flag);
-    Object.assign(on, await runGroup(options, specs, "enabled", "Enabled"));
-    Object.assign(off, await runGroup(options, specs, "disabled", "Disabled"));
+export async function runProbes(options, specs = PROBES) {
+  const defaults = {}, on = {}, off = {};
+  // Stateful tests and the zero-permission tab fixture must not alter
+  // the baseline of unrelated tests. Controls get separate clean profiles.
+  const groups = new Map();
+  for (const spec of specs) {
+    const key = spec.fixture === "keyboard" ? spec.id : spec.fixture || "standard";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(spec);
   }
-  return PROBES.map(({ id, flagId }) => ({
+  for (const group of groups.values()) {
+    const launch = { ...options, fixture: group[0].fixture };
+    Object.assign(defaults, await runGroup(launch, group, "default", null));
+    const flags = new Set(group.map((spec) => spec.flagId).filter(Boolean));
+    for (const flag of flags) {
+      const subset = group.filter((spec) => spec.flagId === flag);
+      Object.assign(on, await runGroup(launch, subset, "enabled", "Enabled"));
+      Object.assign(off, await runGroup(launch, subset, "disabled", "Disabled"));
+    }
+  }
+  return specs.map(({ id, flagId }) => ({
     id, flag_id: flagId ?? null,
     baseline: defaults[id]?.state ?? "inconclusive",
     enabled: defaults[id]?.enabled ?? null,

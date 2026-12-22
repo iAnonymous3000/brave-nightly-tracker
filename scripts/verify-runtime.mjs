@@ -3,7 +3,8 @@ import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { runProbes } from "./runtime-browser.mjs";
 import { snapshotRelease } from "../src/lib/nightly-release.js";
-import { readRuntimeReport } from "../src/lib/availability.js";
+import { buildTestPlan, testBinding } from "../src/lib/test-plan.js";
+import { PROBES, readRuntimeReport } from "../src/lib/availability.js";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 
 const { values } = parseArgs({ options: { "state-file": { type: "string" }, metadata: { type: "string" } } });
@@ -20,21 +21,49 @@ if (process.env.GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker"
   throw new Error("The verified Nightly package does not match this runner and snapshot.");
 }
 
-const results = await runProbes({ executable, version: release.version });
+const cases = buildTestPlan(current.prs);
+const desktop = cases.filter((spec) => spec.platform === "Linux");
+const observed = await runProbes({ executable, version: release.version }, [...PROBES, ...desktop]);
+const results = observed.slice(0, PROBES.length);
+let android = null;
+if (cases.some((spec) => spec.platform === "Android")) {
+  try {
+    const directory = resolve(process.env.RUNNER_TEMP, "android");
+    const asset = JSON.parse(await readFile(resolve(directory, "asset.json"), "utf8"));
+    const device = JSON.parse(await readFile(resolve(directory, "results.json"), "utf8"));
+    if (asset.version !== release.version || device.version !== release.version || device.sha256 !== asset.sha256
+      || !Array.isArray(device.results) || new Set(device.results.map((item) => item.id)).size !== device.results.length) {
+      throw new Error("Different Android build or duplicate result.");
+    }
+    android = { version: asset.version, sha256: asset.sha256, api: 35, arch: "x86_64" };
+    observed.push(...device.results);
+  } catch {
+    console.error("No matching offline Android report. Android checks are inconclusive.");
+  }
+}
+const generated = cases.map((spec) => {
+  const result = observed.find((item) => item.id === spec.id);
+  return {
+    ...(result ?? { id: spec.id, baseline: "inconclusive", enabled: null,
+      flag_id: spec.flagId ?? null, positive: null, negative: null }),
+    binding: testBinding(spec),
+  };
+});
 const runtime = {
-  schema: 1, version: release.version, tag_sha: release.tag_sha, browser_sha: release.browser_sha,
+  schema: 2, generated, android, version: release.version, tag_sha: release.tag_sha, browser_sha: release.browser_sha,
   batch_id: current.batch_id, platform: "Linux", arch: "x64", profile: "fresh-en-US",
   run_id: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
   sha256: asset.sha256, checked_at: new Date().toISOString(), results,
 };
 const proof = current.prs.find((pr) => pr.build_evidence?.status === "included").build_evidence;
-const report = readRuntimeReport(runtime, proof, current.batch_id);
+const report = readRuntimeReport(runtime, proof, current.batch_id, new Date(), current.prs);
 if (!report) throw new Error("Runtime evidence failed validation.");
 if (await readFile(path, "utf8") !== raw) throw new Error("Checkpoint changed during runtime verification.");
 const temporary = path + ".runtime-" + process.pid;
 await writeFile(temporary, JSON.stringify({ ...state, runtime_report: runtime }, null, 2) + "\n", { flag: "wx" });
 await rename(temporary, path);
-console.log(JSON.stringify(report));
+console.log("Checked", cases.length, "generated cases for", cases.reduce((n, spec) => n + Object.keys(spec.merges).length, 0), "merges.");
+for (const check of report.checks) console.log("Result", check.platform, check.id, check.status);
 if (report.checks.some((check) => check.status === "inconclusive")) {
   console.error("One or more runtime checks were inconclusive. Inspect the observations above.");
   process.exitCode = 2;

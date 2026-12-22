@@ -1,4 +1,5 @@
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+import { buildTestPlan, testBinding } from "./test-plan.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 // Each probe has a human-reviewed, narrow contract. Never turn upstream
@@ -22,7 +23,7 @@ export const PROBES = [
   },
   {
     id: "pinned-tabs", title: "Shared pinned tabs switch",
-    description: "The switch under Appearance → Tabs saves both choices across reloads. PR #42889 changed the initial preference to off after #42842. Sharing across windows is untested.",
+    description: "The switch under Appearance → Tabs saves both choices across reloads. PR #42889 changed the initial preference to off after #42842.",
     flag: "BraveSharedPinnedTabs", flagId: "brave-shared-pinned-tabs", setting: true,
     merges: { 42842: "7fee0478a62684f38274de997246759e8ed88365", 42889: "a52aa49736e3e2f1ca5767ed83683fe3fff807c3" },
   },
@@ -48,6 +49,10 @@ export const runtimeLabels = {
 // A flag verdict requires a working positive control and a working negative
 // control, with one changed flag. Absence alone never proves a gate.
 function classify(spec, result) {
+  if (spec.independent) {
+    return [result.baseline, result.positive, result.negative].every((state) => state === "present")
+      ? "default" : "inconclusive";
+  }
   if (spec.flag && (result.positive !== "present" || result.negative !== "absent")) return "inconclusive";
   if (result.baseline === "absent" && spec.flag) return "flag";
   if (result.baseline !== "present") return "inconclusive";
@@ -58,8 +63,8 @@ function classify(spec, result) {
   return "default";
 }
 
-export function readRuntimeReport(raw, proof, batchId, now = new Date()) {
-  if (!proof || !Number.isFinite(now.getTime()) || raw?.schema !== 1 || !batchId || raw.batch_id !== batchId
+export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = []) {
+  if (!proof || !Number.isFinite(now.getTime()) || ![1, 2].includes(raw?.schema) || !batchId || raw.batch_id !== batchId
     || raw.version !== proof.version || raw.tag_sha !== proof.tag_sha || raw.browser_sha !== proof.browser_sha
     || raw.platform !== "Linux" || raw.arch !== "x64" || raw.profile !== "fresh-en-US"
     || typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(raw.sha256) || /^0+$/.test(raw.sha256)
@@ -69,16 +74,27 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date()) {
     || Date.parse(raw.checked_at) < Date.parse(proof.checked_at)
     || Date.parse(raw.checked_at) > now.getTime() || now.getTime() - Date.parse(raw.checked_at) > MAX_AGE
     || !Array.isArray(raw.results) || raw.results.length !== PROBES.length) return null;
+  const plan = raw.schema === 2 ? buildTestPlan(prs) : [];
+  if (raw.schema === 2 && (!Array.isArray(raw.generated) || raw.generated.length !== plan.length)) return null;
+  const needsAndroid = plan.some((test) => test.platform === "Android");
+  const android = needsAndroid && raw.android;
+  if (android && (android.version !== raw.version || android.api !== 35 || android.arch !== "x86_64"
+    || typeof android.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(android.sha256)
+    || /^0+$/.test(android.sha256) || android.sha256 === raw.sha256)) return null;
   const checks = [];
-  for (const spec of PROBES) {
-    const result = raw.results.find((item) => item?.id === spec.id);
+  for (const spec of [...PROBES, ...plan]) {
+    const generated = Boolean(spec.action);
+    const result = (generated ? raw.generated : raw.results).find((item) => item?.id === spec.id);
+    if (generated && result?.binding !== testBinding(spec)) return null;
+    if (spec.platform === "Android" && !android && result?.baseline !== "inconclusive") return null;
     if (!result || !outcomes.has(result.baseline) || result.flag_id !== (spec.flagId ?? null)
       || (spec.flag ? !outcomes.has(result.positive) || !outcomes.has(result.negative)
         : result.positive !== null || result.negative !== null)
       || (result.enabled !== null && (!spec.setting || typeof result.enabled !== "boolean" || result.baseline !== "present"))) return null;
     const status = classify(spec, result);
     checks.push({
-      id: spec.id, title: spec.title, prNumbers: Object.keys(spec.merges).map(Number), status,
+      id: spec.id, title: spec.title, generated, platform: spec.platform || "Linux",
+      fixture: spec.fixture ?? null, merges: spec.merges, prNumbers: Object.keys(spec.merges).map(Number), status,
       description: status === "inconclusive" ? "The browser did not establish a consistent result. See the test run." : spec.description,
       instruction: status === "flag" ? `Set brave://flags/#${spec.flagId} to Enabled and relaunch Nightly.` : null,
       flag: spec.flag || null, flagId: spec.flagId || null,
@@ -86,6 +102,7 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date()) {
     });
   }
   return {
+    generatedCount: plan.length, android: android ? { sha256: android.sha256 } : null,
     version: raw.version, tag: raw.tag_sha, browser: raw.browser_sha, platform: raw.platform,
     sha256: raw.sha256, checkedAt: raw.checked_at, checks,
     runUrl: "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/" + raw.run_id + "/attempts/" + raw.attempt,
@@ -97,12 +114,14 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date()) {
 export function availabilityFor(pr, report) {
   const proof = verifiedBuildEvidence(pr);
   if (proof?.status !== "included" || hasRevert(pr)) return null;
-  const spec = PROBES.find((probe) => probe.merges[pr.pr_number] === proof.merge_sha);
-  const check = spec && proof.release_platforms?.includes("Linux") && report?.version === proof.version && report.tag === proof.tag_sha
-    && report.browser === proof.browser_sha && report.checks.find((item) => item.id === spec.id);
-  if (check) return {
-    ...check, prNumbers: [pr.pr_number], version: report.version, platform: report.platform, checkedAt: report.checkedAt, runUrl: report.runUrl,
-  };
+  const check = report?.version === proof.version && report.tag === proof.tag_sha
+    && report.browser === proof.browser_sha && report.checks.find((item) =>
+      item.merges[pr.pr_number] === proof.merge_sha && proof.release_platforms?.includes(item.platform));
+  if (check) {
+    const { merges: _merges, ...evidence } = check;
+    return { ...evidence, prNumbers: [pr.pr_number], version: report.version,
+      checkedAt: report.checkedAt, runUrl: report.runUrl };
+  }
   const reason = codeOnlyReason(pr);
   if (reason) return { status: "code", description: reason };
   return { status: "untested", description: "This merge is in the source. Its behavior has not been verified in this browser." };

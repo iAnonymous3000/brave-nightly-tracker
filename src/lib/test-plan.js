@@ -1,0 +1,146 @@
+import { codeOnlyReason, editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+
+// Upstream PR text supplies evidence and bounded literal assertions only.
+// The runner owns every interaction, path, URL, selector and flag.
+const verbose = { flagId: "ads-internals-verbose-mode", flag: "AdsInternalsVerboseModeFeature" };
+const aliases = { flagId: "brave-email-aliases", flag: "EmailAliases" };
+const tabs = { flagId: "brave-shared-pinned-tabs", flag: "BraveSharedPinnedTabs", fixture: "tabs" };
+const android = { platform: "Android" };
+const conversions = "/brave_ads/browser/resources/components/conversions.tsx";
+const lock = "/browser/settings/BraveMainPreferencesBase.java";
+const onboarding = "/firstrun/BraveAppearanceCustomizerActivity.java";
+const recipes = [
+  ["conversion-patterns", /checkout URL.*thank you URL/i, conversions,
+    "Checkout and thank-you URL columns", "The Conversions page in Ads internals displays both URL column headings."],
+  ["conversion-events", /conversion events panel/i, conversions,
+    "Conversion events filter", "The verbose Conversions view shows a conversion events panel with a date filter. No real conversions were made.", verbose],
+  ["extracted-orders", /extracted orders panel/i, conversions,
+    "Extracted order details", "The verbose Conversions view shows the extracted orders table and its columns. Live order data is untested.", verbose],
+  ["campaign-orders", /per.campaign extracted orders/i, conversions,
+    "Campaign ID in extracted orders", "The verbose extracted orders table has a campaign ID column. Grouping of real orders is untested.", verbose],
+  ["account-search", /account section.*(own view|get started)/i, "/getting_started_page/brave_account_section.ts",
+    "Account search in Get started", "Settings search displays the account and profile sections separately.", aliases],
+  ["alias-promo", /email aliases promo.*design/i, "/email_aliases_promo.tsx",
+    "Email aliases preview", "Opening the promo directly shows its example cards, forwarding illustration and Get started action. Sign-up and automatic display are untested.", aliases],
+  ["reading-list", /padding.*Reading List.*empty/i, "/reading_list/reading_list_app.css",
+    "Empty Reading List spacing", "The empty Reading List has a padded footer and a centered Add button."],
+  ["wayback", /wayback.*automatic.*snapshot/i, "/brave_content_page/content.html",
+    "Automatic Wayback checks option", "The automatic lookup option starts off and shows a privacy disclosure. No address was sent to the Internet Archive.",
+    { flagId: "brave-wayback-machine-auto-check", flag: "WaybackMachineAutoCheck", setting: true }],
+  ["news-nav", /remove For You feed from UI/i, "/brave_news/browser/resources/FeedNavigation.tsx",
+    "News navigation without For You", "The loaded News sidebar menu lists Following, Channels and Publishers without a For You option. Feed generation is untested.",
+    { flagId: "brave-news-sidebar", flag: "BraveNewsSidebar" }],
+  ["leo-layout", /(?:AI Chat|Leo).*full page.*(?:layout|structure|design)/i, "/full_page/index.tsx",
+    "Leo conversation sidebar", "The full-page conversation sidebar collapses to a narrow rail and reopens."],
+  ["leo-triggers", /(?:AI Chat|Leo).*menus.*typed triggers/i, "/filter_menu/query.ts",
+    "Leo input triggers", "Typing @ and / opened the matching menus. Mid-word characters and simulated paste events kept them closed. No message was sent."],
+  ["leo-files", /(?:AI Chat|Leo).*support.*text files/i, "/ai_chat/ai_chat_ui_page_handler.cc",
+    "Local CSV attachment in Leo", "The input accepts a synthetic text CSV and rejects a binary control with the same extension. No file was sent."],
+  ["spaces", /workspaces phase 2|spaces (?:tab strip )?button/i, "browser/ui/views/frame/brave_tab_strip_region_view.cc",
+    "Spaces button", "The native tab strip exposes a focusable Spaces button. Creating or restoring a workspace is untested.",
+    { flagId: "brave-workspace", flag: "Workspaces" }],
+  ["tab-reset", /reset pinned tabs/i, "/tabs/pinned_tab_reset_utils.cc",
+    "Reset a pinned tab with the close shortcut", "Ctrl+W resets the pinned tab in a synthetic session, including when sharing is explicitly disabled.",
+    { ...tabs, independent: true }],
+  ["shared-duplicate", /shared pinned.*duplicat.*mov/i, "/tabs/shared_pinned_tab_service.cc",
+    "Duplicate and transfer shared pins", "With sharing switched on, duplicating a pinned test tab and activating it in another window preserves both tabs.", { ...tabs, setting: true }],
+  ["tab-cycle", /tabcycling.*(?:cycle passes|most recently used)/i, "/tabs/tab_cycling_controller.cc",
+    "Cycle through tabs by recent use", "With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab.", { fixture: "keyboard", setting: true }],
+  ["copy-selection", /omnibox selection.*Copy Clean Link/i, "/omnibox/brave_omnibox_view_views.cc",
+    "Copy Clean Link from selected address", "The address bar action copies the selected URL, even when it differs from the address of the open tab.", { fixture: "keyboard" }],
+  ["android-icon", /custom (?:app )?icon/i, "/settings/BraveAppIconPreferences.java",
+    "App icon picker", "Settings opens the icon picker. Changing the launcher icon is untested.", android],
+  ["android-onboard-menu", /menu customization.*onboarding/i, onboarding,
+    "Menu customization during onboarding", "The Android setup flow displays the menu customization step.", android],
+  ["android-onboard-toolbar", /toolbar shortcut customization.*onboarding/i, onboarding,
+    "Toolbar shortcut during onboarding", "The Android setup flow displays the toolbar shortcut step.", android],
+  ["android-sync-flag", /AndroidSyncPasswordsInProfileStore.*flag/i, "browser/about_flags.cc",
+    "Password sync experiment entry", "The Android flags page lists the profile-store experiment. Password migration and sync are untested.", android],
+  ["android-lock-search", /browser.lock.*search/i, lock,
+    "Browser lock in Settings search", "Searching Settings returns the browser lock option.", android],
+  ["android-lock-row", /remove browser lock description/i, lock,
+    "Browser lock row", "Main Settings displays the browser lock row without its previous description.", android],
+  ["android-lock-no-pin", /browser lock summary.*no screen lock/i, lock,
+    "Browser lock on an unsecured emulator", "The browser lock row has no summary when the virtual device has no screen lock.", android],
+  ["android-extension-toolbar", /extensions toolbar.*phones/i, "/resources/extensions/toolbar.css",
+    "Extensions toolbar at phone width", "The Developer mode control fits in the narrow Extensions toolbar.", android],
+  ["android-extension-menu", /extensions on internal pages/i, "/appmenu/BraveExtensionsMenuItemViewBinder.java",
+    "Extensions menu on internal pages", "The Extensions menu is enabled on an internal page. No extension was installed.", android],
+  ["android-url-bar", /autohide.*URL bar/i, "/accessibility/BraveAccessibilitySettings.java",
+    "Address bar accessibility preference", "The Accessibility screen exposes the option to hide the address bar.", android],
+  ["android-frequent", /Show frequently visited/i, "/android/strings/android_brave_strings.grd",
+    "Frequently visited setting", "The Settings label reads “Show frequently visited” without the previous suffix.", android],
+];
+
+const surfaces = [
+  ["welcome-import", "/brave_welcome_page_strings.grdp", "Welcome import step"],
+  ["settings-label", "/brave_settings_strings.grdp", "Settings"],
+  ["newtab-label", "/brave_new_tab_strings.grdp", "New tab"],
+  ["leo-label", "/ai_chat_strings.grdp", "Leo"],
+];
+
+// A new copy change creates its own assertion, without a PR number, a
+// previously known literal or a new code deployment. Avoid ambiguous edits.
+function labelChange(pr, paths) {
+  const surface = surfaces.find(([, suffix]) => paths.some((path) => path.endsWith(suffix)));
+  if (!surface || !/title|label|heading|rename|wording|text|copy/i.test(pr.title)) return null;
+  const [id, , name] = surface;
+  if (id === "welcome-import" && !/\bimport\b/i.test(pr.title)) return null;
+  const text = (pr.title + " " + (pr.body_excerpt || "")).slice(0, 1200);
+  const matches = [...text.matchAll(/\b(?:from|rename)\s+["“]([^"”]{3,100})["”]\s+to\s+["“]([^"”]{3,100})["”]/gi)];
+  if (matches.length !== 1) return null;
+  const [, previous, expected] = matches[0];
+  if (previous === expected || ![previous, expected].every((s) =>
+    /^[\p{L}\p{N}][\p{L}\p{N} ’'(),.!?-]+$/u.test(s) && s === s.trim())) return null;
+  const fixture = id === "welcome-import" ? "import" : undefined;
+  return {
+    id, title: name + " wording", expected, previous, fixture,
+    description: `${name} displays “${expected}” in place of “${previous}”.`
+      + (fixture ? " The test used an empty synthetic browser profile. No data was imported." : ""),
+  };
+}
+
+export function recipeFor(pr) {
+  const paths = Array.isArray(pr.file_paths) ? pr.file_paths : [];
+  const title = String(pr.title || "").slice(0, 300);
+  if (!paths.length || /\b(?:ios|ipad|iphone|macos|windows.only|tests?.only|revert|uplift|backport)\b/i.test(title)
+    || codeOnlyReason(pr) || ["revert", "uplift"].includes(editorialFor(pr).type)) return null;
+  const mobile = /\bandroid\b/i.test(title);
+  const matches = recipes.filter(([, pattern, suffix, , , options]) =>
+    (!mobile || options?.platform === "Android") && pattern.test(title)
+      && paths.some((path) => path.endsWith(suffix)));
+  if (matches.length > 1) return null;
+  if (!matches.length) return mobile ? null : labelChange(pr, paths);
+  const [id, , , name, description, options] = matches[0];
+  return { id, title: name, description, ...options };
+}
+
+export const MAX_GENERATED = 48;
+
+export function buildTestPlan(prs) {
+  const skipped = new Set();
+  for (const group of groupChanges(prs).filter(hasRevert)) {
+    for (const member of [group, ...group.related_prs]) skipped.add(member.pr_number);
+  }
+  const cases = new Map();
+  for (const pr of [...prs].sort((a, b) => a.pr_number - b.pr_number)) {
+    const proof = verifiedBuildEvidence(pr);
+    if (proof?.status !== "included" || skipped.has(pr.pr_number)) continue;
+    const recipe = recipeFor(pr);
+    if (!recipe) continue;
+    const platform = recipe.platform || "Linux";
+    if (!proof.release_platforms?.includes(platform)) continue;
+    // Combine identical actions while preserving every distinct exact merge.
+    const id = recipe.expected ? recipe.id + "-" + pr.pr_number : recipe.id;
+    if (!cases.has(id)) {
+      if (cases.size >= MAX_GENERATED) continue;
+      cases.set(id, { ...recipe, id, action: recipe.id, platform, merges: {} });
+    }
+    cases.get(id).merges[pr.pr_number] = proof.merge_sha;
+  }
+  return [...cases.values()];
+}
+
+export function testBinding(spec) {
+  return JSON.stringify([1, spec.id, spec.platform, spec.merges, spec.expected ?? null, spec.previous ?? null]);
+}

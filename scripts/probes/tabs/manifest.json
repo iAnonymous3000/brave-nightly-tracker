@@ -1,0 +1,7 @@
+{
+  "manifest_version": 3,
+  "name": "Nightly Tracker disposable tab test",
+  "version": "1.0",
+  "description": "Provides a tab API for an offline test profile. No host or browsing history permissions.",
+  "background": { "service_worker": "tab-test.js" }
+}

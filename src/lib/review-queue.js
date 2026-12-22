@@ -118,7 +118,7 @@ export function reviewViews(records, coverage, now = new Date()) {
   const hasLinux = proofs.some((entry) => sameRelease(entry) && entry.status === "included"
     && entry.release_platforms?.includes("Linux") && entry.checked_at === proof.checked_at);
   const report = hasLinux && Date.parse(proof.checked_at) >= Date.parse(coverage?.publishedAt)
-    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now) : null;
+    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, recent) : null;
   const reverted = new Map();
   for (const group of families.filter(hasRevert)) {
     const ids = [...new Set([...group.revert_pr_numbers,

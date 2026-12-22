@@ -4,12 +4,17 @@ on:
   schedule:
     - cron: "0 16 * * *"
   workflow_dispatch:
+    inputs:
+      desktop_only:
+        description: Skip the emulator on a test branch. Main always checks every target.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: scheduled-scan
+  group: scheduled-scan-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -65,7 +70,7 @@ jobs:
 
       - name: Acquire the verified public Android Nightly
         id: apk
-        if: steps.package.outcome == 'success'
+        if: steps.package.outcome == 'success' && (github.ref == 'refs/heads/main' || !inputs.desktop_only)
         continue-on-error: true
         timeout-minutes: 5
         env:
@@ -89,7 +94,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xdotool
+          sudo apt-get install -y --no-install-recommends xdotool tesseract-ocr imagemagick
           xvfb-run -a env TRACKER_TAB_XVFB=1 node scripts/verify-runtime.mjs --state-file data/scheduled-scan-state.json \
             --metadata "$RUNNER_TEMP/nightly.json"
 
