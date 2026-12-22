@@ -18,7 +18,7 @@ jobs:
     outputs:
       runtime: ${{ steps.runtime.outcome }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 36
 
     steps:
       - name: Checkout
@@ -63,14 +63,34 @@ jobs:
           node scripts/get-nightly.mjs --state-file data/scheduled-scan-state.json \
             --directory "$RUNNER_TEMP/nightly" > "$RUNNER_TEMP/nightly.json"
 
+      - name: Acquire the verified public Android Nightly
+        id: apk
+        if: steps.package.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/android/get.mjs --state-file data/scheduled-scan-state.json \
+            --directory "$RUNNER_TEMP/android"
+
+      - name: Exercise Nightly on a disposable offline Android emulator
+        id: android
+        if: steps.apk.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 14
+        run: bash scripts/android/run.sh "$RUNNER_TEMP/android"
+
       - name: Exercise fresh Nightly profiles and real flag controls
         id: runtime
         if: steps.package.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 9
         run: |
           npm ci --ignore-scripts --no-audit
-          xvfb-run -a node scripts/verify-runtime.mjs --state-file data/scheduled-scan-state.json \
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xdotool
+          xvfb-run -a env TRACKER_TAB_XVFB=1 node scripts/verify-runtime.mjs --state-file data/scheduled-scan-state.json \
             --metadata "$RUNNER_TEMP/nightly.json"
 
       - name: Publish the scan even when browser evidence is unavailable

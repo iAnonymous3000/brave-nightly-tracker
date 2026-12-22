@@ -1,0 +1,256 @@
+"""Observe only public UI in a fresh, offline Android 35 emulator."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+
+PACKAGE = "com.brave.browser_nightly"
+IDS = (
+    "android-icon", "android-onboard-menu", "android-onboard-toolbar",
+    "android-sync-flag", "android-lock-search", "android-lock-row", "android-lock-no-pin",
+    "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
+)
+observed = set()
+
+
+def mark(check):
+    if check not in observed:
+        print("Observed", check)
+        observed.add(check)
+
+
+def shell(*args):
+    # No default ADB target. Only the emulator created in this namespace.
+    adb = Path(os.environ["ANDROID_HOME"]) / "platform-tools/adb"
+    return subprocess.check_output(
+        [adb, "-s", "emulator-5554", "shell", *map(str, args)], text=True, timeout=15
+    ).strip()
+
+
+def labels(node):
+    return [node.get(k) or "" for k in ("text", "content-desc")]
+
+
+def bounds(node):
+    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+
+
+class Screen:
+    def __init__(self, xml):
+        root = ET.fromstring(xml)
+        self.parents = {child: parent for parent in root.iter() for child in parent}
+        self.nodes = [n for n in root.iter("node") if n.get("package") == PACKAGE]
+        self.words = [s for n in self.nodes for s in labels(n) if s]
+        self.text = "\n".join(self.words)
+
+    def find(self, pattern="", resource=None):
+        for node in self.nodes:
+            if resource and re.fullmatch(resource, node.get("resource-id", "").split("/")[-1]):
+                return node
+            if pattern and any(re.fullmatch(pattern, s, re.I) for s in labels(node)):
+                return node
+        return None
+
+    def control(self, node):
+        while node is not None and node.get("package") == PACKAGE and node.get("enabled") == "true":
+            if node.get("clickable") == "true":
+                return node
+            node = self.parents.get(node)
+        return None
+
+    def tap(self, node):
+        if self.control(node) is None:
+            return False
+        x, y, right, bottom = bounds(node)
+        if not (0 <= x < right <= 1080 and 0 <= y < bottom <= 2280):
+            return False
+        shell("input", "tap", (x + right) // 2, (y + bottom) // 2)
+        return True
+
+
+def screen(step):
+    for attempt in range(3):
+        time.sleep(0.7 + attempt)
+        output = shell("uiautomator", "dump", "/sdcard/tracker.xml")
+        if "dumped" not in output:
+            continue
+        ui = Screen(shell("cat", "/sdcard/tracker.xml"))
+        # Limited diagnostic labels from this disposable offline profile only.
+        print(step, json.dumps(ui.words[:32], ensure_ascii=True)[:800])
+        if ui.nodes:
+            return ui
+    raise RuntimeError("No readable browser UI at " + step)
+
+
+def scroll_to(ui, pattern, pages=4):
+    for _ in range(pages):
+        if ui.find(pattern) is not None:
+            break
+        shell("input", "swipe", 540, 1670, 540, 780, 450)
+        following = screen("scroll")
+        if following.text == ui.text:
+            break
+        ui = following
+    return ui
+
+
+def onboarding():
+    for _ in range(13):
+        ui = screen("first run")
+        if ui.find(resource="url_bar|location_bar|menu_button") is not None:
+            return ui
+        if re.search(r"customi[sz]e (?:your |the )?(?:brave |app )?menu|menu customi[sz]ation", ui.text, re.I):
+            mark("android-onboard-menu")
+        if re.search(r"toolbar shortcut|shortcut (?:on|to) (?:your |the )?toolbar", ui.text, re.I):
+            mark("android-onboard-toolbar")
+        if ui.tap(ui.find("not now|no,? thanks|maybe later|skip(?: for now)?|no thank you")):
+            continue
+        # Never approve a permission, account, telemetry or default-browser prompt.
+        if re.search(r"permission|sign in|help improve|send .*data|usage data|default browser|agree to", ui.text, re.I):
+            break
+        if not ui.tap(ui.find("next|continue|done|get started|start browsing|let.s go")):
+            break
+    raise RuntimeError("No safe onboarding action found")
+
+
+def open_menu(ui):
+    if ui.tap(ui.find("more options|(?:open )?(?:brave )?menu", "menu_button")):
+        return screen("menu")
+    shell("input", "keyevent", "KEYCODE_MENU")
+    return screen("menu key")
+
+
+def main_settings(ui):
+    menu = scroll_to(open_menu(ui), "settings", 2)
+    if not menu.tap(menu.find("settings")):
+        raise RuntimeError("Settings menu item unavailable")
+    ui = screen("main settings")
+    if ui.find("settings") is None:
+        raise RuntimeError("Main settings did not open")
+    return ui
+
+
+def lock_rows(ui):
+    row = ui.control(ui.find("browser lock"))
+    if row is None or not (200 < bounds(row)[1] and bounds(row)[3] < 2130):
+        return
+    texts = [s for node in row.iter() for s in labels(node) if s]
+    if texts and all(s.lower() == "browser lock" for s in texts):
+        mark("android-lock-row")
+        # No PIN has been provisioned on this wiped AVD.
+        policy = shell("dumpsys", "window", "policy")
+        if re.search(r"\b(?:isSecure|secure|mSecure)=false\b", policy):
+            mark("android-lock-no-pin")
+
+
+def inspect_settings(ui):
+    for _ in range(6):
+        lock_rows(ui)
+        icon = ui.find("change app icon")
+        if icon is not None and "android-icon" not in observed and ui.tap(icon):
+            picker = screen("icon picker")
+            if picker.find("change app icon") is not None and re.search(r"origin|classic|default", picker.text, re.I):
+                mark("android-icon")
+            shell("input", "keyevent", "BACK")
+            ui = screen("back to settings")
+        for title in ("Accessibility", "New tab page"):
+            if not ui.tap(ui.find(title)):
+                continue
+            section = screen(title)
+            if title == "Accessibility" and re.search(
+                    r"(?:hide|hiding).*(?:URL|address) bar|(?:URL|address) bar.*(?:hide|hiding)", section.text, re.I):
+                mark("android-url-bar")
+            if title == "New tab page" and section.find("show frequently visited") is not None:
+                mark("android-frequent")
+            shell("input", "keyevent", "BACK")
+            ui = screen("settings")
+        shell("input", "swipe", 550, 1670, 550, 820, 500)
+        following = screen("preferences")
+        if following.text == ui.text:
+            break
+        ui = following
+    if ui.tap(ui.find("search(?: settings)?", "search_button|menu_search|search_menu_id|search_settings")):
+        time.sleep(0.8)
+        shell("input", "text", "lock")
+        result = screen("settings search")
+        if result.find("lock") is not None and result.find("browser lock") is not None:
+            mark("android-lock-search")
+        shell("input", "keyevent", "BACK")
+        ui = screen("search dismissed")
+        if ui.find("lock") is not None:
+            shell("input", "keyevent", "BACK")
+    shell("input", "keyevent", "BACK")
+
+
+def navigate(path):
+    ui = screen("toolbar")
+    if not ui.tap(ui.find(resource="url_bar|search_box_text|search_box|location_bar")):
+        raise RuntimeError("No address bar")
+    time.sleep(0.8)
+    shell("input", "text", "brave://" + path)
+    shell("input", "keyevent", "ENTER")
+    return screen(path)
+
+
+def internal_pages():
+    flags = navigate("flags")
+    if flags.tap(flags.find("search flags|search experiments", "search")):
+        time.sleep(0.5)
+        shell("input", "text", "profile%sstore")
+        results = screen("flag results")
+        if re.search(r"passwords?.*profile[- ]store", results.text, re.I):
+            mark("android-sync-flag")
+        shell("input", "keyevent", "BACK")
+    extensions = navigate("extensions")
+    title = extensions.find("extensions")
+    toggle = extensions.find("developer mode")
+    if title is not None and toggle is not None:
+        x, y, right, bottom = bounds(toggle)
+        if 0 <= x < right <= 1080 and y >= bounds(title)[3] and y < bottom <= 2280:
+            mark("android-extension-toolbar")
+        menu = open_menu(extensions)
+        if menu.find("settings|history|bookmarks") is not None and menu.control(menu.find("extensions")) is not None:
+            mark("android-extension-menu")
+
+
+def main():
+    # The entry point is inert on a workstation, even if ADB is installed.
+    if os.getuid() == 0 or os.environ.get("TRACKER_AVD") != "tracker35":
+        raise RuntimeError("Start the isolated hosted runner first")
+    interfaces = subprocess.check_output(["/usr/sbin/ip", "-o", "link", "show"], text=True)
+    if len(interfaces.splitlines()) != 1 or " lo: " not in interfaces:
+        raise RuntimeError("Expected a private loopback-only namespace")
+    directory = Path(sys.argv[1])
+    asset = json.loads((directory / "asset.json").read_text())
+    if shell("getprop", "ro.boot.qemu") != "1":
+        raise RuntimeError("Expected emulator")
+    package = shell("dumpsys", "package", PACKAGE)
+    version = re.search(r"\bversionName=(\S+)", package)
+    if not version or version.group(1) != asset["version"][1:]:
+        raise RuntimeError("Installed Nightly version mismatch: " + str(version))
+    print("Installed", PACKAGE, version.group(1))
+    shell("monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
+    time.sleep(5)
+    try:
+        ui = onboarding()
+        inspect_settings(main_settings(ui))
+        internal_pages()
+    except (RuntimeError, subprocess.SubprocessError, ET.ParseError) as error:
+        print("Stopped browser checks:", str(error)[:200])
+    asset["results"] = [
+        dict(id=key, baseline="present" if key in observed else "inconclusive",
+             positive=None, negative=None, enabled=None, flag_id=None)
+        for key in IDS
+    ]
+    with (directory / "results.json").open("x") as output:
+        json.dump(asset, output)
+    print("Confirmed", len(observed), "of", len(IDS), "Android UI checks")
+
+
+if __name__ == "__main__":
+    main()
