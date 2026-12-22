@@ -75,9 +75,10 @@ test.each([
 });
 
 test("the executable must report the exact checked Brave version", () => {
+  checkNightlyVersion("Brave Browser Nightly 160.1.104.16 unknown", version);
   checkNightlyVersion("Brave Browser 160.1.104.16", version);
   checkNightlyVersion("Brave Browser 1.104.16 Chromium: 160.0.8195.60", version);
-  for (const text of ["Brave Browser 160.1.104.160", "Brave Browser 1.104.15", "Chromium 1.104.16"]) {
+  for (const text of ["Brave Browser Nightly 160.1.104.15 unknown", "Brave Browser 160.1.104.16 unknown", "Brave Browser 160.1.104.160", "Brave Browser 1.104.15", "Chromium 1.104.16"]) {
     expect(() => checkNightlyVersion(text, version)).toThrow();
   }
 });

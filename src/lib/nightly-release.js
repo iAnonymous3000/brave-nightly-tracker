@@ -76,7 +76,10 @@ export async function* verifiedPackage(asset, fetchImpl = fetch) {
 }
 
 export function checkNightlyVersion(output, version) {
-  // Some Linux builds prepend the Chromium major to the Brave version.
+  // Executing the extracted ELF directly (without a system installation)
+  // prints the Chromium major prefix and can end in "unknown" on Linux.
+  const linux = /^Brave Browser Nightly \d+\.(\d+\.\d+\.\d+) unknown$/.exec(output);
+  if (linux && "v" + linux[1] === version) return;
   const match = /^Brave Browser(?: Nightly)? (?:\d+\.)?(\d+\.\d+\.\d+)(?: nightly)?(?: Chromium: \d+\.\d+\.\d+\.\d+)?$/i.exec(output);
   if (!match || "v" + match[1] !== version) throw new Error("Extracted Nightly version mismatch.");
 }
