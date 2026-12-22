@@ -237,6 +237,9 @@ test("generated checks filter by result and platform, and verified PRs keep the 
   await expect(panel.getByRole("listitem")).toHaveCount(1);
   await expect(panel.getByRole("listitem")).toContainText("Bring your bookmarks");
   await button(panel, "Check details").click();
+  await button(panel, /^Limited evidence 1/).click();
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(badge(page, 42849)).toContainText("Check inconclusive");
   await button(panel, /^Verified 8/).click();
   await expect(page.locator(".row")).toHaveCount(8);
   await expect(badge(page, 10)).toHaveText("Available by default · Android");

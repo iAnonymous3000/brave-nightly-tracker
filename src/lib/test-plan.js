@@ -102,6 +102,21 @@ function newSwitch(pr, paths) {
   };
 }
 
+// Inspect an exact public flags entry. A title can provide a candidate
+// name, but cannot choose a selector, navigate or change a flag.
+function newFlag(title, paths) {
+  if (!paths.includes("browser/about_flags.cc")) return null;
+  const explicit = /^(?:\[Desktop\] )?(?:Add|Expose|Introduce) (?:the )?(brave-[a-z0-9]+(?:-[a-z0-9]+)*) (?:feature )?flag(?: to brave:\/\/flags)?\.?$/i.exec(title);
+  const feature = /^(?:\[Desktop\] )?(?:Add|Expose|Introduce) (kBrave[A-Z][a-zA-Z0-9]+) (?:feature )?flag\.?$/.exec(title);
+  const expected = explicit?.[1]?.toLowerCase() || feature?.[1].slice(1)
+    .replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
+  if (!expected || expected.length > 80 || /(?:^|-)(?:android|ios|mac|windows)(?:-|$)/.test(expected)) return null;
+  return {
+    id: "flag-entry", title: expected, expected, listing: true,
+    description: `The Linux flags page lists #${expected} with an enabled selector. The check leaves the flag at its default and does not test the feature.`,
+  };
+}
+
 const surfaces = [
   ["welcome-import", "/brave_welcome_page_strings.grdp", "Welcome import step"],
   ["settings-label", "/brave_settings_strings.grdp", "Settings"],
@@ -145,7 +160,7 @@ export function recipeFor(pr) {
       && paths.some((path) => path.endsWith(suffix)));
   if (matches.length > 1) return null;
   if (/\bremove\b/i.test(title) && !["news-nav", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
-  if (!matches.length) return mobile ? null : newSwitch(pr, paths) ?? labelChange(pr, paths);
+  if (!matches.length) return mobile ? null : newFlag(title, paths) ?? newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
   return { id, title: name, description, ...options };
 }

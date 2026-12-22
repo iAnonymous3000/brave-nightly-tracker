@@ -15,6 +15,7 @@ const verdicts = {
 
 const filters = [
   ["verified", "Verified", "This build passed the specific check shown on each PR. Review its platform, conditions and limits."],
+  ["limited", "Limited evidence", "A flag listing, an omitted setup step or an inconclusive check leaves the feature’s behavior unconfirmed."],
   ["code", "Code only", "Source-only assessment based on reviewed merges, complete file lists, maintainer labels or author statements."],
   ["untested", "Untested", "These merges are in the checked source. Open a PR for the suggested next test."],
 ];
@@ -87,7 +88,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               Check details <IconChevron />
             </button>
           )}
-          {filters.filter(([key]) => key !== "verified" || report || filter === key).map(([key, label, hint]) => (
+          {filters.filter(([key]) => filter === key || (key === "limited" ? counts.limited : key !== "verified" || report)).map(([key, label, hint]) => (
             <button key={key} type="button" aria-pressed={filter === key}
               aria-describedby={id + key} title={hint} onClick={() => onFilter(filter === key ? "" : key)}>
               {label} <span className="mono">{counts[key]}</span> {counts[key] === 1 ? "PR" : "PRs"}

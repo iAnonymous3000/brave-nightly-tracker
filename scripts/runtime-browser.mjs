@@ -14,7 +14,7 @@ import { probeAccountSearch, probeAliasPromo, probeWelcomeImport, seedImportSour
 import { probeNewsNavigation, probeWayback, probeReadingList } from "./probes/content-ui.mjs";
 import { probeLeoLayout, probeLeoTriggers, probeLeoFiles, probeWorkspaces } from "./probes/leo.mjs";
 import { probeTabReset, probeSharedDuplicate, tabFixtureOptions } from "./probes/tab-actions.mjs";
-import { probeLabel, probeNamedSwitch } from "./probes/labels.mjs";
+import { probeFlagEntry, probeLabel, probeNamedSwitch } from "./probes/labels.mjs";
 import { tabCycleMru, copyCleanSelection } from "./probes/shortcuts.mjs";
 
 const probes = {
@@ -40,6 +40,7 @@ const probes = {
   "get-started-switch": probeNamedSwitch,
   "content-switch": probeNamedSwitch,
   "settings-label": probeLabel,
+  "flag-entry": probeFlagEntry,
   "newtab-label": probeLabel,
   "leo-label": probeLabel,
   "pinned-tabs": probePinnedTabs,

@@ -1,9 +1,9 @@
 import { now, hour } from "../../tests/e2e/feed.js";
 import { generatedBatch } from "../../tests/e2e/runtime-feed.js";
-import { readRuntimeReport } from "./availability.js";
+import { availabilityGroup, readRuntimeReport } from "./availability.js";
 import { planImport, reviewViews } from "./review-queue.js";
 import { buildTestPlan, recipeFor, testBinding, MAX_GENERATED } from "./test-plan.js";
-import { probeLabel, probeNamedSwitch } from "../../scripts/probes/labels.mjs";
+import { probeFlagEntry, probeLabel, probeNamedSwitch } from "../../scripts/probes/labels.mjs";
 import { sanitizeScheduledScanArtifact } from "./scheduled-scan.js";
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now); });
@@ -187,5 +187,31 @@ test.each([
   Object.assign(feed.prs.find((row) => row.pr_number === 10), { title, file_paths: [path] });
   const spec = buildTestPlan(feed.prs).find((item) => item.id === id);
   Object.assign(feed.runtime_report.generated[0], { id, baseline, binding: testBinding(spec) });
-  expect(read(feed).checks.find((item) => item.id === id).status).toBe(expected);
+  const report = read(feed);
+  const result = report.checks.find((item) => item.id === id);
+  expect(result.status).toBe(expected);
+  expect(availabilityGroup({ ...result, runUrl: report.runUrl })).toBe("limited");
+});
+
+test.each(["Add kBraveNewTabFeature feature flag", "Expose brave-new-tab-feature flag to brave://flags"])(
+  "generates a read-only flags check for %s", async (title) => {
+    const [spec] = buildTestPlan([labelPr({ title, file_paths: ["browser/about_flags.cc"] })]);
+    expect(spec).toMatchObject({ action: "flag-entry", expected: "brave-new-tab-feature", listing: true });
+    expect(spec.flagId).toBeUndefined();
+    const evaluateAll = vi.fn().mockResolvedValueOnce([true]).mockResolvedValueOnce([false]).mockResolvedValueOnce([true, true]);
+    const page = {
+      goto: vi.fn(), close: vi.fn(async () => {}), url: () => "chrome://flags/",
+      locator: () => ({ first: () => ({ waitFor: vi.fn() }), evaluateAll }),
+    };
+    const context = { newPage: () => page };
+    expect((await probeFlagEntry(context, spec)).state).toBe("present");
+    expect(page.goto).toHaveBeenCalledWith("chrome://flags/", expect.any(Object));
+    expect(evaluateAll).toHaveBeenCalledWith(expect.any(Function), "brave-new-tab-feature");
+    expect((await probeFlagEntry(context, spec)).state).toBe("inconclusive");
+    expect((await probeFlagEntry(context, spec)).state).toBe("inconclusive");
+  });
+
+test.each(["Add kBraveAndroidFeature flag", "Enable brave-my-feature flag", "Expose brave-test#x flag",
+  "Add brave-test flag on Windows", "Remove brave-experiment flag"])("rejects ambiguous flag entry %s", (title) => {
+  expect(recipeFor(labelPr({ title, file_paths: ["browser/about_flags.cc"] }))).toBeNull();
 });

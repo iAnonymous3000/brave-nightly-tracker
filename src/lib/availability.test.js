@@ -69,7 +69,7 @@ test("a saved result survives import, reaches review prompts, and expires while 
   const feed = runtimeBatch();
   const saved = planImport(sanitizeScheduledScanArtifact(feed), empty());
   const active = view(saved);
-  expect(active.counts).toEqual({ code: 1, untested: 1, verified: 6 });
+  expect(active.counts).toEqual({ code: 1, untested: 1, verified: 6, limited: 1 });
   const pr = row(active.all, 42698);
   expect(buildLeoReviewPrompt([pr])).toContain(active.runtime.runUrl);
   expect(pr.availability.status).toBe("flag");

@@ -64,3 +64,25 @@ export async function probeNamedSwitch(context, spec) {
   }
   return { state: "inconclusive", detail: "The named switch could not be verified." };
 }
+
+export async function probeFlagEntry(context, spec) {
+  let page;
+  try {
+    page = await context.newPage();
+    await page.goto("chrome://flags/", { waitUntil: "domcontentloaded" });
+    const controls = page.locator("flags-experiment select[data-internal-name]");
+    await controls.first().waitFor({ state: "attached", timeout: 5000 });
+    const entries = await controls.evaluateAll((elements, expected) => elements
+      .filter((element) => element.dataset.internalName === expected)
+      .map((element) => !element.disabled && element.checkVisibility({ checkVisibilityCSS: true })
+        && element.getBoundingClientRect().width > 0 && /^Default\b/.test(element.value)), spec.expected);
+    if (page.url() === "chrome://flags/" && entries.length === 1 && entries[0]) {
+      return { state: "present", detail: "The exact experiment has a visible, usable selector at its default." };
+    }
+  } catch {
+    // No entry, a disabled control and an incomplete render are all inconclusive.
+  } finally {
+    await page?.close().catch(() => {});
+  }
+  return { state: "inconclusive", detail: "Could not establish a unique, selectable flag entry." };
+}

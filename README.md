@@ -2,7 +2,7 @@
 
 [Open the tracker](https://ianonymous3000.github.io/brave-nightly-tracker/) · [Daily collector](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/scheduled-scan.yml) · [Feed health](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/monitor.yml) · [Pages releases](https://github.com/iAnonymous3000/brave-nightly-tracker/actions/workflows/deploy-pages.yml)
 
-An independent review queue for public [brave-core](https://github.com/brave/brave-core) pull requests. It checks which merges reached a named Nightly release and exercises selected behaviors in the official Linux desktop browser. A merge by itself cannot show what users can actually do.
+An independent review queue for public [brave-core](https://github.com/brave/brave-core) pull requests. It checks which merges reached a named Nightly release and generates and runs checks in official Linux and Android Nightly builds. A merge by itself cannot show what users can actually do.
 
 ## Daily review
 
@@ -23,36 +23,53 @@ The keyboard help lists shortcuts. Search with `/` and move with `j` or `k`. Sel
 
 ## Feature availability
 
-Open **Check details** for the build, test conditions, observations, reviewed PR links and the exact Actions run attempt. The summary counts browser checks. The **Code only** and **Untested** filters count individual PRs in the checked source, including maintenance. A single check can cover several related PRs.
+Open **Check details** and filter by result or platform. Each check names the behavior, conditions, linked PRs and exact Actions run attempt. The summary counts browser checks. The **Verified**, **Limited evidence**, **Code only** and **Untested** filters below it count individual PRs. A single behavior can cover several merges. Flag listings, skipped onboarding steps and inconclusive results are grouped under **Limited evidence**.
 
 | Result | Evidence |
 | --- | --- |
-| Available by default | The named behavior worked in a clean profile with default feature flags. |
-| Setting off by default | The control was present and initially off. Both choices persisted after reloading Settings. |
-| Flag required | The behavior was absent by default, worked after enabling one flag, and was absent with that flag disabled. |
-| Check inconclusive | The page, control or expected behavior could not be verified consistently. Inspect the observations and run logs. |
-| Code only | A maintainer label, explicit author statement or reviewed merge indicates no user-facing change in this PR. This is a source assessment. |
-| Runtime untested | The exact merge is included but no matching browser observation or code-only assessment is available. |
+| Available by default | The named behavior worked with default feature flags in the specified test environment. |
+| Setting off by default | The control was initially off. The details distinguish reading a switch from testing its effect. |
+| Flag required | The behavior was absent by default, worked with the specified flag enabled and was absent with it disabled. |
+| Setup required | The result depended on a fixture such as an empty import source or an Android screen lock. |
+| Flag entry only | The experiment appeared in the flags page. Its underlying behavior is untested. |
+| Not observed in setup | The complete Android onboarding flow omitted this step. Another experiment group could see it. |
+| Check inconclusive | The runner could not verify a consistent result. Check the run logs. |
+| Code only | Source evidence indicates a tooling change, unused code or other work without a user-facing change in this merge. |
+| Runtime untested | The merge is included but has no matching observation or code-only assessment. Each PR includes a suggested next check. |
 
-The daily job checks the official x64 Debian package for the same public Nightly tag as the source verifier. It verifies the GitHub release asset size and SHA-256, package name, version, architecture and the running browser's Nightly identity. It extracts the package on the runner without installing it and uses its launcher under Xvfb. Tests use disposable en-US profiles with external web requests blocked, first-run prompts suppressed and sync disabled. The runner changes real `brave://flags` controls one at a time and verifies each selection after a full browser restart. It publishes observations and provenance without saving profiles.
+### How new tests are created
 
-[Reviewed checks](src/lib/availability.js) cover the Welcome screen, Shields navigation, site exception layout, the shared pinned tabs preference, the new tab Recap menu and the Recap card in a short window. Results cover only the described behavior. For example, a saved switch does not establish that pins move between windows. The checks cannot establish automatic onboarding, account-specific rollouts, regional experiments, behavior in a customized profile or availability on other operating systems.
+Every daily scan [builds a test plan](src/lib/test-plan.js) for the rolling queue after the source checks. A PR needs a verified merge on the release tag, a matching platform and no reported revert. The generator checks intent and changed paths. It combines identical actions and records the exact merge for every match. Six [standing checks](src/lib/availability.js) continue to run when their original PRs leave the queue.
 
-Each published result belongs to a single scan, browser commit, core tag and release version. An individual PR also needs its exact reviewed merge and no reported revert. Checks can continue after their PRs leave the rolling window. Evidence expires after 36 hours. If a package cannot be verified or the browser fails, the source queue can still advance. The runtime health job fails and the tracker withholds unsupported claims.
+For example, an unambiguous quoted label replacement in a supported strings file generates a check for the new text and the disappearance of its predecessor. A named switch on a supported Settings page generates a visibility and initial-value check. A named experiment added to the desktop flags registry generates a read-only check for the exact entry. Other changes can select a reviewed interaction such as cycling through tabs, testing Leo input with synthetic files or opening an Android settings page. The generator runs up to 48 cases per scan, in PR number order. Unrecognized flows need a new reviewed interaction. The tracker never executes instructions, selectors, URLs or code from PR text.
 
-### Adding a browser check
+The Scheduled Scan artifact contains `test-plan.json` with the selected cases, exact merges and remaining test suggestions. To preview the plan offline from a published snapshot, run the following command.
 
-1. Specify the exact user action and observable outcome. Review the merge, platform and any flag control in the public source.
-2. Add a small function in [scripts/probes](scripts/probes), register it in [runtime-browser.mjs](scripts/runtime-browser.mjs) and add the fixed PR, merge and flag identifiers to [the registry](src/lib/availability.js). Never run instructions or selectors supplied by PR text.
-3. Verify a working page before recording absence. A missing selector or timeout is inconclusive. Include both positive and negative controls for a flag. Update the fixtures, classification tests and browser tests.
-4. Dispatch **Scheduled Scan** on the test branch. Confirm the package identity and each observation in Actions, then inspect `queue-snapshot.json` in the artifact. Only main publishes to `scan-data`.
+```sh
+npm run --silent plan:tests -- --snapshot data/queue-snapshot.json
+```
+
+### What the tests establish
+
+Both packages must match the same public release. The runner checks GitHub release metadata, package size, SHA-256 and installed or running identity. On Linux x64 it extracts the Debian package, runs under Xvfb and blocks external web requests in disposable en-US profiles. Native shortcut checks use a dedicated virtual display. Tab actions use a temporary extension with no permissions. Some checks open internal pages directly, so they do not prove that a user would encounter the page automatically.
+
+When a mobile case matches, the Android x64 APK runs on a wiped Android 15 emulator in a network namespace with only loopback access. It declines optional diagnostics and checks native controls and internal pages. An emulator result cannot establish behavior on every phone. No test uses personal profiles, real accounts, funds or live model prompts. Results do not establish regional rollouts, iOS behavior or feature parity across operating systems.
+
+Flag comparisons use real `brave://flags` controls and verify their selections after restarting Nightly. A missing selector or timeout cannot establish absence. A report belongs to one batch, release version, browser commit and core tag. The reader reconstructs the plan and checks the evidence against each expected merge and assertion. Results expire after 36 hours. The queue can still advance if a package or test fails. The health checks flag incomplete evidence and withhold unsupported claims.
+
+### Adding a new interaction
+
+1. Identify a specific user action and observable outcome. Check the platform, changed paths and any flag control in the public source.
+2. Add the narrow intent and path match in [the planner](src/lib/test-plan.js). For Linux, register a function from [scripts/probes](scripts/probes) in [runtime-browser.mjs](scripts/runtime-browser.mjs). For Android, extend [the emulator checks](scripts/android).
+3. Test successful and ambiguous matches, including opposite intent and other platforms. Require working positive and negative controls for a flag. Update the fixtures and browser tests.
+4. Dispatch **Scheduled Scan** on a test branch. Use `desktop` or `android` to diagnose one target, then inspect the full run and its artifact. Only main publishes to `scan-data`. Main always runs all applicable targets.
 
 ## What to trust
 
 - A milestone records development intent. A later milestone change need not erase the earlier observation.
 - Features, fixes, platforms and priorities are heuristic. A matching file path does not establish user impact. The classifier considers explicit maintenance labels, author statements, complete file evidence, test paths, reverts and uplift references.
 - The build verifier resolves the public Nightly release, browser commit, its manifest, core tag and each matched PR merge commit. **Included** requires the merge on the tag’s history. **After** requires a proven descendant. Unresolved revisions, divergent branches and unavailable sources remain unknown. An equivalent cherry-pick can have a different SHA.
-- Assets identify listed packages. Automated results describe a tested Linux build. Separately reported observations require a platform, version, flag configuration, timestamp and source comment on the same PR.
+- Assets identify listed packages. Each observation applies to its named platform and build. Separately reported observations require a platform, version, flag configuration, timestamp and source comment on the same PR.
 - The [small historical evaluation](src/fixtures/editorial-holdout.json) has 12 manually labeled review candidates and 12 maintenance PRs. The current rules retain 12 candidates and suppress six maintenance items. The prior rules retained 11 and suppressed eight. These are measurements on a specific sample. Keep inspecting excluded items and evaluate new rules on fresh samples.
 
 ## Failure and recovery
@@ -83,7 +100,7 @@ If collection fails, inspect the retained workflow diagnostics, repair the cause
 
 ## Development and release
 
-Use Node.js 24 and npm.
+Use Node.js 24, npm and Python 3.11 or newer.
 
 ```sh
 npm ci
@@ -95,6 +112,7 @@ Open [localhost](http://localhost:5173/). To reproduce the release checks, run t
 
 ```sh
 npm run check
+python3 -B -m unittest discover -s scripts/android
 PLAYWRIGHT_DIST=1 npm run test:e2e
 ```
 

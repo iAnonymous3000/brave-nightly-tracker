@@ -141,6 +141,7 @@ export function availabilityFor(pr, report) {
   return { status: "untested", group: scope.group, description: "No matching browser result. " + scope.description };
 }
 
-export function positiveObservation(result) {
-  return Boolean(result?.runUrl && ["default", "flag", "setup", "setting", "listed"].includes(result.status));
+export function availabilityGroup(result) {
+  if (!result?.runUrl) return result?.status;
+  return ["default", "flag", "setting", "setup"].includes(result.status) ? "verified" : "limited";
 }

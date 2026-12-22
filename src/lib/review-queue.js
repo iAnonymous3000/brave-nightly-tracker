@@ -4,7 +4,7 @@ import {
   prMatchesQuery, refreshHeuristicClassification, sortPRs,
 } from "./tracker-core.js";
 import { editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
-import { readRuntimeReport, availabilityFor, positiveObservation } from "./availability.js";
+import { readRuntimeReport, availabilityFor, availabilityGroup } from "./availability.js";
 import { sanitizeStoredRecords } from "./queue-state.js";
 
 export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
@@ -134,15 +134,15 @@ export function reviewViews(records, coverage, now = new Date()) {
     }
   }
   const candidates = new Set(recent.map((pr) => pr.pr_number));
-  const counts = { code: 0, untested: 0, verified: 0 };
+  const counts = { code: 0, untested: 0, verified: 0, limited: 0 };
   const all = records.map((pr) => {
     // Never take derived state from a cached row. A manual scan, newer
     // build, reported revert or aged-out observation can change the result.
     const current = candidates.has(pr.pr_number) && !reverted.has(pr.pr_number)
       && sameRelease(verifiedBuildEvidence(pr));
     const availability = current ? availabilityFor(pr, report) : null;
-    if (Object.hasOwn(counts, availability?.status)) counts[availability.status]++;
-    if (positiveObservation(availability)) counts.verified++;
+    const key = availabilityGroup(availability);
+    if (Object.hasOwn(counts, key)) counts[key]++;
     return { ...pr, availability, revert_pr_numbers: reverted.get(pr.pr_number) ?? [] };
   });
   const byId = new Map(all.map((pr) => [pr.pr_number, pr.availability]));
