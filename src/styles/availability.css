@@ -71,7 +71,16 @@
   .availability { font-size: var(--fs-meta); }
   .availability__counts, .availability__heading { column-gap: var(--s-2); }
   .availability button { padding-inline: var(--s-1); }
-  .availability button[aria-expanded] { padding-inline: 0; }
+  .availability__actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr);
+  }
+  .availability button[aria-expanded] { grid-column: 1 / -1; padding-inline: 0; justify-self: start; }
+  .availability button[aria-pressed] { justify-content: center; }
+  .availability button[aria-pressed]:last-child:nth-child(4) { grid-column: 1 / -1; }
+  .availability__choose label { width: 100%; justify-content: space-between; }
+  .availability__choose select { width: 70%; }
 }
 
 .runtime-result[data-outcome="default"] { color: var(--ok); }

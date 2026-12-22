@@ -133,6 +133,9 @@ test("a flag independent fix requires all three conditions", () => {
 });
 
 test.each([
+  ["[AI Chat] Never open the @ and / menus for typed triggers", "app/filter_menu/query.ts"],
+  ["[AI Chat] Open menus for typed triggers for Windows", "app/filter_menu/query.ts"],
+  ["[Linux] Support brave://recap WebUI", "browser/ui/webui/brave_recap/brave_recap_ui.cc"],
   ["[Windows] Add the Spaces button", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
   ["Remove the Spaces button", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
   ["Hide the Spaces button on Linux", "browser/ui/views/frame/brave_tab_strip_region_view.cc"],
@@ -214,4 +217,12 @@ test.each(["Add kBraveNewTabFeature feature flag", "Expose brave-new-tab-feature
 test.each(["Add kBraveAndroidFeature flag", "Enable brave-my-feature flag", "Expose brave-test#x flag",
   "Add brave-test flag on Windows", "Remove brave-experiment flag"])("rejects ambiguous flag entry %s", (title) => {
   expect(recipeFor(labelPr({ title, file_paths: ["browser/about_flags.cc"] }))).toBeNull();
+});
+
+test("a check cannot inherit a prior outcome if its conditions change", () => {
+  const [spec] = buildTestPlan([labelPr()]);
+  for (const change of [{ fixture: "screen-lock" }, { independent: true }, { conditional: true },
+    { listing: true }, { setting: true }, { flagId: "brave-recap" }]) {
+    expect(testBinding({ ...spec, ...change })).not.toBe(testBinding(spec));
+  }
 });

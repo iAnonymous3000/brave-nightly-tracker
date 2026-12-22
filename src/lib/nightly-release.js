@@ -21,8 +21,20 @@ export function snapshotRelease(snapshot) {
   return { version, release_url, browser_sha, tag_sha, published_at };
 }
 
-export async function linuxNightlyAsset(snapshot, { fetchImpl = fetch, token } = {}) {
+export function linuxNightlyAsset(snapshot, options) {
+  return nightlyAsset(snapshot, "Linux", options);
+}
+
+export function androidNightlyAsset(snapshot, options) {
+  return nightlyAsset(snapshot, "Android", options);
+}
+
+async function nightlyAsset(snapshot, platform, { fetchImpl = fetch, token } = {}) {
   const proof = snapshotRelease(snapshot);
+  if (!snapshot.prs.some((pr) => {
+    const evidence = verifiedBuildEvidence(pr);
+    return evidence?.status === "included" && evidence.release_platforms?.includes(platform);
+  })) throw new Error("No verified " + platform + " release.");
   const { version, release_url, published_at } = proof;
   const headers = { Accept: "application/vnd.github+json" };
   if (token) headers.Authorization = "Bearer " + token;
@@ -36,14 +48,14 @@ export async function linuxNightlyAsset(snapshot, { fetchImpl = fetch, token } =
     || typeof release.name !== "string" || !release.name.startsWith("Nightly " + version + " ")) {
     throw new Error("Release metadata does not match the checked Nightly.");
   }
-  const name = "brave-browser-nightly_" + version.slice(1) + "_amd64.deb";
+  const name = platform === "Android" ? "BraveMonox64.apk" : "brave-browser-nightly_" + version.slice(1) + "_amd64.deb";
   const url = releases + "/download/" + version + "/" + name;
   const matches = release.assets.filter((item) => item.name === name);
   const [asset] = matches;
   if (matches.length !== 1 || asset.browser_download_url !== url || asset.state !== "uploaded"
     || !Number.isSafeInteger(asset.size) || asset.size < 1 || asset.size > 512 * 1024 * 1024
     || typeof asset.digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(asset.digest)) {
-    throw new Error("Missing or invalid Linux amd64 Nightly asset or SHA-256.");
+    throw new Error("Missing or invalid " + platform + " x64 Nightly asset or SHA-256.");
   }
   return { ...proof, asset_url: url, sha256: asset.digest.slice(7), size: asset.size };
 }

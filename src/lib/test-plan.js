@@ -150,18 +150,23 @@ function labelChange(pr, paths) {
 export function recipeFor(pr) {
   const paths = Array.isArray(pr.file_paths) ? pr.file_paths : [];
   const title = String(pr.title || "").slice(0, 300);
-  if (!paths.length || /\b(?:ios|ipad|iphone|macos|win32|windows.only|tests?.only|revert|uplift|backport)\b/i.test(title)
-    || /\[(?:win|windows|mac|macos)\]|^(?:win|windows|mac):|\bon (?:windows|mac)\b/i.test(title)
+  if (!paths.length || paths.some((path) => typeof path !== "string")
+    || /\b(?:ios|ipad|iphone|macos|win32|windows|mac|tests?.only|revert|uplift|backport)\b/i.test(title)
+    || /\[win\]|^win:|\b(?:on|for) win\b/i.test(title)
     || /\b(?:disable|prevent|revert|back out|hide|stop|undo|do not|no longer|drop|delete)\b/i.test(title)
     || codeOnlyReason(pr) || ["revert", "uplift"].includes(editorialFor(pr).type)) return null;
   const mobile = /\bandroid\b/i.test(title);
+  if (/\b(?:don['’]t|never|without|disallow|block|suppress)\b/i.test(title)
+    && !/^\[TabCycling\] Don['’]t promote tabs the cycle passes through\.?$/i.test(title)) return null;
   const matches = recipes.filter(([, pattern, suffix, , , options]) =>
-    (!mobile || options?.platform === "Android") && pattern.test(title)
+    (options?.platform === "Android" ? mobile || paths.some((path) => /(?:^|\/)android\//i.test(path)) : !mobile)
+      && pattern.test(title)
       && paths.some((path) => path.endsWith(suffix)));
   if (matches.length > 1) return null;
   if (/\bremove\b/i.test(title) && !["news-nav", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
   if (!matches.length) return mobile ? null : newFlag(title, paths) ?? newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
+  if (options?.platform === "Android" && /\b(?:desktop|linux)\b/i.test(title)) return null;
   return { id, title: name, description, ...options };
 }
 
@@ -192,7 +197,8 @@ export function buildTestPlan(prs) {
 }
 
 export function testBinding(spec) {
-  return JSON.stringify([1, spec.id, spec.platform, spec.merges, spec.expected ?? null, spec.previous ?? null]);
+  return JSON.stringify([1, spec.id, spec.platform, spec.merges, spec.expected ?? null, spec.previous ?? null,
+    spec.flagId ?? null, spec.fixture ?? null, !!spec.setting, !!spec.independent, !!spec.conditional, !!spec.listing]);
 }
 
 // Keep only the bounded source inputs that generated checks. Manual scans

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { buffer } from "node:stream/consumers";
-import { checkNightlyVersion, linuxNightlyAsset, snapshotRelease, verifiedPackage } from "./nightly-release.js";
+import { androidNightlyAsset, checkNightlyVersion, linuxNightlyAsset, snapshotRelease, verifiedPackage } from "./nightly-release.js";
 
 const version = "v1.104.16";
 const filename = "brave-browser-nightly_1.104.16_amd64.deb";
@@ -81,5 +81,19 @@ test("the executable must report the exact checked Brave version", () => {
     "Brave Browser 160.1.104.16", "Brave Browser Nightly 160.1.104.160 nightly", "Chromium 1.104.16",
   ]) {
     expect(() => checkNightlyVersion(text, version)).toThrow();
+  }
+});
+
+test("the Android emulator requires its own exact APK and an included Android release", async () => {
+  const apk = { ...asset, name: "BraveMonox64.apk", browser_download_url: assetUrl.replace(filename, "BraveMonox64.apk") };
+  const android = { ...snapshot, prs: [{ ...row, build_evidence: { ...proof, release_platforms: ["Linux", "Android"] } }] };
+  const request = (assets) => ({ fetchImpl: async () => Response.json({ ...release, assets }) });
+  await expect(androidNightlyAsset(snapshot, request([apk]))).rejects.toThrow("Android");
+  await expect(androidNightlyAsset(android, request([asset, apk]))).resolves.toMatchObject({
+    version, asset_url: apk.browser_download_url, sha256: apk.digest.slice(7),
+  });
+  for (const assets of [[asset], [apk, apk], [{ ...apk, browser_download_url: assetUrl }],
+    [{ ...apk, digest: undefined }], [{ ...apk, name: "BraveMonoarm64.apk" }]]) {
+    await expect(androidNightlyAsset(android, request(assets))).rejects.toThrow();
   }
 });
