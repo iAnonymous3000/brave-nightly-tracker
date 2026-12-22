@@ -134,7 +134,7 @@ test("Linux checks expose their controls and match the correct PR badges", async
   const panel = availability(page);
   await expect(panel).toContainText("Linux desktop · v1.104.16 · fresh profile");
   const counts = panel.getByRole("group", { name: "Feature checks" });
-  for (const text of ["3 By default", "1 Setting off", "1 Flag", "1 Inconclusive"]) {
+  for (const text of ["By default 3", "Setting off 1", "Flag required 1", "Inconclusive 1"]) {
     await expect(counts).toContainText(text);
   }
   const toggle = button(panel, "Check details");
@@ -156,6 +156,7 @@ test("Linux checks expose their controls and match the correct PR badges", async
   await button(page, /All activity/).click();
   await expect(badge(page, 42557)).toHaveText("Available by default · Linux");
   await expect(badge(page, 42842)).toHaveText("Setting off by default · Linux");
+  await expect(page.getByRole("group", { name: /^PR 42842:/ })).toContainText("PR #42889 later turned the setting off");
   await expect(badge(page, 42889)).toHaveText("Setting off by default · Linux");
   await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
   await expect(badge(page, 42849)).toHaveText("Check inconclusive · Linux");

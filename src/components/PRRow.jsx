@@ -359,7 +359,10 @@ const PRRow = React.memo(function PRRow({
   const related = pr.related_prs || [];
   const build = verifiedBuildEvidence(pr);
   const prUrl = `${CORE_URL}/pull/${pr.pr_number}`;
-  const { summary, detailExcerpt } = rowCopy(pr, expanded);
+  const { summary: originalSummary, detailExcerpt } = rowCopy(pr, expanded);
+  const summary = pr.availability?.id === "pinned-tabs" && pr.availability.status === "setting"
+    ? "PR #42889 later turned the setting off by default. The switch is available under Appearance → Tabs."
+    : originalSummary;
   const observations = runtimeObservationsFor(pr);
   const detailId = `pr-detail-${pr.pr_number}`;
   const mergedDay = formatDay(pr.merged_at_full || pr.merged_at);
@@ -403,6 +406,7 @@ const PRRow = React.memo(function PRRow({
           unseen ? "unread" : null,
           type,
           status,
+          pr.availability && runtimeLabels[pr.availability.status],
           needsReview && !reviewed ? "needs review" : null,
         ].filter(Boolean).join(", ")}
         onFocusCapture={() => onActivate(pr.pr_number)}
@@ -441,7 +445,9 @@ const PRRow = React.memo(function PRRow({
               <b>{category.short}</b>
               {showChannel && <span>{pr.milestone || "No milestone"}</span>}
               <span className="change__type" data-type={type}>{type}</span>
-              <span title="Inferred from the PR title, labels and paths">{platforms.join(", ") || "Platform unclear"}</span>
+              {(platforms.length > 0 || !pr.availability?.platform) && (
+                <span title="Inferred from the PR title, labels and paths">{platforms.join(", ") || "Platform unclear"}</span>
+              )}
               <span className="change__status" data-status={status}>
                 {status}{build && status !== "Revert reported" && <span className="mono"> {build.version}</span>}
               </span>

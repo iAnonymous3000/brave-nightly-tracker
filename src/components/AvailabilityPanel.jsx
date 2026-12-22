@@ -6,7 +6,7 @@ import "../styles/availability.css";
 const verdicts = {
   default: "By default",
   setting: "Setting off",
-  flag: "Flag",
+  flag: "Flag required",
   inconclusive: "Inconclusive",
 };
 
@@ -63,7 +63,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               <span>{report.checks.length} checks</span>
               {Object.entries(verdicts).map(([key, label]) => {
                 const count = report.checks.filter((check) => check.status === key).length;
-                return <span key={key}><strong data-verdict={count ? key : undefined}>{count}</strong> {label}</span>;
+                return <span key={key}>{label} <strong data-verdict={count ? key : undefined}>{count}</strong></span>;
               })}
             </div>
           )}
@@ -78,7 +78,7 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
           {filters.map(([key, label, hint]) => (
             <button key={key} type="button" aria-pressed={filter === key}
               aria-describedby={id + key} title={hint} onClick={() => onFilter(filter === key ? "" : key)}>
-              {label} <span className="mono">{counts[key]}</span> PRs
+              {label} <span className="mono">{counts[key]}</span> {counts[key] === 1 ? "PR" : "PRs"}
             </button>
           ))}
         </div>
