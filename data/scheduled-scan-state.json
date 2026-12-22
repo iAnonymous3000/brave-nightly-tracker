@@ -2,8 +2,8 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-12-22T20:35:43.623Z",
-  "last_successful_scan_at": "2026-12-22T20:35:43.623Z",
+  "last_attempted_scan_at": "2026-12-22T21:19:24.923Z",
+  "last_successful_scan_at": "2026-12-22T21:19:24.923Z",
   "records": [
     {
       "pr_number": 42922,
@@ -28985,7 +28985,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"[ads] Fix flaky BraveAdsTabHelperPinnedRetryDelayTest.CancelsPendingRetryTimerOnNavigationToIneligiblePage\",[],\"1.104.x - Nightly\",\"The test's retry delay was short enough to elapse before the next navigation committed on slow bots, so the retry legitimately fired before it could be cancelled. Use a delay long enough that it never fires during the test, and check whether the retry is pending instead of waiting on real time. No behavioral changes...\",\"2\",[\"browser/brave_ads/tabs/ads_tab_helper.h\",\"browser/brave_ads/tabs/ads_tab_helper_browsertest.cc\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 41948,
@@ -29038,7 +29038,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"[ads] Test search result ad conversions with the real ads service\",[\"feature/ads\",\"pr/risk/dependencies\"],\"1.104.x - Nightly\",\"Search result ad conversions were only tested against a mocked ads service, so nothing checked that clicking an ad and then reaching the advertiser's page actually sends a conversion. These tests run the real ads service, click an ad, visit the conversion page, and watch for the conversion request, including on sing...\",\"9\",[\"browser/brave_ads/creatives/search_result_ad/BUILD.gn\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_conversion_interactive_uitest.cc\",\"browser/brave_ads/creatives/search_result_ad/DEPS\",\"browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_tab_helper_browsertest.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.cc\",\"browser/brave_ads/creatives/search_result_ad/test/creative_search_result_ad_test_util.h\",\"test/data/brave_ads/creative_search_result_ad_with_conversion.html\",\"test/data/brave_ads/single_page_application_conversion.html\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42927,
@@ -29077,7 +29077,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"Drop the `none_as_absent_optional` patch for the old IDL parser\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63057 With the News and Wallet schemas ported to WebIDL, no schema uses anymore, so no longer needs to read it. The WebIDL override and the patch keep handling it for the ported schemas.\",\"2\",[\"patches/tools-json_schema_compiler-idl_schema.py.patch\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42900,
@@ -29149,7 +29149,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"Wallet: port the IDL schemas to WebIDL\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63021 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports the Wallet schemas, including Polkadot's, to , and updates the references to them. The generated C++ is unchanged apart from comments (see belo...\",\"28\",[\"components/brave_wallet/api/asset_ratio.webidl\",\"components/brave_wallet/api/asset_ratio.idl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.webidl\",\"components/brave_wallet/browser/cardano/cardano_rpc_blockfrost_api.idl\",\"components/brave_wallet/browser/simulation_responses.webidl\",\"components/brave_wallet/browser/simulation_responses.idl\",\"components/brave_wallet/browser/swap_responses.webidl\",\"components/brave_wallet/browser/swap_responses.idl\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42897,
@@ -29202,7 +29202,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"News: port the IDL schemas to WebIDL\",[\"pr/chromium-overrides\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63018 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports , and to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface (types-only schem...\",\"10\",[\"components/brave_news/api/combined_feed.webidl\",\"components/brave_news/api/publisher.webidl\",\"components/brave_news/api/combined_feed.idl\",\"components/brave_news/api/publisher.idl\",\"components/brave_news/api/topics.webidl\",\"components/brave_news/api/topics.idl\",\"components/brave_news/api/BUILD.gn\",\"chromium_src/tools/json_schema_compiler/web_idl_schema.py\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42916,
@@ -29242,7 +29242,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"[Wallet] Use whole milliseconds for wallet_getPermissions date\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\"],\"1.104.x - Nightly\",\"returned a microsecond-precision wall-clock timestamp, finer than , to any page. Return whole milliseconds instead. Part of https://github.com/brave/brave-browser/issues/62788\",\"2\",[\"components/brave_wallet/common/value_conversion_utils.cc\",\"components/brave_wallet/common/value_conversion_utils_unittest.cc\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42917,
@@ -29326,7 +29326,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"adblock-rust v0.14.0\",[\"pr/risk/dependencies\",\"pr/risk/privacy-promises-affected\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/62983 full changelog: https://github.com/brave/adblock-rust/blob/master/CHANGELOG.md\",\"78\",[\"components/brave_shields/core/browser/ad_block_service.cc\",\"components/brave_shields/core/browser/ad_block_service.h\",\"components/brave_shields/core/common/adblock/rs/src/convert.rs\",\"components/brave_shields/core/common/adblock/rs/src/engine.rs\",\"components/brave_shields/core/browser/ad_block_engine.h\",\"components/brave_shields/core/common/adblock/rs/src/lib.rs\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.cc\",\"components/brave_shields/core/browser/ad_block_engine_wrapper.h\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42697,
@@ -29392,7 +29392,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"[Polkadot] [Wallet] add dapp signing flow for Polkadot web3\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\",\"pr/risk/funds\",\"pr/risk/security\"],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/62950 Adds the required UI and JS-side support for signing Polkadot dapp requests. |Pending Transaction|Transaction Details| |--|--| |<img width=\\\"296\\\" height=\\\"486\\\" alt=\\\"image\\\" src=\\\"https://github.com/user-attachments/assets/bd79c0c9-2d40-4dba-b6aa-94dcd3e47a69...\",\"20\",[\"components/brave_wallet_ui/components/extension/sign-panel/sign_polkadot_tx_panel.tsx\",\"components/brave_wallet_ui/components/extension/pending_sign_polkadot_tx_requests_panel/pending_sign_polkadot_tx_requests_panel.stories.tsx\",\"components/brave_wallet_ui/common/slices/endpoints/transaction.endpoints.ts\",\"components/brave_wallet/renderer/js_polkadot_injected.cc\",\"components/brave_wallet_ui/components/extension/pending_sign_polkadot_tx_requests_panel/pending_sign_polkadot_tx_requests_panel.tsx\",\"components/brave_wallet_ui/common/hooks/use_sign_polkadot_tx_queue.tsx\",\"components/brave_wallet_ui/components/extension/sign-panel/style.ts\",\"browser/brave_wallet/polkadot_provider_renderer_browsertest.cc\"]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 42923,
@@ -29421,7 +29421,7 @@
       "classifier_source": "heuristic",
       "classification_input_hash": "[2,\"Revert/40777 58345 forgetful browser cleanup fails for tabs opened within the 5s startup window new 1.103.x\",[],\"1.103.x - Beta\",\"Reverts the https://github.com/brave/brave-core/pull/40777 Reverts https://github.com/brave/brave-core/pull/42646 (which was uplifted) as that crash appeared because we skipped opening tabs on browser start in result of https://github.com/brave/brave-core/pull/40777 Test plan Follow the steps outlined in the https:/...\",\"\",[]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
-      "last_scanned_at": "2026-12-22T20:35:43.623Z"
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     },
     {
       "pr_number": 41748,
@@ -29900,63 +29900,103 @@
       "classification_input_hash": "[2,\"Reject scriptlet rules from the element picker (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42883 Resolves https://github.com/brave/brave-browser/issues/63008 Resolves https://github.com/brave/internal/issues/1971 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #...\",\"\",[]]",
       "first_seen_at": "2026-12-22T20:35:43.623Z",
       "last_scanned_at": "2026-12-22T20:35:43.623Z"
+    },
+    {
+      "pr_number": 42899,
+      "title": "Query filter: port the IDL schema to WebIDL",
+      "author": "szilardszaloki",
+      "merged_at": "2026-12-22",
+      "merged_at_full": "2026-12-22T20:37:25.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2026-12-22T20:37:30.000Z",
+      "url": "https://github.com/brave/brave-core/pull/42899",
+      "labels": [],
+      "milestone": "1.104.x - Nightly",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/63020 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports to , and fixes the file name in the comment that refers to it. The generated C++ is unchanged. The file ends with an empty and a with one . rej...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42899",
+      "file_evidence_complete": true,
+      "files_truncated": false,
+      "nightly_intent_observed_at": "2026-12-22T21:19:24.923Z",
+      "nightly_intent_milestone": "1.104.x - Nightly",
+      "changed_files_count": 3,
+      "observed_files_count": 3,
+      "key_paths": [
+        "components/query_filter/common/schema.webidl",
+        "components/query_filter/browser/query_filter_data.h",
+        "components/query_filter/common/BUILD.gn"
+      ],
+      "file_paths": [
+        "components/query_filter/browser/query_filter_data.h",
+        "components/query_filter/common/BUILD.gn",
+        "components/query_filter/common/schema.webidl"
+      ],
+      "category": "Other",
+      "impact": "medium",
+      "summary": "Query filter: port the IDL schema to WebIDL.",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[2,\"Query filter: port the IDL schema to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63020 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports to , and fixes the file name in the comment that refers to it. The generated C++ is unchanged. The file ends with an empty and a with one . rej...\",\"3\",[\"components/query_filter/common/schema.webidl\",\"components/query_filter/browser/query_filter_data.h\",\"components/query_filter/common/BUILD.gn\"]]",
+      "first_seen_at": "2026-12-22T21:19:24.923Z",
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
+    },
+    {
+      "pr_number": 42893,
+      "title": "Account: port the IDL schemas to WebIDL",
+      "author": "szilardszaloki",
+      "merged_at": "2026-12-22",
+      "merged_at_full": "2026-12-22T20:36:16.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2026-12-22T20:36:37.000Z",
+      "url": "https://github.com/brave/brave-core/pull/42893",
+      "labels": [],
+      "milestone": "1.104.x - Nightly",
+      "body_excerpt": "- Resolves https://github.com/brave/brave-browser/issues/63014 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports Brave Account's schemas to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42893",
+      "file_evidence_complete": true,
+      "files_truncated": false,
+      "nightly_intent_observed_at": "2026-12-22T21:19:24.923Z",
+      "nightly_intent_milestone": "1.104.x - Nightly",
+      "changed_files_count": 13,
+      "observed_files_count": 13,
+      "key_paths": [
+        "components/brave_account/endpoints/service_token_bodies.webidl",
+        "components/brave_account/endpoints/verify_init_bodies.webidl",
+        "components/brave_account/endpoints/BUILD.gn",
+        "components/brave_account/endpoints/login_init_bodies.webidl",
+        "components/brave_account/endpoints/password_init_bodies.webidl",
+        "components/brave_account/endpoints/verify_complete_bodies.webidl",
+        "components/brave_account/endpoints/login_finalize_bodies.webidl",
+        "components/brave_account/endpoints/password_finalize_bodies.webidl"
+      ],
+      "file_paths": [
+        "components/brave_account/endpoints/BUILD.gn",
+        "components/brave_account/endpoints/accounts_delete_bodies.webidl",
+        "components/brave_account/endpoints/auth_validate_bodies.webidl",
+        "components/brave_account/endpoints/error_body.webidl",
+        "components/brave_account/endpoints/login_finalize_bodies.webidl",
+        "components/brave_account/endpoints/login_init_bodies.webidl",
+        "components/brave_account/endpoints/password_finalize_bodies.webidl",
+        "components/brave_account/endpoints/password_init_bodies.idl",
+        "components/brave_account/endpoints/password_init_bodies.webidl",
+        "components/brave_account/endpoints/service_token_bodies.webidl",
+        "components/brave_account/endpoints/verify_complete_bodies.webidl",
+        "components/brave_account/endpoints/verify_init_bodies.webidl",
+        "components/brave_account/endpoints/verify_resend_bodies.webidl"
+      ],
+      "category": "Other",
+      "impact": "medium",
+      "summary": "Account: port the IDL schemas to WebIDL.",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[2,\"Account: port the IDL schemas to WebIDL\",[],\"1.104.x - Nightly\",\"- Resolves https://github.com/brave/brave-browser/issues/63014 Upstream is migrating 's IDL schemas from the old dialect to WebIDL and will remove the old parser. This ports Brave Account's schemas to . The generated C++ is unchanged. Each file ends with an empty and a with one . rejects a schema without a interface...\",\"13\",[\"components/brave_account/endpoints/service_token_bodies.webidl\",\"components/brave_account/endpoints/verify_init_bodies.webidl\",\"components/brave_account/endpoints/BUILD.gn\",\"components/brave_account/endpoints/login_init_bodies.webidl\",\"components/brave_account/endpoints/password_init_bodies.webidl\",\"components/brave_account/endpoints/verify_complete_bodies.webidl\",\"components/brave_account/endpoints/login_finalize_bodies.webidl\",\"components/brave_account/endpoints/password_finalize_bodies.webidl\"]]",
+      "first_seen_at": "2026-12-22T21:19:24.923Z",
+      "last_scanned_at": "2026-12-22T21:19:24.923Z"
     }
   ],
   "pending_enrichment_pr_numbers": [],
   "scan_history": [
-    {
-      "id": "2026-11-12T22:09:21.000Z",
-      "scanned_at": "2026-11-12T22:09:21.000Z",
-      "total_results": 45,
-      "new_pr_numbers": [
-        41606,
-        41599,
-        41555,
-        41558,
-        41567,
-        41590,
-        41584,
-        41593,
-        41591,
-        41388,
-        41551,
-        41570,
-        41589,
-        41575,
-        41588,
-        41594,
-        41569,
-        41518,
-        41515,
-        41444,
-        41557,
-        41586,
-        41501,
-        41508,
-        41520,
-        41582,
-        41499,
-        41519,
-        41549,
-        41500,
-        41534,
-        40616,
-        41339,
-        41532,
-        41550,
-        41552,
-        41561,
-        41015,
-        41269,
-        41446,
-        41468,
-        41516,
-        41536,
-        41539,
-        41553
-      ],
-      "updated_pr_numbers": []
-    },
     {
       "id": "2026-11-13T21:52:14.280Z",
       "scanned_at": "2026-11-13T21:52:14.280Z",
@@ -31321,43 +31361,29 @@
         42922,
         42903
       ]
+    },
+    {
+      "id": "2026-12-22T21:19:24.923Z",
+      "scanned_at": "2026-12-22T21:19:24.923Z",
+      "total_results": 11,
+      "new_pr_numbers": [
+        42899,
+        42893
+      ],
+      "updated_pr_numbers": []
     }
   ],
   "last_run": {
-    "scan_at": "2026-12-22T20:35:43.623Z",
-    "merged_since": "2026-12-21T16:53:59.449Z",
-    "incoming_count": 25,
-    "total_cached_records": 791,
-    "total_results": 25,
+    "scan_at": "2026-12-22T21:19:24.923Z",
+    "merged_since": "2026-12-22T14:35:43.623Z",
+    "incoming_count": 11,
+    "total_cached_records": 793,
+    "total_results": 11,
     "new_pr_numbers": [
-      42932,
-      41948,
-      42927,
-      42900,
-      42897,
-      42916,
-      42917,
-      42697,
-      42923,
-      41748,
-      42605,
-      42797,
-      42831,
-      42863,
-      42868,
-      42911,
-      42935,
-      42925,
-      42931,
-      42926
+      42899,
+      42893
     ],
-    "updated_pr_numbers": [
-      42904,
-      42861,
-      42891,
-      42922,
-      42903
-    ],
+    "updated_pr_numbers": [],
     "checkpoint_safe": true,
     "checkpoint_advanced": true,
     "checkpoint_blocked_reasons": [],
