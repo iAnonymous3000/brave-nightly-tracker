@@ -50,7 +50,7 @@ export const runtimeLabels = {
 
 // A flag verdict requires a working positive control and a working negative
 // control, with one changed flag. Absence alone never proves a gate.
-function classify(spec, result) {
+export function classifyObservation(spec, result) {
   if (spec.conditional && result.baseline === "absent") return "skipped";
   if (spec.listing && result.baseline === "present") return "listed";
   if (spec.independent) {
@@ -101,7 +101,7 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     if (spec.platform === "Android" && !android && (result?.baseline !== "inconclusive"
       || [result?.positive, result?.negative].some((state) => state != null && state !== "inconclusive"))) return null;
     if (!validObservation(spec, result)) return null;
-    const status = classify(spec, result);
+    const status = classifyObservation(spec, result);
     let description = spec.description;
     if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";
     if (status === "skipped") description = "This step did not appear in the completed Android onboarding flow. Other experiment groups may see a different flow.";

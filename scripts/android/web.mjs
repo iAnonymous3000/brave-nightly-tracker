@@ -55,7 +55,17 @@ async function attach() {
 }
 
 async function flag(id, expected) {
-  await page.goto("chrome://flags/#" + id, { waitUntil: "domcontentloaded" });
+  // A disabled internal page commits its error document asynchronously.
+  // Retry only that specific navigation race, never the assertion itself.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.goto("chrome://flags/#" + id, { waitUntil: "domcontentloaded" });
+      break;
+    } catch (error) {
+      if (attempt === 2 || !error.message.includes("chrome-error://chromewebdata/")) throw error;
+      await wait(650);
+    }
+  }
   const target = page.locator(`flags-experiment#${id} select[data-internal-name="${id}"]`);
   await target.waitFor();
   const value = await target.inputValue();
@@ -98,6 +108,7 @@ async function observe(id, arm) {
   if (id === extensions && checks.has("android-extension-menu")) {
     const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--menu"],
       { timeout: 40000, encoding: "utf8" });
+    console.log("Internal menu", output.split("\n").find((line) => line.startsWith("menu "))?.slice(0, 360));
     const status = /^MENU (present|absent|inconclusive)$/m.exec(output)?.[1];
     record("android-extension-menu", arm, status || "inconclusive");
   }
@@ -108,6 +119,7 @@ async function observe(id, arm) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
   } catch (error) {
     if (!error.message.includes("net::ERR_INVALID_URL at " + url)) throw error;
+    await page.waitForURL("chrome-error://chromewebdata/", { waitUntil: "domcontentloaded", timeout: 2500 }).catch(() => {});
     for (const item of targets) record(item.id, arm, "absent");
     return;
   }
@@ -119,6 +131,7 @@ async function observe(id, arm) {
     record("android-recap", arm, "present");
     return;
   }
+  console.log("Extensions page", (await page.locator("body").ariaSnapshot()).slice(0, 440));
   const heading = page.getByRole("heading", { name: "Extensions", exact: true });
   await heading.waitFor();
   const list = page.locator("extensions-item-list");
@@ -141,6 +154,7 @@ async function observe(id, arm) {
   const toggle = page.locator("extensions-toolbar cr-toggle#devMode");
   await toggle.waitFor();
   const rect = await toggle.boundingBox();
+  console.log("Extensions toolbar", title, rect);
   if (title && rect && rect.y >= title.y + title.height - 1 && rect.x >= 0 && rect.x + rect.width <= box.width
     && rect.y + rect.height <= box.height && await toggle.isEnabled()
     && await page.getByText("Developer mode", { exact: true }).isVisible()) {

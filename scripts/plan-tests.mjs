@@ -1,12 +1,13 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
+import { readAndroidReport } from "./android/results.mjs";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 import { buildTestPlan } from "../src/lib/test-plan.js";
 import { PROBES } from "../src/lib/availability.js";
 import { reviewViews } from "../src/lib/review-queue.js";
 
 const { values } = parseArgs({ options: {
-  "state-file": { type: "string" }, snapshot: { type: "string" }, output: { type: "string" },
+  "check-android": { type: "string" }, "state-file": { type: "string" }, snapshot: { type: "string" }, output: { type: "string" },
 } });
 if (Boolean(values.snapshot) === Boolean(values["state-file"])) {
   throw new Error("Pass one snapshot or scheduled scan state file.");
@@ -27,7 +28,14 @@ const plan = {
   })),
 };
 const json = JSON.stringify(plan, null, 2) + "\n";
-if (values.output) {
+if (values["check-android"]) {
+  const specs = generated.filter((spec) => spec.platform === "Android");
+  const report = await readAndroidReport(values["check-android"], plan.version, specs);
+  if (report.inconclusive.length) {
+    throw new Error("Inconclusive Android checks: " + report.inconclusive.map((spec) => spec.id).join(", "));
+  }
+  console.log("Checked", specs.length, "Android observations.");
+} else if (values.output) {
   await writeFile(values.output, json, { flag: "wx" });
   console.log("Generated", generated.length, "test cases.", plan.remaining.length, "merges need other tests.");
   if (process.env.GITHUB_OUTPUT) {
