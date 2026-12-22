@@ -42,5 +42,6 @@ if (await realpath(executable) !== executable || !(await lstat(executable)).isFi
   throw new Error("Expected a regular Nightly executable in the extracted package.");
 }
 const version_output = run(executable, ["--version"]);
+console.error("Extracted version:", JSON.stringify(version_output.slice(0, 120)));
 checkNightlyVersion(version_output, asset.version);
 console.log(JSON.stringify({ ...asset, executable, version_output }));

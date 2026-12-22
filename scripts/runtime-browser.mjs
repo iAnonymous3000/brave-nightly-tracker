@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromium } from "playwright";
+import { chromium } from "@playwright/test";
 import { PROBES } from "../src/lib/availability.js";
 import { probePinnedTabs } from "./probes/pinned-tabs.mjs";
 import { probeRecap, probeRecapLayout } from "./probes/recap.mjs";
@@ -38,7 +38,7 @@ async function openBrowser(folder, options) {
     await page.goto("chrome://version/");
     const text = await page.locator("body").innerText();
     const version = /\bBrave\s+(\d+\.\d+\.\d+)\s+Chromium:.*?\bnightly\b/i.exec(text);
-    if (!version || "v" + version[1] !== options.version) throw new Error("Running Brave Nightly version mismatch.");
+    if (!version || "v" + version[1] !== options.version) throw new Error("Running Brave Nightly version mismatch. " + text.split("\n").find((line) => line.includes("Chromium:"))?.slice(0, 90));
     await page.close();
     return context;
   } catch (error) {

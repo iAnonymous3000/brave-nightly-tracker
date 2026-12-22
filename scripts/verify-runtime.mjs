@@ -20,7 +20,7 @@ if (process.env.GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker"
   throw new Error("The verified Nightly package does not match this runner and snapshot.");
 }
 
-const results = await runProbes({ executable });
+const results = await runProbes({ executable, version: release.version });
 const runtime = {
   schema: 1, version: release.version, tag_sha: release.tag_sha, browser_sha: release.browser_sha,
   batch_id: current.batch_id, platform: "Linux", arch: "x64", profile: "fresh-en-US",
