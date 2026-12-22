@@ -1,4 +1,5 @@
 import React from "react";
+import { runtimeLabels } from "../lib/availability.js";
 import { CATEGORY_NAMES, IMPACT_NAMES, categoryStyle, impactStyle } from "../lib/presentation.js";
 import { editorialFor, runtimeObservationsFor, verifiedBuildEvidence } from "../lib/editorial.js";
 import "../styles/change-row.css";
@@ -444,6 +445,9 @@ const PRRow = React.memo(function PRRow({
               <span className="change__status" data-status={status}>
                 {status}{build && status !== "Revert reported" && <span className="mono"> {build.version}</span>}
               </span>
+              {pr.availability && <span className="runtime-result" data-outcome={pr.availability.status}>
+                {runtimeLabels[pr.availability.status]}{pr.availability.platform && ` · ${pr.availability.platform}`}
+              </span>}
               {observations.length > 0 && <span className="change__related">Browser evidence</span>}
               {related.length > 0 && <span className="change__related">{related.length} related</span>}
               {needsReview && !reviewed && <span className="change__review">Needs review</span>}
@@ -505,6 +509,20 @@ const PRRow = React.memo(function PRRow({
               </div>
               <SourceEvidence build={build} />
             </div>
+            {pr.availability && (
+              <div className="detail__group">
+                <div className="stat__label">{runtimeLabels[pr.availability.status]}</div>
+                <p>{pr.availability.description}</p>
+                {pr.availability.instruction && <p>{pr.availability.instruction}</p>}
+                {pr.availability.runUrl && (
+                  <div className="change__links">
+                    <span>{pr.availability.version} · {pr.availability.platform} x64 · fresh profile</span>
+                    {pr.availability.flagId && !pr.availability.instruction && <code>brave://flags/#{pr.availability.flagId}</code>}
+                    <a href={pr.availability.runUrl} target="_blank" rel="noreferrer">View browser test</a>
+                  </div>
+                )}
+              </div>
+            )}
             {observations.length > 0 && <RuntimeObservations observations={observations} />}
             {related.length > 0 && <RelatedChanges changes={related} />}
 

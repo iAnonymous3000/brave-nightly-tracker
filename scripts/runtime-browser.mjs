@@ -5,6 +5,7 @@ import { chromium } from "@playwright/test";
 import { PROBES } from "../src/lib/availability.js";
 import { probePinnedTabs } from "./probes/pinned-tabs.mjs";
 import { probeRecap, probeRecapLayout } from "./probes/recap.mjs";
+import { probeWelcome } from "./probes/welcome.mjs";
 import { probeShields } from "./probes/shields.mjs";
 import { probeSiteList } from "./probes/site-list.mjs";
 
@@ -12,6 +13,7 @@ const probes = {
   "pinned-tabs": probePinnedTabs,
   "recap-menu": probeRecap,
   "recap-layout": probeRecapLayout,
+  welcome: probeWelcome,
   shields: probeShields,
   "site-list": probeSiteList,
 };

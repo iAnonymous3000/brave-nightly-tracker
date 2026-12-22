@@ -1,4 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
+import { readRuntimeReport } from "../src/lib/availability.js";
+import { snapshotRelease } from "../src/lib/nightly-release.js";
 import { verifiedBuildEvidence } from "../src/lib/editorial.js";
 import { fetchMergedSearchResults, fetchRepoJsonFile } from "../src/lib/github-client.js";
 import {
@@ -11,6 +13,37 @@ const HOUR = 3_600_000;
 const RETRY_LIMIT = 48 * HOUR;
 const EVIDENCE_GRACE = 72 * HOUR;
 const MIN_ELIGIBLE = 5;
+
+function runtimeHealth(snapshot, latest, now) {
+  const raw = snapshot?.runtime_report;
+  if (raw == null) return { status: "missing" };
+  const checkedAt = isTimestampString(raw.checked_at) ? raw.checked_at : null;
+  // The report cannot attest to its own release. First check all PR proofs
+  // agree on a Linux release, including a common check time and an inclusion.
+  let release;
+  try {
+    release = snapshotRelease(snapshot);
+  } catch {
+    return { status: "invalid", checked_at: checkedAt, reason: "No single verified Linux release." };
+  }
+  const proof = { ...release, checked_at: latest?.checked_at };
+  const report = readRuntimeReport(raw, proof, snapshot.batch_id, now);
+  if (!report) {
+    // Let the shared reader define expiry. A report that would have validated
+    // at its own check time has since aged out. Future timestamps are invalid.
+    const expired = checkedAt && Date.parse(checkedAt) < now.getTime()
+      && readRuntimeReport(raw, proof, snapshot.batch_id, new Date(checkedAt));
+    return { status: expired ? "expired" : "invalid", checked_at: checkedAt };
+  }
+  const inconclusive = report.checks.filter((check) => check.status === "inconclusive").map((check) => check.id);
+  return {
+    status: inconclusive.length ? "inconclusive" : "passed",
+    version: report.version, checked_at: report.checkedAt, platform: report.platform,
+    run_url: report.runUrl, sha256: report.sha256,
+    checks: Object.fromEntries(report.checks.map((check) => [check.id, check.status])),
+    inconclusive,
+  };
+}
 
 // Retain useful diagnostics even if one public file is absent or corrupt.
 // Unknown counts stay null instead of looking like an empty, healthy queue.
@@ -44,6 +77,7 @@ function summarizeFeed({ state, delta, snapshot }, now) {
     stuck: times.length === pending?.length ? times.filter((at) => now.getTime() - Date.parse(at) > RETRY_LIMIT).length : null,
     no_evidence: rows ? rows.length - proofs.length : null,
     eligible: rows ? eligible.length : null, verified: rows ? verified.length : null,
+    runtime: runtimeHealth(snapshot, latest, now),
     proof: latest && {
       version: latest.version, release_url: latest.release_url, tag_sha: latest.tag_sha,
       browser_sha: latest.browser_sha, checked_at: latest.checked_at, published_at: latest.published_at,
@@ -130,7 +164,14 @@ export async function runMonitor(fetchImpl = fetch, now = new Date()) {
   try {
     await readPublicFeed(fetchImpl, data);
     const summary = checkFeed(data, now);
+    // Historical feed fixtures can be validated without runtime observations.
+    // The public monitor always requires current, conclusive browser checks.
     const comparison = await comparePublicMerges(data.snapshot, fetchImpl);
+    const { runtime } = summary;
+    if (runtime.status !== "passed") {
+      const detail = runtime.reason || runtime.inconclusive?.join(", ");
+      return { ok: false, ...summary, ...comparison, error: `Runtime report ${runtime.status}.${detail ? " " + detail : ""}` };
+    }
     return { ok: true, ...summary, ...comparison };
   } catch (error) {
     return { ok: false, ...summarizeFeed(data, now), error: error.message };

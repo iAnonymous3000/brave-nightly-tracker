@@ -1,6 +1,8 @@
+import AvailabilityPanel from "./AvailabilityPanel.jsx";
+
 const views = [
   ["changes", "What’s new", "Nightly candidates, grouped by change. Reverts and backports appear in All activity."],
-  ["source", "In Nightly source", "Merge commits found in the checked source. Flags and platform availability still need verification."],
+  ["source", "In Nightly source", "These merges are in the checked source. Browser results apply only to the tested behavior and platform."],
   ["review", "Needs review", "Unclear impact, missing evidence or a reported revert. Check the original PR before sharing."],
   ["all", "All activity", "Individual PRs across all channels, including older saved items. Clear filters to see everything."],
 ];
@@ -14,7 +16,7 @@ function stamp(value) {
   });
 }
 
-export default function FeedSummary({ coverage, counts, proof, selected, onSelect, pending, stale, recentCount, delta }) {
+export default function FeedSummary({ availability, coverage, counts, proof, selected, onSelect, pending, stale, recentCount, delta }) {
   const active = views.find(([key]) => key === selected);
   return (
     <section className="wrap feed-summary" data-source={coverage.source} aria-label="Review changes">
@@ -38,6 +40,7 @@ export default function FeedSummary({ coverage, counts, proof, selected, onSelec
         {pending} PR{pending === 1 ? "" : "s"} awaiting file details. Retry with a manual scan when your GitHub budget resets.
       </p>}
       {coverage.gaps?.map((gap) => <p className="feed-summary__warning" key={gap}>{gap}</p>)}
+      {availability && <AvailabilityPanel {...availability} />}
       <nav className="view-list" aria-label="Review views">
         {views.map(([key, name]) => (
           <button type="button" key={key} aria-pressed={selected === key} onClick={() => onSelect(key)}>

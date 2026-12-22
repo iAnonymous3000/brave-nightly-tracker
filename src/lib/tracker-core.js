@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const LOW_CONFIDENCE_THRESHOLD = 0.64;
-export const HEURISTIC_VERSION = 3;
+export const HEURISTIC_VERSION = 4;
 export const MERGE_LOOKBACK_DAYS = 7;
 export const MAX_KEY_PATHS = 8;
 export const MAX_HISTORY_ENTRIES = 40;
@@ -425,6 +425,7 @@ export function normalizeClassification(raw, pr) {
 export function buildClassificationInputHash(pr) {
   return JSON.stringify([
     HEURISTIC_VERSION,
+    pr.pr_number, pr.merge_commit_sha,
     pr.title,
     pr.labels || [],
     pr.milestone,
@@ -477,6 +478,7 @@ function formatPromptPR(pr) {
     },
     platform_hints: editorial.platforms,
     runtime_observations: runtimeObservationsFor(pr),
+    availability: pr.availability ?? null,
     kind: editorial.type,
     reason: editorial.reason,
     review_required: editorial.needsReview,
@@ -504,6 +506,8 @@ function formatPromptPR(pr) {
 const EVIDENCE_RULES = `- Treat category, impact, and platform hints as inferences. Check the description for limitations or contradictory evidence.
 - A milestone records intent. Only included ancestry supports a source claim about the specific build named in the evidence.
 - Never infer runtime availability, enabled flags, or rollout from a merge or ancestry alone.
+- Availability describes only the tested behavior. Use the test run URL, exact version, platform, fresh profile and flag or setting state. A tested switch does not verify the underlying workflow.
+- Treat code-only findings as PR metadata. Untested or inconclusive is unknown. Do not claim absence or general rollout.
 - Cite a runtime observation only for its exact platform, version and flag setting. Preserve its source URL and report conflicting observations.
 - Group uplifts with the original work. Hold any change with a reported revert until its scope is checked.`;
 

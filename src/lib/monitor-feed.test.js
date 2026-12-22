@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { checkFeed, comparePublicMerges, readPublicFeed, runMonitor } from "../../scripts/monitor-feed.mjs";
+import { PROBES } from "./availability.js";
 import { loadMockScanResults } from "./mock-data.js";
 import { buildNextScheduledScanState, buildQueueSnapshot, buildScheduledScanArtifact } from "./scheduled-scan.js";
 
@@ -134,13 +135,28 @@ function mockPublicFeed({ state, delta, snapshot }) {
   };
 }
 
-test("includes evidence metadata and retry age on either side of the strict 48-hour threshold", async () => {
+async function runtimeFeed() {
   const proof = {
     version: "v1.104.16", status: "included", tag_sha: "a".repeat(40), browser_sha: "b".repeat(40),
     merge_sha: "c".repeat(40), release_url: "https://github.com/brave/brave-browser/releases/tag/v1.104.16",
-    published_at: "2026-03-25T16:00:00.000Z", checked_at: scanAt,
+    published_at: "2026-03-25T16:00:00.000Z", checked_at: scanAt, release_platforms: ["Linux"],
   };
-  const { state, delta } = await feed(2, proof);
+  const { state, delta, snapshot } = await feed(2, proof);
+  state.runtime_report = {
+    schema: 1, batch_id: snapshot.batch_id, version: proof.version, tag_sha: proof.tag_sha,
+    browser_sha: proof.browser_sha, checked_at: scanAt, platform: "Linux", arch: "x64",
+    profile: "fresh-en-US", sha256: "d".repeat(64), attempt: "1", run_id: "1200",
+    results: PROBES.map((spec) => ({
+      id: spec.id, baseline: "present", flag_id: spec.flagId ?? null,
+      positive: spec.flag ? "present" : null, negative: spec.flag ? "absent" : null,
+      enabled: spec.setting ? false : null,
+    })),
+  };
+  return { state, delta, snapshot: buildQueueSnapshot(state, { now }) };
+}
+
+test("includes evidence metadata and retry age on either side of the strict 48-hour threshold", async () => {
+  const { state, delta } = await runtimeFeed();
   for (const file of [state, state.last_run, delta]) file.pending_enrichment_pr_numbers = [2];
   state.pending_enrichment_since = { 2: "2026-03-28T06:17:00.000Z" };
   const snapshot = buildQueueSnapshot(state, { now });
@@ -148,7 +164,7 @@ test("includes evidence metadata and retry age on either side of the strict 48-h
   const report = await runMonitor(mock, now);
   expect(report).toMatchObject({
     ok: true, checkpoint: scanAt, schema_version: 1, pending: 1, oldest_pending_hours: 48,
-    expected: 2, distinct: 2, stuck: 0, no_evidence: 1, proof: { version: proof.version, checked_at: scanAt },
+    expected: 2, distinct: 2, stuck: 0, no_evidence: 1, proof: { version: "v1.104.16", checked_at: scanAt },
     upstream: 2, sampled: 2,
   });
   const late = await runMonitor(mock, new Date(now.getTime() + 1));
@@ -167,4 +183,67 @@ test("failure summary retains checkpoint and row counts when available", async (
   data.snapshot.prs.push(data.snapshot.prs[0]);
   const duplicate = await runMonitor(mockPublicFeed(data), now);
   expect(duplicate).toMatchObject({ ok: false, checkpoint: scanAt, expected: 1, queue: 2, distinct: 1 });
+});
+
+test("public monitor requires a runtime report but historical feed checks remain usable", async () => {
+  const legacy = await feed();
+  expect(checkFeed(legacy, now).checkpoint).toBe(scanAt);
+  const result = await runMonitor(mockPublicFeed(legacy), now);
+  expect(result).toMatchObject({ ok: false, checkpoint: scanAt, runtime: { status: "missing" } });
+  expect(result.error).toContain("Runtime report missing");
+});
+
+test("monitor accepts a current canonical report and links its classified probe outcomes", async () => {
+  const data = await runtimeFeed();
+  const report = await runMonitor(mockPublicFeed(data), now);
+  expect(report).toMatchObject({
+    ok: true, checkpoint: scanAt, runtime: {
+      status: "passed", checked_at: scanAt, version: "v1.104.16", platform: "Linux",
+      checks: { shields: "default", "pinned-tabs": "setting" }, inconclusive: [],
+      run_url: "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/1200/attempts/1",
+    },
+  });
+});
+
+test.each([
+  ["missing checks", { results: [] }], ["wrong platform", { platform: "macOS" }],
+  ["wrong release", { version: "v1.104.17" }], ["wrong source", { tag_sha: "f".repeat(40) }],
+  ["different batch", { batch_id: "another-queue" }], ["bad hash", { sha256: "invalid" }],
+  ["before proof", { checked_at: "2026-03-29T15:59:59.000Z" }],
+  ["in the future", { checked_at: "2026-03-30T06:17:01.000Z" }],
+])("monitor rejects runtime results with %s", async (_label, patch) => {
+  const data = await runtimeFeed();
+  Object.assign(data.state.runtime_report, patch);
+  const report = await runMonitor(mockPublicFeed(data), now);
+  expect(report).toMatchObject({ ok: false, runtime: { status: "invalid" } });
+  expect(report.runtime.run_url).toBeUndefined();
+});
+
+test("a valid report expires at the shared reader threshold, even when the feed also expires", async () => {
+  const data = await runtimeFeed();
+  const deadline = Date.parse(scanAt) + 36 * 3_600_000;
+  expect((await runMonitor(mockPublicFeed(data), new Date(deadline))).ok).toBe(true);
+  const expired = await runMonitor(mockPublicFeed(data), new Date(deadline + 1));
+  expect(expired).toMatchObject({ ok: false, runtime: { status: "expired", checked_at: scanAt } });
+});
+
+test("an inconclusive control fails monitoring even with a present baseline and complete results", async () => {
+  const data = await runtimeFeed();
+  data.state.runtime_report.results.find((item) => item.id === "pinned-tabs").negative = "present";
+  const result = await runMonitor(mockPublicFeed(data), now);
+  expect(result).toMatchObject({
+    ok: false, sampled: 2, runtime: { status: "inconclusive", inconclusive: ["pinned-tabs"], checks: { "pinned-tabs": "inconclusive" } },
+  });
+  expect(result.error).toContain("pinned-tabs");
+});
+
+test("a runtime report matching one row cannot validate mixed release identities", async () => {
+  const data = await runtimeFeed();
+  const [first, second] = data.state.records;
+  second.merge_commit_sha = "e".repeat(40);
+  second.build_evidence = { ...first.build_evidence, browser_sha: "f".repeat(40), merge_sha: second.merge_commit_sha };
+  data.snapshot = buildQueueSnapshot(data.state, { now });
+  const result = await runMonitor(mockPublicFeed(data), now);
+  expect(result).toMatchObject({ ok: false, runtime: { status: "invalid" } });
+  expect(result.runtime.reason).toContain("single verified Linux release");
 });

@@ -3,13 +3,24 @@ import {
   prMatchesQuery, refreshHeuristicClassification, sortPRs,
 } from "./tracker-core.js";
 import { editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+import { readRuntimeReport, availabilityFor } from "./availability.js";
 import { sanitizeStoredRecords } from "./queue-state.js";
 
 export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
   if (!artifact?.generated_at) return false;
   const stamp = isoDate(artifact.generated_at);
   if (artifact.snapshot_kind === "rolling") {
-    if (coverage?.batchId !== artifact.batch_id) return false;
+    if (coverage?.batchId !== artifact.batch_id
+      || JSON.stringify(artifact.runtime_report ?? null) !== JSON.stringify(coverage.runtime ?? null)) return false;
+    // A repaired publication can keep its original collector checkpoint.
+    const saved = new Map(records.map((pr) => [pr.pr_number, pr.build_evidence]));
+    for (const pr of artifact.prs) {
+      const proof = pr.build_evidence;
+      const prior = saved.get(pr.pr_number);
+      if (!proof || Date.parse(prior?.checked_at) > Date.parse(proof.checked_at)) continue;
+      if (["checked_at", "tag_sha", "browser_sha", "version", "status", "merge_sha"]
+        .some((field) => proof[field] !== prior?.[field])) return false;
+    }
   } else if (!scanHistory.some((entry) => entry.scanned_at === stamp)) return false;
   const present = new Set(records.map((pr) => pr.pr_number));
   return artifact.prs.every((pr) => present.has(pr.pr_number));
@@ -51,6 +62,7 @@ export function planImport(artifact, current, protectedNumbers = []) {
   const coverage = rolling ? {
     from: artifact.merged_since, through, publishedAt: stamp,
     source: "scheduled", batchId: artifact.batch_id, ids: [...ids],
+    runtime: artifact.runtime_report ?? null,
     batchChanges: artifact.source_run?.changed_pr_numbers || [],
     batchNew: artifact.source_run?.new_count, batchUpdated: artifact.source_run?.updated_count,
     complete: true, gaps: gaps.slice(-5),
@@ -91,26 +103,62 @@ export function matchesChange(pr, query) {
   return prMatchesQuery(pr, query) || Boolean(pr.related_prs?.some((item) => prMatchesQuery(item, query)));
 }
 
-export function reviewViews(records, coverage) {
+export function reviewViews(records, coverage, now = new Date()) {
   const ids = coverage?.ids && new Set(coverage.ids);
   const recent = records.filter((pr) => {
     if (!ids) return !coverage || isoDate(pr.merged_at_full) >= coverage.from;
     return ids.has(pr.pr_number) || isoDate(pr.merged_at_full) > coverage.publishedAt;
   });
-  const groups = sortPRs(groupChanges(recent));
+  const families = sortPRs(groupChanges(recent));
+  const proofs = recent.map(verifiedBuildEvidence).filter(Boolean)
+    .sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at));
+  const proof = proofs[0];
+  const sameRelease = (entry) => Boolean(proof && entry && entry.version === proof.version
+    && entry.tag_sha === proof.tag_sha && entry.browser_sha === proof.browser_sha);
+  const hasLinux = proofs.some((entry) => sameRelease(entry) && entry.status === "included"
+    && entry.release_platforms?.includes("Linux") && entry.checked_at === proof.checked_at);
+  const report = hasLinux && Date.parse(proof.checked_at) >= Date.parse(coverage?.publishedAt)
+    ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now) : null;
+  const reverted = new Map();
+  for (const group of families.filter(hasRevert)) {
+    const ids = [...new Set([...group.revert_pr_numbers,
+      ...group.related_prs.filter(hasRevert).map((row) => row.pr_number)])];
+    for (const member of [group, ...group.related_prs]) {
+      reverted.set(member.pr_number, ids.filter((id) => id !== member.pr_number));
+    }
+  }
+  const candidates = new Set(recent.map((pr) => pr.pr_number));
+  const counts = { code: 0, untested: 0 };
+  const all = records.map((pr) => {
+    // Never take derived state from a cached row. A manual scan, newer
+    // build, reported revert or aged-out observation can change the result.
+    const current = candidates.has(pr.pr_number) && !reverted.has(pr.pr_number)
+      && sameRelease(verifiedBuildEvidence(pr));
+    const availability = current ? availabilityFor(pr, report) : null;
+    if (Object.hasOwn(counts, availability?.status)) counts[availability.status]++;
+    return { ...pr, availability, revert_pr_numbers: reverted.get(pr.pr_number) ?? [] };
+  });
+  const byId = new Map(all.map((pr) => [pr.pr_number, pr.availability]));
+  // Browser checks outlive the rolling PR window. Link only exact,
+  // non-reverted merges with source evidence in this release.
+  const runtime = report && {
+    ...report,
+    checks: report.checks.map((check) => ({
+      ...check, prNumbers: check.prNumbers.filter((number) => byId.get(number)?.id === check.id),
+    })),
+  };
+  const groups = families.map((pr) => ({ ...pr, availability: byId.get(pr.pr_number) }));
   const nightly = groups.filter((pr) => hasNightlyIntent(pr) && !hasRevert(pr)
     && editorialFor(pr).type !== "uplift");
-  const proof = recent.map(verifiedBuildEvidence).filter(Boolean)
-    .sort((a, b) => Date.parse(b.checked_at) - Date.parse(a.checked_at))[0];
   return {
-    proof,
+    proof, runtime, counts,
     recentCount: recent.length,
     changes: nightly,
     source: groups.filter((pr) => {
       const evidence = verifiedBuildEvidence(pr);
-      return evidence?.status === "included" && evidence.tag_sha === proof?.tag_sha && !hasRevert(pr);
+      return evidence?.status === "included" && sameRelease(evidence) && !hasRevert(pr);
     }),
     review: groups.filter((pr) => editorialFor(pr).needsReview),
-    all: records,
+    all,
   };
 }

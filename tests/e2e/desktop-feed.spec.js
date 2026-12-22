@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { batch, hour, now, serve } from "./feed.js";
+import { runtimeBatch } from "./runtime-feed.js";
 
 const button = (page, name) => page.getByRole("button", { name });
 const feed = (page) => page.locator(".feed-summary[data-source='scheduled']");
@@ -123,4 +124,101 @@ test("public snapshot still loads when the GitHub API quota is empty", async ({ 
   await page.goto("/");
   await expect(feed(page)).toContainText("5 PRs in range");
   await expect(page.locator(".row")).toHaveCount(3);
+});
+
+const availability = (page) => page.getByRole("region", { name: "Feature availability" });
+const badge = (page, number) => page.getByRole("group", { name: new RegExp(`^PR ${number}:`) }).locator(".runtime-result");
+
+test("Linux checks expose their controls and match the correct PR badges", async ({ page }) => {
+  await serve(page, runtimeBatch());
+  const panel = availability(page);
+  await expect(panel).toContainText("Linux desktop · v1.104.16 · fresh profile");
+  const counts = panel.getByRole("group", { name: "Feature checks" });
+  for (const text of ["3 By default", "1 Setting off", "1 Flag", "1 Inconclusive"]) {
+    await expect(counts).toContainText(text);
+  }
+  const toggle = button(panel, "Check details");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const run = "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/1234567/attempts/1";
+  await expect(panel.getByRole("link", { name: "View test run" })).toHaveAttribute("href", run);
+  const recap = panel.getByRole("listitem").filter({ hasText: "PR #42698" });
+  await expect(recap.getByRole("link", { name: "PR #42698" })).toHaveAttribute("href", "https://github.com/brave/brave-core/pull/42698");
+  for (const evidence of ["Default profile · absent", "Flag on · present", "Flag off · absent", "brave://flags/#brave-recap"]) {
+    await expect(recap).toContainText(evidence);
+  }
+  await expect(panel).toContainText("Setting started off");
+  await expect(panel).toContainText("Flag on · inconclusive");
+  await toggle.press("Space");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+  await button(page, /All activity/).click();
+  await expect(badge(page, 42557)).toHaveText("Available by default · Linux");
+  await expect(badge(page, 42842)).toHaveText("Setting off by default · Linux");
+  await expect(badge(page, 42889)).toHaveText("Setting off by default · Linux");
+  await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
+  await expect(badge(page, 42849)).toHaveText("Check inconclusive · Linux");
+  await expect(badge(page, 12)).toHaveCount(0);
+  await button(page, "Details for PR 42698").click();
+  const detail = page.getByRole("region", { name: "Details for PR 42698" });
+  await expect(detail).toContainText("brave://flags/#brave-recap");
+  await expect(detail.getByRole("link", { name: "View browser test" })).toHaveAttribute("href", run);
+});
+
+test("code-only and untested filters separate PR metadata from browser results", async ({ page }) => {
+  const snapshot = runtimeBatch();
+  await serve(page, snapshot);
+  const code = button(availability(page), /^Code only 1\b/);
+  const untested = button(availability(page), /^Untested 1\b/);
+  await page.locator("#tracker-queue-search").fill("recap");
+  await code.click();
+  await expect(button(page, /All activity/)).toHaveAttribute("aria-pressed", "true");
+  await expect(code).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(badge(page, 11)).toHaveText("Code only");
+  await button(page, "Details for PR 11").click();
+  await expect(page.getByRole("region", { name: "Details for PR 11" })).toContainText("no-browser-changes");
+  await untested.click();
+  await expect(code).toHaveAttribute("aria-pressed", "false");
+  await expect(untested).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(badge(page, 10)).toHaveText("Runtime untested");
+  await untested.click();
+  await expect(untested).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".row")).toHaveCount(snapshot.row_count);
+  await code.click();
+  await button(page, /In Nightly source/).click();
+  await expect(code).toHaveAttribute("aria-pressed", "false");
+  await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
+});
+
+test("an expired saved report loses its verdicts even if a refresh fails", async ({ page }) => {
+  const response = await serve(page, runtimeBatch());
+  await button(availability(page), "Check details").click();
+  await button(page, /All activity/).click();
+  await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
+  response.current = null;
+  await page.clock.setFixedTime(new Date(now + 37 * hour));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(availability(page)).toContainText("Linux test report unavailable");
+  await expect(availability(page).getByRole("link", { name: "View test run" })).toHaveCount(0);
+  await expect(badge(page, 42698)).toHaveText("Runtime untested");
+  await expect(badge(page, 11)).toHaveText("Code only");
+  await expect.poll(() => response.reads).toBe(2);
+  await page.reload();
+  await expect(availability(page)).toContainText("Linux test report unavailable");
+  await expect(badge(page, 42698)).toHaveText("Runtime untested");
+});
+
+test("a fresh source snapshot without browser tests makes no availability claims", async ({ page }) => {
+  const snapshot = runtimeBatch();
+  delete snapshot.runtime_report;
+  await serve(page, snapshot);
+  await expect(availability(page)).toContainText("Linux test report unavailable");
+  await expect(button(availability(page), "Check details")).toHaveCount(0);
+  await button(availability(page), /^Untested 8\b/).click();
+  await expect(page.locator(".row")).toHaveCount(8);
+  await expect(badge(page, 42698)).toHaveText("Runtime untested");
+  await expect(badge(page, 42842)).toHaveText("Runtime untested");
 });

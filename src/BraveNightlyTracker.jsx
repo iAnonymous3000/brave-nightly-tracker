@@ -374,6 +374,7 @@ function buildGroups(prs, sortMode, now = new Date()) {
 export default function BraveNightlyTracker() {
   const [coverage, setCoverage] = useState(null);
   const [pending, setPending] = useState([]);
+  const [availabilityFilter, setAvailabilityFilter] = useState("");
   const [view, setView] = useState("changes");
   const [showCategories, setShowCategories] = useState(false);
   const [moreFilters, setMoreFilters] = useState(false);
@@ -695,14 +696,19 @@ export default function BraveNightlyTracker() {
 
   /* --------------------------------------------------------- derived data */
 
-  const allPRs = useMemo(
+  const rankedPRs = useMemo(
     () => sortPRs(applyOverrides(records.map(refreshHeuristicClassification), overrides)),
     [records, overrides]
   );
 
   const showViews = !settings.useFixtures && Boolean(coverage);
-  const views = useMemo(() => reviewViews(allPRs, coverage), [allPRs, coverage]);
-  const effectivePRs = showViews ? views[view] : allPRs;
+  const views = useMemo(() => reviewViews(rankedPRs, coverage, currentTime), [rankedPRs, coverage, currentTime]);
+  const allPRs = views.all;
+  const effectivePRs = useMemo(() => {
+    if (!showViews) return allPRs;
+    if (view === "all" && availabilityFilter) return allPRs.filter((pr) => pr.availability?.status === availabilityFilter);
+    return views[view];
+  }, [views, allPRs, showViews, view, availabilityFilter]);
   const hideNoise = noisePreference && (!showViews || view !== "all");
   const viewCounts = useMemo(() => Object.fromEntries(["changes", "source", "review", "all"].map((key) => [
     key, views[key].filter((pr) => key === "all" || !noisePreference || pr.impact !== "noise").length,
@@ -760,8 +766,8 @@ export default function BraveNightlyTracker() {
   // Re-snapshot when the view is chosen or the queue is refetched — never when
   // read/star/review/override state moves, which is exactly what must not evict.
   const viewKey = useMemo(() => JSON.stringify([
-    [...statusFilters].sort(), [...categoryFilters].sort(), hideNoise, view,
-  ]), [categoryFilters, hideNoise, statusFilters, view]);
+    [...statusFilters].sort(), [...categoryFilters].sort(), hideNoise, view, availabilityFilter,
+  ]), [categoryFilters, hideNoise, statusFilters, view, availabilityFilter]);
   const refreshViewSnapshot = useCallback(() => {
     const matching = new Set(effectivePRsRef.current.filter(liveMatch).map((pr) => pr.pr_number));
     setViewSnapshot(matching);
@@ -909,6 +915,7 @@ export default function BraveNightlyTracker() {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button === 1)) return;
     event?.preventDefault();
     setSearchQuery("");
+    setAvailabilityFilter("");
     setView("changes");
     setExpandedPR(null);
     setShowSettings(false);
@@ -930,6 +937,7 @@ export default function BraveNightlyTracker() {
   const toggleCategoryFilter = useCallback((name) => setCategoryFilters((current) => toggleInSet(current, name)), []);
   // Transient: Escape and the empty-state button widen the view for now.
   const clearFilters = useCallback(() => {
+    setAvailabilityFilter("");
     setStatusFilters(new Set());
     setCategoryFilters(new Set());
   }, []);
@@ -1471,6 +1479,7 @@ export default function BraveNightlyTracker() {
       setStatusFilters(new Set(preferences.statusFilters));
       setSortMode(preferences.sortMode);
       setHideNoise(preferences.hideNoise);
+      setAvailabilityFilter("");
       setView("changes");
       setShowCategories(false);
       setMoreFilters(false);
@@ -1629,14 +1638,14 @@ export default function BraveNightlyTracker() {
         setSearchQuery("");
         return true;
       }
-      if (hasActiveFilters) {
+      if (hasActiveFilters || availabilityFilter) {
         clearFilters();
         return true;
       }
       return false;
     },
   }), [
-    actionStatus, announce, clearFilters, clearSelection, copySelectedLeoPrompt, copySelectedXPrompt, dismissVisible,
+    actionStatus, announce, availabilityFilter, clearFilters, clearSelection, copySelectedLeoPrompt, copySelectedXPrompt, dismissVisible,
     expandedPR, markSeen, markUnseen, filteredPRs, hasActiveFilters, markSelectedReviewed, markSelectedUnreviewed,
     moveActive, reviewed, searchQuery, selectVisible, selected, selectedPRs, starred, toggleExpand, toggleReviewed,
     toggleSelect, toggleStar, withActive,
@@ -1900,11 +1909,23 @@ export default function BraveNightlyTracker() {
       {showViews && (
         <FeedSummary
           coverage={coverage} proof={views.proof} counts={viewCounts} selected={view}
+          availability={{
+            report: views.runtime, counts: views.counts, filter: availabilityFilter,
+            onFilter: (filter) => {
+              clearFilters();
+              setView("all");
+              setSearchQuery("");
+              setViewSnapshot(null);
+              setExpandedPR(null);
+              setShowCategories(false);
+              setAvailabilityFilter(filter);
+            },
+          }}
           pending={pending.length} recentCount={views.recentCount} delta={latestScan}
           stale={scheduledArtifactStatus === "error" || artifactImportBlockers.length > 0
             || ageInHours(coverage.through, currentTime) > STALE_ARTIFACT_HOURS}
           onSelect={(key) => {
-            if (key === view) return;
+            if (key === view && !availabilityFilter) return;
             setView(key);
             setViewSnapshot(null);
             setExpandedPR(null);
@@ -1990,7 +2011,7 @@ export default function BraveNightlyTracker() {
                   type="button"
                   className="chip"
                   style={{ "--chip-color": "var(--text-1)" }}
-                  aria-pressed={!hasActiveFilters}
+                  aria-pressed={!hasActiveFilters && !availabilityFilter}
                   onClick={chooseAll}
                   title={hasActiveFilters ? "Clear filters" : undefined}
                 >

@@ -169,7 +169,18 @@ async function collectWorkflowFindings() {
     }
   }
   const scanJob = scheduled.split(/^ {2}commit-state:/m)[0];
-  const commitJob = scheduled.split(/^ {2}commit-state:/m)[1] || "";
+  const [commitJob, health = ""] = (scheduled.split(/^ {2}commit-state:/m)[1] || "").split(/^ {2}runtime-health:/m);
+  const steps = scanJob.split(/^ {6}- name:/m);
+  const order = ["npm run verify:build", "node scripts/get-nightly.mjs", "node scripts/verify-runtime.mjs", "npm run snapshot"]
+    .map((needle) => steps.findIndex((step) => step.includes(needle)));
+  if (order.some((index, i) => index <= (order[i - 1] ?? 0))
+    || !steps[order[2]]?.includes("if: steps.package.outcome == 'success'")
+    || /github\.token|GITHUB_TOKEN|secrets\./i.test(steps[order[2]])
+    || !/^ {4}if: github\.ref == 'refs\/heads\/main'$/m.test(commitJob)
+    || !health.includes("needs.scan.outputs.runtime") || !health.includes("exit 1")
+    || /: write\b|continue-on-error/.test(health)) {
+    findings.push("Keep the runtime check credential-free, alert independently and publish only from main.");
+  }
 
   if (!/^permissions:\n {2}contents: read$/m.test(scheduled)) {
     findings.push("scheduled-scan.yml must default to read-only contents permission.");

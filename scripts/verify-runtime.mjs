@@ -24,7 +24,8 @@ const results = await runProbes({ executable, version: release.version });
 const runtime = {
   schema: 1, version: release.version, tag_sha: release.tag_sha, browser_sha: release.browser_sha,
   batch_id: current.batch_id, platform: "Linux", arch: "x64", profile: "fresh-en-US",
-  run_id: process.env.GITHUB_RUN_ID, sha256: asset.sha256, checked_at: new Date().toISOString(), results,
+  run_id: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
+  sha256: asset.sha256, checked_at: new Date().toISOString(), results,
 };
 const proof = current.prs.find((pr) => pr.build_evidence?.status === "included").build_evidence;
 const report = readRuntimeReport(runtime, proof, current.batch_id);

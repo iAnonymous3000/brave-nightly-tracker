@@ -42,6 +42,19 @@ export function pathOnlyKind(pr) {
   return null;
 }
 
+export function codeOnlyReason(pr) {
+  if (pr.labels?.some((name) => /^release[- /]notes?[/:-]include$/i.test(name))) return null;
+  if (pr.pr_number === 42466 && pr.merge_commit_sha === "89f07d1248587d667b59cfd7252f0efe48a1c923") {
+    return "The author says this PR adds a Peek controller without an entry point. Later changes need their own checks.";
+  }
+  const label = pr.labels?.find((name) => /^(no-browser-changes|pr\/(tests|docs)-only)$/i.test(name));
+  if (label) return "The PR carries the maintainer label “" + label + "”.";
+  if (/^(?:\s*|.*?\/issues\/\d+\s+)no behavio[u]?r changes?[.!](?:\s|$)/i.test(pr.body_excerpt || "")) {
+    return "The PR author explicitly reports no behavior change.";
+  }
+  return null;
+}
+
 export function assessChange(pr) {
   const title = (pr.title || "").replace(/^(?:\[[^\]]+\]\s*)+/, "").trim();
   const description = descriptionForClassification(pr.body_excerpt);
@@ -64,6 +77,8 @@ export function assessChange(pr) {
   if (/\bno (?:(?:user[- ](?:facing|visible)|functional|observable|runtime|browser) )?(?:behavio[u]?r(?:al)? )?changes?\b|\bno user impact\b/i.test(description)) {
     return maintenance("The author reports no change in behavior.");
   }
+  const codeOnly = codeOnlyReason(pr);
+  if (codeOnly) return maintenance(codeOnly);
   if (only) return maintenance(`All recorded files are ${only}.`);
   if (/^(?:roll|bump|upgrade|update) (?:from )?(?:chromium|deps?|dependencies|version|toolchain)\b|^chore\(deps\)/i.test(title)) {
     return maintenance("Dependency or toolchain update.");
