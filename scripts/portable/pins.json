@@ -1,0 +1,30 @@
+{
+  "leo-visibility": {
+    "components/ai_chat/resources/page/hooks/useIsDocumentVisible.test.ts": "9791149113c5f4ec12c4e9c57649eaa83e7f86b14b709479ae8cb112e8fefeaa",
+    "components/ai_chat/resources/page/hooks/useIsDocumentVisible.ts": "dbe25d63ac860e8b068489fadd04ea5123e70c290445d5cd9fd78c3c52d63e8a"
+  },
+  "wallet-delay": {
+    "components/brave_wallet_ui/common/hooks/use_disabled_delay.test.tsx": "68b72639ebbea85b71f2a976621e921f7d054281ae5def489f7f3eb588cf2d3b",
+    "components/brave_wallet_ui/common/hooks/use_disabled_delay.ts": "177fe879fa38736fbfdbe6a87d1ffa936a661e0dca62513957870695611747bb"
+  },
+  "wallet-origin": {
+    "components/brave_wallet_ui/components/shared/create-site-origin/create_site_origin.test.tsx": "c91463b364fc96f63a30d465994b3942d00013540189c0f5dbf45a2468fd0937",
+    "components/brave_wallet_ui/components/shared/create-site-origin/index.tsx": "26f8e26c2b0f90fc7e7093ed9b2f3b9013eebfab0bb0429db1f7324e4a86b2e7"
+  },
+  "recap-routing": {
+    "browser/resources/brave_recap/open_tab.test.ts": "a7e5334df588d8de6548c1c0e80f484ced98bc07255197db4144817c910aea15",
+    "browser/resources/brave_recap/open_tab.ts": "921655636519d1220cc4d31bdd543b66b8b5f61a1f4ad41ae22c38be3a513109"
+  },
+  "rewards-time": {
+    "components/brave_rewards/resources/rewards_page/webui/ads_history_adapter.test.ts": "ecf66e05163b7441df407ece44385b52041bcb08a19fc6fa2189a6dbf8237dc8",
+    "components/brave_rewards/resources/rewards_page/webui/ads_history_adapter.ts": "ac70495857b27d36e0fbc85e9bda16aa5a77e4dad7931881f3dabab458cb9493",
+    "components/brave_rewards/resources/rewards_page/webui/mojom_helpers.test.ts": "4a6215a4b8fb8aacc3df65821937b31b928fe28602307e8438ac4ef9377df381",
+    "components/brave_rewards/resources/rewards_page/webui/mojom_helpers.ts": "b9c59ab5f1d1e7e8736eef0ecf5bb8afb42b2697f72479d48db00d917015458c",
+    "components/common/mojomUtils.ts": "4918dc329f0485d8b012eabe0de194dc80fa21576596d8dddd1bb2929edaf03d"
+  },
+  "leo-pdf": {
+    "components/ai_chat/resources/leo_workspace/message_handler.ts": "85951bc37657d2abcb3770a9163d3e674c7d0bd6b7570ddcf85cf868bff5c97a",
+    "components/ai_chat/resources/leo_workspace/pdf.test.ts": "9ffc97142c9586b0526faa448409c835f95abab1c4535e20d8bd9522770111d3",
+    "components/ai_chat/resources/leo_workspace/pdf.ts": "e7ed2dbfeba64cb3f1d596d0d1d4e8f4b8f52ca0e905b4b237a846100631a09c"
+  }
+}

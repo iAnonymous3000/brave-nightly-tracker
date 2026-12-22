@@ -1,0 +1,95 @@
+import { groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+import { isTimestampString } from "./pr-evidence.js";
+
+// A change to any reviewed file needs fresh review of the digest manifest.
+// testPaths and counts are fixed by us. The PR cannot supply test commands.
+const rewards = "components/brave_rewards/resources/rewards_page/webui/";
+const leo = "components/ai_chat/resources/";
+const wallet = "components/brave_wallet_ui/";
+export const portableSuites = [
+  {
+    suite: "leo-visibility", title: "Leo document visibility",
+    description: "The visibility hook follows page visibility changes and removes its listener. Conversation state is outside this test.",
+    tests: { [leo + "page/hooks/useIsDocumentVisible.test.ts"]: 4 },
+  },
+  {
+    suite: "wallet-delay", title: "Wallet confirmation delay",
+    description: "The delay hook starts disabled and resets when a new request appears. No transaction was made.",
+    tests: { [wallet + "common/hooks/use_disabled_delay.test.tsx"]: 2 },
+  },
+  {
+    suite: "wallet-origin", title: "Wallet origin formatting",
+    description: "The component renders the full origin and emphasizes the final domain occurrence in synthetic examples.",
+    tests: { [wallet + "components/shared/create-site-origin/create_site_origin.test.tsx"]: 5 },
+  },
+  {
+    suite: "recap-routing", title: "Recap link routing",
+    description: "The helper chooses the iOS browser handler or a new window using mocked platform data. No iOS device or external page was used.",
+    tests: { "browser/resources/brave_recap/open_tab.test.ts": 2 },
+  },
+  {
+    suite: "rewards-time", title: "Rewards timestamps",
+    description: "The time, notification and ad history adapters convert synthetic timestamps with stand-ins for generated enums.",
+    tests: { [rewards + "mojom_helpers.test.ts"]: 9, [rewards + "ads_history_adapter.test.ts"]: 1 },
+  },
+  {
+    suite: "leo-pdf", title: "Leo workspace PDF helpers",
+    description: "Tests exercise PDF requests, responses and buffer handling with mocked browser services. No real PDF extraction was performed.",
+    tests: { [leo + "leo_workspace/pdf.test.ts"]: 16 },
+  },
+];
+
+export function portablePlan(prs) {
+  const blocked = new Set();
+  for (const group of groupChanges(prs).filter(hasRevert)) {
+    for (const item of [group, ...group.related_prs]) blocked.add(item.pr_number);
+  }
+  const plan = [];
+  for (const pr of prs) {
+    const proof = verifiedBuildEvidence(pr);
+    if (proof?.status !== "included" || blocked.has(pr.pr_number)
+      || !Number.isSafeInteger(pr.pr_number) || !Array.isArray(pr.file_paths)) continue;
+    for (const suite of portableSuites) {
+      if (!Object.keys(suite.tests).every((path) => pr.file_paths.includes(path))) continue;
+      plan.push({
+        pr_number: pr.pr_number, merge_sha: proof.merge_sha, suite: suite.suite,
+        total: Object.values(suite.tests).reduce((n, count) => n + count, 0),
+      });
+    }
+  }
+  return plan.sort((a, b) => a.pr_number - b.pr_number || a.suite.localeCompare(b.suite));
+}
+
+export function readPortableReport(raw, snapshot, now = new Date()) {
+  if (raw?.schema !== 1 || !Array.isArray(snapshot?.prs) || !snapshot.batch_id || raw.batch_id !== snapshot.batch_id
+    || !Array.isArray(raw.results) || typeof raw.run_id !== "string" || !/^[1-9]\d{0,19}$/.test(raw.run_id)
+    || typeof raw.attempt !== "string" || !/^[1-9]\d{0,8}$/.test(raw.attempt)
+    || !isTimestampString(raw.checked_at) || !Number.isFinite(now.getTime())
+    || Date.parse(raw.checked_at) > now.getTime() || now.getTime() - Date.parse(raw.checked_at) > 36 * 3600000) return null;
+  const proofs = snapshot.prs.map(verifiedBuildEvidence).filter(Boolean);
+  if (!proofs.some((proof) => proof.status === "included")
+    || proofs.some((proof) => proof.tag_sha !== raw.tag_sha || proof.browser_sha !== raw.browser_sha
+      || proof.version !== raw.version || Date.parse(proof.checked_at) > Date.parse(raw.checked_at))) return null;
+  const plan = portablePlan(snapshot.prs);
+  if (raw.results.length !== plan.length) return null;
+  const results = [];
+  for (const [index, spec] of plan.entries()) {
+    const item = raw.results[index];
+    if (!item || Object.entries(spec).some(([key, value]) => item[key] !== value)
+      || !["passed", "failed", "changed", "unavailable"].includes(item.status)
+      || !Number.isInteger(item.passed) || item.passed < 0 || item.passed > spec.total
+      || (item.status === "passed") !== (item.passed === spec.total)
+      || (["changed", "unavailable"].includes(item.status) && item.passed !== 0)) return null;
+    const { title, description, tests } = portableSuites.find((entry) => entry.suite === spec.suite);
+    results.push({ ...spec, status: item.status, passed: item.passed, title, testPaths: Object.keys(tests),
+      description: item.status === "passed" ? description : ({
+        failed: "The test suite did not pass. Check the run logs.",
+        changed: "Upstream source changed. Review the files before running the suite again.",
+        unavailable: "The runner could not retrieve or execute this suite.",
+      })[item.status] });
+  }
+  return {
+    results, checkedAt: raw.checked_at, version: raw.version, tag: raw.tag_sha, browser: raw.browser_sha,
+    runUrl: "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/" + raw.run_id + "/attempts/" + raw.attempt,
+  };
+}

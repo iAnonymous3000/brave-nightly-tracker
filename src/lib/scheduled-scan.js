@@ -460,6 +460,8 @@ export function buildQueueSnapshot(state, { days = 14, now = new Date() } = {}) 
     // Runtime evidence is optional and scoped to one immutable publication.
     // A new scan starts without it, including when a package is unavailable.
     ...(state.runtime_report?.batch_id === batchId(batch) ? { runtime_report: state.runtime_report } : {}),
+    ...(state.portable_report?.batch_id === batchId(batch) ? { portable_report: state.portable_report } : {}),
+    ...(state.upstream_report?.batch_id === batchId(batch) ? { upstream_report: state.upstream_report } : {}),
     row_count: prs.length,
     source_run: {
       incoming_count: run.incoming_count,
@@ -551,6 +553,10 @@ export function sanitizeScheduledScanArtifact(value) {
       batch_id: safe.batch_id,
       ...(safe.runtime_report?.batch_id === safe.batch_id && safe.runtime_report
         ? { runtime_report: safe.runtime_report } : {}),
+      ...(safe.portable_report?.batch_id === safe.batch_id && safe.portable_report
+        ? { portable_report: safe.portable_report } : {}),
+      ...(safe.upstream_report?.batch_id === safe.batch_id && safe.upstream_report
+        ? { upstream_report: safe.upstream_report } : {}),
       row_count: safe.row_count,
       source_run: sourceShapeValid ? { ...safe.source_run } : null,
     } : {}),

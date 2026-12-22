@@ -26,6 +26,8 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     outputs:
       runtime: ${{ steps.runtime.outcome }}
+      upstream: ${{ steps.upstream.outcome }}
+      components: ${{ steps.components.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 36
 
@@ -82,6 +84,28 @@ jobs:
         if: steps.package.outcome == 'success'
         continue-on-error: true
         run: npm ci --ignore-scripts --no-audit
+
+      - name: Run reviewed tests from the pinned release without network access
+        id: components
+        if: steps.dependencies.outcome == 'success' && (github.ref == 'refs/heads/main' || inputs.target != 'android')
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          node scripts/portable/prepare.mjs --state-file data/scheduled-scan-state.json --directory "$RUNNER_TEMP/portable"
+          rc=0
+          bash scripts/portable/run.sh "$RUNNER_TEMP/portable" || rc=$?
+          node scripts/attach-portable.mjs data/scheduled-scan-state.json
+          exit "$rc"
+
+      - name: Check upstream CI and compare changed tests against release source
+        id: upstream
+        if: github.ref == 'refs/heads/main' || inputs.target != 'android'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/upstream-tests.mjs --state-file data/scheduled-scan-state.json --output data/upstream-tests.json
 
       - name: Acquire the verified public Android Nightly
         id: apk
@@ -143,6 +167,7 @@ jobs:
             data/queue-snapshot.json
             data/base-sha
             data/test-plan.json
+            data/upstream-tests.json
 
   # Manual test branches can run the checks but can never publish data.
   commit-state:
@@ -194,8 +219,14 @@ jobs:
     steps:
       - name: Require conclusive runtime checks
         env:
+          UPSTREAM: ${{ needs.scan.outputs.upstream }}
+          COMPONENTS: ${{ needs.scan.outputs.components }}
           OUTCOME: ${{ needs.scan.outputs.runtime }}
         run: |
+          if [[ "$UPSTREAM" != success || "$COMPONENTS" != success ]]; then
+            echo "::error::Inspect upstream comparison and component test results."
+            exit 1
+          fi
           if [ "$OUTCOME" != success ]; then
             echo "::error::Nightly browser verification was incomplete. Inspect the package and runtime steps."
             exit 1

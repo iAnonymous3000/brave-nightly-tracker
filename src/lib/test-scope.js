@@ -5,10 +5,14 @@ const strings = (list) => Array.isArray(list) ? list.filter((s) => typeof s === 
 
 // File names identify possible regression fixtures only. A changed test
 // may have been removed and its presence cannot establish a passing run.
-export function changedTestPaths(pr) {
+export function allTestPaths(pr) {
   return [...new Set(strings(pr?.file_paths).filter((path) => path.length <= 300
     && path.split("/").every((part) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(part))
-    && /(?:_test|_browsertest|_unittest|_uitest|Tests?|\.test|\.spec)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/.test(path)))].sort().slice(0, 3);
+    && /(?:_test|_browsertest|_unittest|_uitest|Tests?|\.test|\.spec)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/.test(path)))].sort();
+}
+
+export function changedTestPaths(pr) {
+  return allTestPaths(pr).slice(0, 3);
 }
 
 export function untestedScope(pr) {
