@@ -68,7 +68,12 @@ async function flag(id, expected) {
   }
   const target = page.locator(`flags-experiment#${id} select[data-internal-name="${id}"]`);
   await target.waitFor();
-  const value = await target.inputValue();
+  let value = await target.inputValue();
+  if (expected !== "Default" && value !== expected) {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await target.waitFor();
+    value = await target.inputValue();
+  }
   if (!await target.isEnabled() || (expected === "Default" ? !/^Default\b/.test(value) : expected !== value)) {
     throw new Error("Unexpected " + id + " selection " + value);
   }
@@ -85,14 +90,24 @@ async function switchFlag(id, from, to) {
   if (await control.inputValue() !== choice) throw new Error("Selection failed");
   const pid = emulator("pidof", pkg);
   if (!/^\d+$/.test(pid)) throw new Error("Ambiguous Android browser process");
-  // Allow the preference write to complete before restarting. A fresh read
-  // of the same control after the process change is mandatory.
-  await wait(1600);
-  await browser.close();
-  emulator("am", "force-stop", pkg);
-  emulator("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", pkg);
-  await wait(3500);
-  if (emulator("pidof", pkg) === pid) throw new Error("Browser did not restart");
+  // Android defers preference writes. Ask Nightly to flush them and
+  // relaunch via its own UI. Never force-stop the app during a write.
+  const restart = page.locator("#experiment-restart-button:visible");
+  await restart.waitFor();
+  if (!/^(Relaunch|Restart)$/i.test((await restart.innerText()).trim())) throw new Error("Missing relaunch action");
+  console.log("Requesting browser relaunch for", id, choice);
+  await restart.click({ noWaitAfter: true }).catch((error) => {
+    if (!/closed|disconnect/i.test(error.message)) throw error;
+  });
+  let next = pid;
+  for (let attempt = 0; attempt < 18; attempt++) {
+    await wait(750);
+    try { next = emulator("pidof", pkg); } catch { continue; }
+    if (next !== pid && /^\d+$/.test(next)) break;
+  }
+  if (next === pid || !/^\d+$/.test(next)) throw new Error("Browser did not restart");
+  await browser.close().catch(() => {});
+  await wait(2700);
   await attach();
   await flag(id, to);
 }
@@ -176,9 +191,13 @@ try {
   const groups = [recap, extensions].filter((id) => results.some((item) => item.flag_id === id));
   for (const id of groups) {
     await flag(id, "Default");
+    await observe(id, "baseline").catch(diagnostic);
+  }
+  for (const id of groups) {
     let previous = "Default";
     for (const [arm, choice] of Object.entries(modes)) {
-      if (previous !== choice) await switchFlag(id, previous, choice);
+      if (arm === "baseline") continue;
+      await switchFlag(id, previous, choice);
       previous = choice;
       await observe(id, arm).catch(diagnostic);
     }
