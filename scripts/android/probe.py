@@ -129,6 +129,10 @@ def screen(step):
         ui = Screen(shell("cat", "/sdcard/tracker.xml"))
         # Limited diagnostic labels from this disposable offline profile only.
         print(step, json.dumps(ui.words[:32], ensure_ascii=True)[:800])
+        if ui.nodes and not any(ui.words):
+            # A cold launch can expose only the splash container before
+            # the first frame. Never treat an empty tree as an observation.
+            continue
         if ui.nodes:
             actions = [n.get("resource-id", "").split("/")[-1] for n in ui.nodes
                        if n.get("clickable") == "true" and n.get("resource-id")]

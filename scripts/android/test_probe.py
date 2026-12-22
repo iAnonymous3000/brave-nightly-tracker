@@ -30,6 +30,14 @@ class AndroidChecks(unittest.TestCase):
         self.addCleanup(commands.stop)
         self.shell = commands.start()
 
+    def test_empty_splash_is_not_an_onboarding_screen(self):
+        self.shell.side_effect = ["dumped", ET.tostring(ui(element()).root),
+                                  "dumped", ET.tostring(ui("Continue").root)]
+        with patch.object(probe.time, "sleep"):
+            page = probe.screen("first run")
+        self.assertEqual(page.text, "Continue")
+        self.assertEqual(self.shell.call_count, 4)
+
     def test_selection_is_a_distinct_subset_of_fixed_actions(self):
         self.assertEqual(probe.selected_checks({}), set(probe.IDS))
         for bad in [None, "android-icon", ["unknown"], [None], [["android-icon"]], ["android-icon"] * 2]:
