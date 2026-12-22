@@ -63,6 +63,9 @@ function browser({ after = restored, activeTabId = 11 } = {}) {
         { ...mirrored[0], id: activeTabId, active: true }, mirrored[1], copy, { ...live, id: 98, active: false },
       ]).mockRejectedValue(new Error("No transfer"));
     },
+    local() {
+      query.mockResolvedValue([live, copy, { id: 91, windowId: 2, active: true, pinned: false, status: "complete" }]);
+    },
   };
 }
 
@@ -87,11 +90,17 @@ test("the active shared pin must be the original live tab, not its placeholder",
   }
 });
 
-test("absence requires a disabled feature and a functioning Settings section", async () => {
+test("absence requires a disabled feature, working Settings and two genuinely window-local pins", async () => {
   const runner = browser();
   runner.tabs.evaluate = async () => false;
   runner.toggle.count = async () => 0;
+  runner.local();
   expect((await probeSharedDuplicate(runner.context)).state).toBe("absent");
+  const stillShared = browser();
+  stillShared.tabs.evaluate = async () => false;
+  stillShared.toggle.count = async () => 0;
+  stillShared.share();
+  expect((await probeSharedDuplicate(stillShared.context)).state).toBe("inconclusive");
   const broken = browser();
   broken.toggle.waitFor.mockRejectedValueOnce(new Error("Missing Settings"));
   expect((await probeSharedDuplicate(broken.context)).state).toBe("inconclusive");

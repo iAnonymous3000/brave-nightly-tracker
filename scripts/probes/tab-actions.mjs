@@ -102,19 +102,20 @@ export async function probeSharedDuplicate(context) {
       .waitFor({ state: "visible" });
     const toggle = tabs.locator('settings-toggle-button[pref-key="brave.tabs.shared_pinned_tab"] cr-toggle');
     const gate = await tabs.evaluate((el) => el.isSharedPinnedTabsEnabled_?.());
-    if (gate === false && await toggle.count() === 0) {
-      return { state: "absent", detail: "The shared pin setting was unavailable with the feature disabled." };
+    const disabled = gate === false && await toggle.count() === 0;
+    let enabled;
+    if (!disabled) {
+      await toggle.waitFor({ state: "visible" });
+      enabled = await toggle.evaluate((control) => control.checked);
+      if (typeof enabled !== "boolean") throw new Error();
+      if (!enabled) {
+        await toggle.click();
+        changed = toggle;
+      }
+      if (!await toggle.evaluate((control) => control.checked)) throw new Error();
     }
-    await toggle.waitFor({ state: "visible" });
-    const enabled = await toggle.evaluate((control) => control.checked);
-    if (typeof enabled !== "boolean") throw new Error();
-    if (!enabled) {
-      await toggle.click();
-      changed = toggle;
-    }
-    if (!await toggle.evaluate((control) => control.checked)) throw new Error();
 
-    step = "duplicate a pinned tab with sharing on";
+    step = "duplicate a pinned tab";
     worker = await tabWorker(context);
     await context.route(fixture, serve);
     const { page, tab } = await pin(context, worker);
@@ -127,9 +128,24 @@ export async function probeSharedDuplicate(context) {
     await duplicate.waitForURL(HOME);
     if (!copy.pinned || copy.id === tab.id || copy.windowId !== tab.windowId
       || await duplicate.title() !== "NightlyTrackerPinnedTabHome") throw new Error();
-    step = "confirm both shared pins appeared in another normal window";
+    step = "open another normal window";
     second = await worker.evaluate(() => chrome.windows.create({ url: "about:blank", type: "normal" }));
     const inSecond = (t) => t.windowId === second.id && t.pinned;
+    if (disabled) {
+      // A hidden setting alone cannot prove that sharing stopped. Wait for
+      // the second window to finish loading, then recheck both windows.
+      step = "confirm both pins stayed local with the sharing flag disabled";
+      let stable = 0;
+      await waitForTabs(worker, (rows) => {
+        if (rows.some(inSecond)) throw new Error();
+        const ready = rows.some((t) => t.windowId === second.id && t.active && t.status === "complete")
+          && [tab.id, copy.id].every((id) => rows.some((t) => t.id === id && t.pinned && t.windowId === tab.windowId));
+        stable = ready ? stable + 1 : 0;
+        return stable === 3;
+      });
+      return { state: "absent", detail: "With the flag disabled, both pins stayed in the original window and the second window had no pins." };
+    }
+    step = "confirm both shared pins appeared in another normal window";
     const mirrored = await waitForTabs(worker, (rows) => rows.filter(inSecond).length === 2);
     const standby = mirrored.find((t) => inSecond(t) && t.index === tab.index);
     if (!standby || standby.active || standby.id === tab.id) throw new Error();

@@ -16,23 +16,25 @@ function hostedRunner() {
 async function fixture(context, pages, title) {
   const page = await context.newPage();
   pages.push(page);
-  await page.route("**/*", (route) => route.request().url() === ORIGIN + "/" + title
+  await page.route(ORIGIN + "/**", (route) => route.request().url() === ORIGIN + "/" + title
     ? route.fulfill({ contentType: "text/html", body: "<title>" + title + "</title><p>Test page</p>" })
     : route.abort());
   await page.goto(ORIGIN + "/" + title);
   await page.bringToFront();
+  await page.waitForFunction(() => !document.hidden);
   await assertProbeDisplay(page, title);
   return page;
 }
 
 async function mruPreference(page, value = null) {
   if (page.url() !== "chrome://settings/appearance") throw new Error();
-  const result = await page.evaluate(async (next) => {
+  const result = await page.evaluate((next) => new Promise((resolve) => {
     const key = "browser.ctrl_tab_mru";
-    if (next !== null) await chrome.settingsPrivate.setPref(key, next);
-    const pref = await chrome.settingsPrivate.getPref(key);
-    return pref?.key === key ? pref.value : null;
-  }, value);
+    setTimeout(() => resolve(null), 5000);
+    const read = () => chrome.settingsPrivate.getPref(key, (pref) => resolve(pref?.key === key ? pref.value : null));
+    if (next === null) read();
+    else chrome.settingsPrivate.setPref(key, next, "", (saved) => saved ? read() : resolve(null));
+  }), value);
   if (typeof result !== "boolean" || (value !== null && value !== result)) throw new Error();
   return result;
 }

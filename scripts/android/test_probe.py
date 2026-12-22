@@ -44,6 +44,15 @@ class AndroidChecks(unittest.TestCase):
             self.assertFalse(screen.tap(screen.find(name)))
         self.shell.assert_not_called()
 
+    def test_only_explicit_denial_is_tapped_on_permission_screens(self):
+        controller = "com.google.android.permissioncontroller"
+        allow = element("Allow", package=controller, resource="permission_allow_button")
+        deny = element("Don't allow", package=controller, resource="permission_deny_button")
+        self.assertFalse(probe.dismiss_system_prompt(ui(allow)))
+        self.shell.assert_not_called()
+        self.assertTrue(probe.dismiss_system_prompt(ui(allow, deny)))
+        self.shell.assert_called_once_with("input", "tap", 347, 495)
+
     def test_onboarding_stops_at_opt_in_and_records_only_seen_pages(self):
         pages = [
             ui("Choose a toolbar shortcut", "Next"),
@@ -72,13 +81,20 @@ class AndroidChecks(unittest.TestCase):
         probe.lock_rows(ui("Browser lock"))
         self.assertIn("android-lock-no-pin", probe.observed)
 
+    def test_flag_search_does_not_accept_generic_password_text(self):
+        for label in ("Password manager uses profile store", "brave-android-sync-passwords-in-profile-store"):
+            with patch.object(probe, "navigate", return_value=ui("Search flags")), \
+                    patch.object(probe, "screen", return_value=ui(label)), patch.object(probe.time, "sleep"):
+                probe.sync_flag()
+            self.assertEqual("android-sync-flag" in probe.observed, label.startswith("brave-"))
+
     def test_toggle_must_be_visible_below_title_and_menu_enabled(self):
         for enabled in (False, True):
             toggle = element("Developer mode", rect="[25,620][680,710]" if enabled else "[25,450][680,540]")
             menu = ui("Settings", element("Extensions", enabled=enabled))
-            pages = [ui(), ui("Extensions", toggle)]
+            pages = [ui("Extensions", toggle)]
             with patch.object(probe, "navigate", side_effect=pages), patch.object(probe, "open_menu", return_value=menu):
-                probe.internal_pages()
+                probe.extension_page()
             self.assertEqual(probe.observed, {"android-extension-toolbar", "android-extension-menu"} if enabled else set())
 
 

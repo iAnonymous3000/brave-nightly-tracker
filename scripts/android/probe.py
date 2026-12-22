@@ -16,6 +16,7 @@ IDS = (
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
 )
 observed = set()
+UI_ERRORS = (RuntimeError, subprocess.SubprocessError, ET.ParseError)
 
 
 def mark(check):
@@ -37,13 +38,15 @@ def labels(node):
 
 
 def bounds(node):
-    return tuple(map(int, re.findall(r"-?\d+", node.get("bounds", ""))))
+    numbers = re.findall(r"-?\d+", node.get("bounds", ""))
+    return tuple(map(int, numbers)) if len(numbers) == 4 else (0, 0, 0, 0)
 
 
 class Screen:
     def __init__(self, xml):
         root = ET.fromstring(xml)
         self.parents = {child: parent for parent in root.iter() for child in parent}
+        self.root = root
         self.nodes = [n for n in root.iter("node") if n.get("package") == PACKAGE]
         self.words = [s for n in self.nodes for s in labels(n) if s]
         self.text = "\n".join(self.words)
@@ -73,17 +76,49 @@ class Screen:
         return True
 
 
+def dismiss_system_prompt(ui):
+    # No generic confirmation clicks. Only decline an optional Android
+    # request or cancel the default-browser picker on this empty emulator.
+    for node in ui.root.iter("node"):
+        package = node.get("package", "")
+        if package not in {"com.google.android.permissioncontroller", "com.android.permissioncontroller",
+                           "com.android.settings", "android"}:
+            continue
+        label = node.get("text", "").lower().replace("’", "'")
+        key = node.get("resource-id", "").split("/")[-1]
+        deny = key == "permission_deny_button" and label in {"don't allow", "deny"}
+        cancel = label in {"cancel", "not now", "no thanks"} and key in {"button2", "cancel_button"}
+        wait = key == "aerr_wait" and label == "wait"
+        if (deny or cancel or wait) and node.get("enabled") == "true" and node.get("clickable") == "true":
+            x, y, right, bottom = bounds(node)
+            if 0 <= x < right <= 1080 and 0 <= y < bottom <= 2280:
+                print("Declining system prompt", package, key, label)
+                shell("input", "tap", (x + right) // 2, (y + bottom) // 2)
+                return True
+    return False
+
+
 def screen(step):
-    for attempt in range(3):
-        time.sleep(0.7 + attempt)
+    for attempt in range(5):
+        time.sleep(min(0.7 + attempt, 3))
         output = shell("uiautomator", "dump", "/sdcard/tracker.xml")
         if "dumped" not in output:
+            print("No UI dump", output[:140])
             continue
         ui = Screen(shell("cat", "/sdcard/tracker.xml"))
         # Limited diagnostic labels from this disposable offline profile only.
         print(step, json.dumps(ui.words[:32], ensure_ascii=True)[:800])
         if ui.nodes:
+            actions = [n.get("resource-id", "").split("/")[-1] for n in ui.nodes
+                       if n.get("clickable") == "true" and n.get("resource-id")]
+            print("Actions", json.dumps(actions[:24])[:400])
             return ui
+        print("Other window", json.dumps([(n.get("package"), n.get("resource-id"), n.get("text", "")[:80])
+              for n in ui.root.iter("node") if n.get("text") or n.get("clickable") == "true"][:15])[:1200])
+        if not dismiss_system_prompt(ui):
+            focus = [line.strip() for line in shell("dumpsys", "window", "windows").splitlines()
+                     if "mCurrentFocus" in line or "mFocusedApp" in line]
+            print("Window focus", json.dumps(focus)[:300])
     raise RuntimeError("No readable browser UI at " + step)
 
 
@@ -149,19 +184,22 @@ def lock_rows(ui):
 
 
 def inspect_settings(ui):
+    visited = set()
     for _ in range(6):
         lock_rows(ui)
         icon = ui.find("change app icon")
         if icon is not None and "android-icon" not in observed and ui.tap(icon):
             picker = screen("icon picker")
-            if picker.find("change app icon") is not None and re.search(r"origin|classic|default", picker.text, re.I):
+            if (picker.text != ui.text and picker.find("change app icon") is not None
+                    and picker.find("(?:brave )?(?:origin.*|classic|default)") is not None):
                 mark("android-icon")
             shell("input", "keyevent", "BACK")
             ui = screen("back to settings")
         for title in ("Accessibility", "New tab page"):
-            if not ui.tap(ui.find(title)):
+            if title in visited or not ui.tap(ui.find(title)):
                 continue
             section = screen(title)
+            visited.add(title)
             if title == "Accessibility" and re.search(
                     r"(?:hide|hiding).*(?:URL|address) bar|(?:URL|address) bar.*(?:hide|hiding)", section.text, re.I):
                 mark("android-url-bar")
@@ -197,25 +235,40 @@ def navigate(path):
     return screen(path)
 
 
-def internal_pages():
+def sync_flag():
     flags = navigate("flags")
     if flags.tap(flags.find("search flags|search experiments", "search")):
         time.sleep(0.5)
         shell("input", "text", "profile%sstore")
         results = screen("flag results")
-        if re.search(r"passwords?.*profile[- ]store", results.text, re.I):
+        if re.search(r"(?:sync[- ]passwords?|password[- ]sync).*profile[- ]store", results.text, re.I):
             mark("android-sync-flag")
         shell("input", "keyevent", "BACK")
+
+
+def extension_page():
     extensions = navigate("extensions")
     title = extensions.find("extensions")
     toggle = extensions.find("developer mode")
     if title is not None and toggle is not None:
         x, y, right, bottom = bounds(toggle)
-        if 0 <= x < right <= 1080 and y >= bounds(title)[3] and y < bottom <= 2280:
+        if (0 <= x < right <= 1080 and 0 < bounds(title)[3] <= y < bottom <= 2280
+                and extensions.control(toggle) is not None):
             mark("android-extension-toolbar")
         menu = open_menu(extensions)
         if menu.find("settings|history|bookmarks") is not None and menu.control(menu.find("extensions")) is not None:
             mark("android-extension-menu")
+
+
+def return_to_browser():
+    # Confine recovery to backing out of browser-owned screens. A failed
+    # preference test should not invalidate an independent internal page.
+    for _ in range(4):
+        ui = screen("recover toolbar")
+        if ui.find(resource="url_bar|location_bar|search_box_text|search_box") is not None:
+            return True
+        shell("input", "keyevent", "BACK")
+    return False
 
 
 def main():
@@ -234,13 +287,19 @@ def main():
     if not version or version.group(1) != asset["version"][1:]:
         raise RuntimeError("Installed Nightly version mismatch: " + str(version))
     print("Installed", PACKAGE, version.group(1))
-    shell("monkey", "-p", PACKAGE, "-c", "android.intent.category.LAUNCHER", "1")
-    time.sleep(5)
+    launch = shell("am", "start", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", PACKAGE)
+    print("Launcher", launch[:300])
+    time.sleep(6)
     try:
         ui = onboarding()
-        inspect_settings(main_settings(ui))
-        internal_pages()
-    except (RuntimeError, subprocess.SubprocessError, ET.ParseError) as error:
+        for check in (lambda: inspect_settings(main_settings(ui)), sync_flag, extension_page):
+            try:
+                check()
+            except UI_ERRORS as error:
+                print("UI check incomplete:", str(error)[:200])
+                if not return_to_browser():
+                    break
+    except UI_ERRORS as error:
         print("Stopped browser checks:", str(error)[:200])
     asset["results"] = [
         dict(id=key, baseline="present" if key in observed else "inconclusive",
