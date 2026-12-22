@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { readAndroidReport } from "./android/results.mjs";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 import { buildTestPlan } from "../src/lib/test-plan.js";
+import { portablePlan } from "../src/lib/portable.js";
 import { PROBES } from "../src/lib/availability.js";
 import { reviewViews } from "../src/lib/review-queue.js";
 
@@ -22,7 +23,7 @@ const views = reviewViews(snapshot.prs, {
 });
 const plan = {
   batch_id: snapshot.batch_id, version: views.proof?.version ?? null,
-  generated, remaining: views.all.filter((pr) => pr.availability?.status === "untested"
+  generated, components: portablePlan(snapshot.prs), remaining: views.all.filter((pr) => pr.availability?.status === "untested"
     && !planned.some((spec) => spec.merges[pr.pr_number] === pr.merge_commit_sha)).map((pr) => ({
     pr: pr.pr_number, group: pr.availability.group, next: pr.availability.description, changed_tests: pr.availability.testPaths,
   })),

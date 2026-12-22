@@ -1,4 +1,6 @@
 import { expect, test } from "@playwright/test";
+import { portablePlan } from "../../src/lib/portable.js";
+import { upstreamTargets } from "../../src/lib/upstream.js";
 import { batch, hour, now, serve } from "./feed.js";
 import { generatedBatch, runtimeBatch } from "./runtime-feed.js";
 
@@ -199,6 +201,121 @@ test("code-only and untested filters separate PR metadata from browser results",
   await button(page, /In Nightly source/).click();
   await expect(code).toHaveAttribute("aria-pressed", "false");
   await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
+});
+
+function upstreamBatch() {
+  const snapshot = runtimeBatch();
+  const leo = snapshot.prs.find((pr) => pr.pr_number === 10);
+  const hook = "components/ai_chat/resources/page/hooks/useIsDocumentVisible";
+  Object.assign(leo, {
+    title: "Track Leo document visibility", file_paths: [hook + ".ts", hook + ".test.ts"], changed_files_count: 2,
+  });
+  const sha = "7".repeat(40);
+  Object.assign(snapshot.prs.find((pr) => pr.pr_number === 14), {
+    file_paths: ["browser/ui/toolbar.cc", "browser/ui/toolbar_browsertest.cc"], changed_files_count: 2,
+    merge_commit_sha: sha, build_evidence: { ...leo.build_evidence, merge_sha: sha },
+  });
+  const { batch_id, version, tag_sha, browser_sha, run_id, attempt, checked_at } = snapshot.runtime_report;
+  const receipt = { schema: 1, batch_id, version, tag_sha, browser_sha, run_id, attempt, checked_at };
+  snapshot.portable_report = {
+    ...receipt, results: portablePlan(snapshot.prs).map((spec) => ({ ...spec, passed: spec.total, status: "passed" })),
+  };
+  snapshot.upstream_report = {
+    ...receipt,
+    results: upstreamTargets(snapshot.prs).map(({ pr_number: pr, merge_commit_sha: merge }) => {
+      const result = { pr, merge, head: null, jobs: {}, paths: 0, compared: 0, matched: 0, added: 0, examples: [] };
+      if (pr === 10) return {
+        ...result, head: "8".repeat(40), jobs: { linux: "success" }, paths: 1, compared: 1,
+        matched: 1, added: 1, examples: ["reacts to a visibility change"],
+      };
+      if (pr === 14) return {
+        ...result, head: "9".repeat(40), jobs: { win64: "failed", mac: "success" }, paths: 1, compared: 1,
+        matched: 1, added: 1, examples: ["ToolbarTest.ButtonLayout"],
+      };
+      return result;
+    }),
+  };
+  return snapshot;
+}
+
+test("upstream component passes, build results and browser verification stay distinct", async ({ page }) => {
+  await serve(page, upstreamBatch());
+  const panel = availability(page);
+  const run = "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/1234567/attempts/1";
+  await expect(panel).toContainText("4 of 4 component tests passed");
+  await expect(panel).toContainText("2 PRs with matching test files · 2 with build results");
+  await expect(panel.getByRole("link", { name: "Run details" })).toHaveAttribute("href", run);
+  await button(panel, /^Component tested 1 PR$/).click();
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(badge(page, 10)).toHaveText("Component tests passed");
+  await expect(page.getByRole("link", { name: "View component test run" })).toHaveCount(0);
+  await button(page, "Details for PR 10").click();
+  const detail = page.getByRole("region", { name: "Details for PR 10" });
+  await expect(detail).toContainText("User-facing behavior remains unverified");
+  await expect(detail).toContainText("Leo document visibility · 4/4 passed");
+  await expect(detail.getByRole("link", { name: "useIsDocumentVisible.test.ts" })).toHaveAttribute("href",
+    "https://github.com/brave/brave-core/blob/" + "b".repeat(40) + "/components/ai_chat/resources/page/hooks/useIsDocumentVisible.test.ts");
+  await expect(detail).toContainText("reacts to a visibility change");
+  await expect(detail).toContainText("Linux x64 · success");
+  await expect(detail.getByRole("link", { name: "View component test run" })).toHaveAttribute("href", run);
+  await expect(detail.getByRole("link", { name: "View browser test" })).toHaveCount(0);
+
+  await button(panel, /^Untested 1 PR$/).click();
+  await expect(page.locator(".row")).toHaveCount(1);
+  await expect(badge(page, 14)).toHaveText("Runtime untested");
+  await button(page, "Details for PR 14").click();
+  const builds = page.getByRole("region", { name: "Details for PR 14" });
+  await expect(builds).toContainText("ToolbarTest.ButtonLayout");
+  await expect(builds).toContainText(/1 of 1 changed test files? match(?:es)? the Nightly source byte for byte/);
+  await expect(builds).toContainText("Windows x64 · failed");
+  await expect(builds).toContainText("macOS arm64 · success");
+  await expect(builds).toContainText("cannot prove that a specific test ran");
+  await expect(builds.getByRole("link", { name: /PR builds/ }))
+    .toHaveAttribute("href", "https://github.com/brave/brave-core/commit/" + "9".repeat(40) + "/checks");
+  await expect(builds.getByRole("link", { name: /View (component test run|browser test)/ })).toHaveCount(0);
+  await button(panel, /^Verified 6 PRs$/).click();
+  await expect(page.locator(".row")).toHaveCount(6);
+  await expect(badge(page, 10)).toHaveCount(0);
+  await expect(badge(page, 14)).toHaveCount(0);
+});
+
+test("an unrelated run and a different attempt cannot supply upstream evidence", async ({ page }) => {
+  const snapshot = upstreamBatch();
+  snapshot.upstream_report.run_id = "7654321";
+  snapshot.portable_report.attempt = "2";
+  await serve(page, snapshot);
+  const panel = availability(page);
+  await button(panel, /^Untested 2 PRs$/).click();
+  await expect(panel).not.toContainText("Upstream evidence");
+  await expect(badge(page, 10)).toHaveText("Runtime untested");
+  await button(page, "Details for PR 10").click();
+  await expect(page.getByRole("link", { name: /View component test run|PR builds/ })).toHaveCount(0);
+  await button(panel, /^Verified 6 PRs$/).click();
+  await expect(badge(page, 42698)).toHaveText("Flag required · Linux");
+});
+
+test("saved upstream evidence survives reload and expires during a feed outage", async ({ page }) => {
+  const response = await serve(page, upstreamBatch());
+  const panel = availability(page);
+  await expect(panel).toContainText("4 of 4 component tests passed");
+  response.current = null;
+  await page.reload();
+  await expect(feed(page)).toContainText("Showing saved data");
+  await expect(panel).toContainText("4 of 4 component tests passed");
+  await expect(panel).toContainText("2 with build results");
+  await button(panel, /^Component tested 1 PR$/).click();
+  await expect(badge(page, 10)).toHaveText("Component tests passed");
+  await page.clock.setFixedTime(new Date(now + 37 * hour));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(panel).not.toContainText("Upstream evidence");
+  await expect(button(panel, /^Component tested 0 PRs$/)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".row")).toHaveCount(0);
+  await button(panel, /^Untested 9 PRs$/).click();
+  await expect(button(panel, /^Component tested/)).toHaveCount(0);
+  await expect(badge(page, 10)).toHaveText("Runtime untested");
+  await button(page, "Details for PR 10").click();
+  await expect(page.getByRole("region", { name: "Details for PR 10" })).toContainText("execution unverified");
+  await expect(page.getByRole("link", { name: /View component test run|PR builds/ })).toHaveCount(0);
 });
 
 test("an expired saved report loses its verdicts even if a refresh fails", async ({ page }) => {

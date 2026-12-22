@@ -45,7 +45,7 @@ const MAX_AGE = 36 * 3600_000;
 export const runtimeLabels = {
   default: "Available by default", setting: "Setting off by default", flag: "Flag required",
   setup: "Setup required", skipped: "Not observed in setup", listed: "Flag entry only",
-  inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
+  component: "Component tests passed", inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
 };
 
 // A flag verdict requires a working positive control and a working negative

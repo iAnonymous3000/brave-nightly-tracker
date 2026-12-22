@@ -27,6 +27,12 @@ export const portableSuites = [
     tests: { [wallet + "common/hooks/use_disabled_delay.test.tsx"]: 2 },
   },
   {
+    suite: "wallet-links", title: "Wallet explorer links",
+    implementations: [wallet + "utils/block-explorer-utils.ts"],
+    description: "The helper formats explorer links and routes them to a mock page or panel handler using sample network data. No browser navigation was tested.",
+    tests: { [wallet + "utils/block-explorer-utils.test.ts"]: 20 },
+  },
+  {
     suite: "wallet-origin", title: "Wallet origin formatting",
     implementations: [wallet + "components/shared/create-site-origin/index.tsx"],
     description: "The component renders the full origin and emphasizes the final domain occurrence in synthetic examples.",

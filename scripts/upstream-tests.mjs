@@ -1,6 +1,5 @@
 // Public PR sources only. Diff text is data and is never a shell command,
 // browser selector or test to execute. Store identifiers, not source code.
-import { execFileSync } from "node:child_process";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -140,8 +139,10 @@ export async function collect(snapshot, request, { id, attempt }) {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { "state-file": { type: "string" }, output: { type: "string" },
-    gh: { type: "boolean" } } });
+  const { values } = parseArgs({ options: { "state-file": { type: "string" }, output: { type: "string" } } });
+  if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_RUN_ID || !process.env.GITHUB_RUN_ATTEMPT) {
+    throw new Error("Expected GitHub Actions run metadata and a read token.");
+  }
   const path = values["state-file"];
   const source = await readFile(path, "utf8");
   const state = JSON.parse(source), snapshot = buildQueueSnapshot(state);
@@ -149,9 +150,6 @@ async function main() {
   let exhausted = false;
   const request = async (endpoint, body) => {
     if (exhausted || Date.now() > deadline) throw new Error("Request budget exhausted");
-    if (values.gh) return JSON.parse(execFileSync("gh", ["api", endpoint, ...(body ? ["--input", "-"] : [])], {
-      input: body ? JSON.stringify(body) : undefined, timeout: 25000, maxBuffer: 32 * 1024 * 1024, encoding: "utf8",
-    }));
     const response = await fetch("https://api.github.com/" + endpoint, {
       method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(20000),
       headers: { Accept: "application/vnd.github+json", "Content-Type": "application/json",
@@ -170,7 +168,6 @@ async function main() {
   await writeFile(values.output, JSON.stringify({ ...report, results: audit }, null, 2) + "\n", { flag: "wx" });
   console.log("Upstream review", summary.results.length, "merges,", summary.builds, "with PR builds,",
     summary.matched, "with identical test files,", errors, "request failures.");
-  if (values.gh) return;
   if (await readFile(path, "utf8") !== source) throw new Error("Checkpoint changed");
   const temp = path + ".upstream-" + process.pid;
   await writeFile(temp, JSON.stringify({ ...state, upstream_report: report }, null, 2) + "\n", { flag: "wx" });

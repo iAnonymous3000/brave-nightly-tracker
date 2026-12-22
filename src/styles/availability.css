@@ -78,7 +78,7 @@
   }
   .availability button[aria-expanded] { grid-column: 1 / -1; padding-inline: 0; justify-self: start; }
   .availability button[aria-pressed] { justify-content: center; }
-  .availability button[aria-pressed]:last-child:nth-child(4) { grid-column: 1 / -1; }
+  .availability button[aria-pressed]:last-child:is(:nth-child(4), :nth-child(6)) { grid-column: 1 / -1; }
   .availability__choose label { width: 100%; justify-content: space-between; }
   .availability__choose select { width: 70%; }
 }
@@ -109,3 +109,20 @@
 
 .runtime-test-files { margin-top: var(--s-2); color: var(--text-2); }
 .runtime-test-files code { display: block; overflow-wrap: anywhere; font: var(--fs-meta) var(--font-mono); }
+
+.upstream-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  margin-top: var(--s-1);
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+.upstream-results code {
+  display: block;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+  font: var(--fs-meta) var(--font-mono);
+}
+.runtime-result[data-outcome="component"] { color: var(--nightly-hi); }

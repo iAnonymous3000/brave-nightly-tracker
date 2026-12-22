@@ -182,6 +182,19 @@ async function collectWorkflowFindings() {
     findings.push("Keep the runtime check credential-free, alert independently and publish only from main.");
   }
 
+  const portable = steps.findIndex((step) => step.includes("bash scripts/portable/run.sh"));
+  const source = steps.findIndex((step) => step.includes("node scripts/upstream-tests.mjs"));
+  const runner = await readFile(join(root, "scripts/portable/run.sh"), "utf8");
+  if (!(order[0] < portable && portable < source && source < order[2])
+    || /github\.token|GITHUB_TOKEN|secrets\./i.test(steps[portable])
+    || !steps[portable].includes("node scripts/portable/prepare.mjs")
+    || !steps[portable].includes("node scripts/attach-portable.mjs")
+    || !health.includes("needs.scan.outputs.components") || !health.includes("needs.scan.outputs.upstream")
+    || !["unshare --net --mount --pid", "os.chroot(", "os.setuid(uid)", "setpriv --no-new-privs",
+      "remount,bind,ro,nosuid,nodev", "env -i"].every((control) => runner.includes(control))) {
+    findings.push("Keep the pinned component runner isolated, credential-free and independently monitored.");
+  }
+
   const plan = steps.findIndex((step) => step.includes("node scripts/plan-tests.mjs"));
   const apk = steps.findIndex((step) => step.includes("node scripts/android/get.mjs"));
   const device = steps.findIndex((step) => step.includes("bash scripts/android/run.sh"));

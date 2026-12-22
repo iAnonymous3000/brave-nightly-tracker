@@ -1,3 +1,5 @@
+import { readUpstreamReport } from "./upstream.js";
+import { readPortableReport } from "./portable.js";
 import { publishedTestInputs } from "./test-plan.js";
 import {
   hasNightlyIntent, isoDate, mergePRRecords, mergeScanHistory, pruneCachedRecords,
@@ -12,6 +14,8 @@ export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
   const stamp = isoDate(artifact.generated_at);
   if (artifact.snapshot_kind === "rolling") {
     if (coverage?.batchId !== artifact.batch_id
+      || JSON.stringify(artifact.upstream_report ?? null) !== JSON.stringify(coverage.upstream ?? null)
+      || JSON.stringify(artifact.portable_report ?? null) !== JSON.stringify(coverage.portable ?? null)
       || JSON.stringify(artifact.runtime_report ?? null) !== JSON.stringify(coverage.runtime ?? null)) return false;
     // A repaired publication can keep its original collector checkpoint.
     const saved = new Map(records.map((pr) => [pr.pr_number, pr.build_evidence]));
@@ -64,6 +68,8 @@ export function planImport(artifact, current, protectedNumbers = []) {
     from: artifact.merged_since, through, publishedAt: stamp,
     source: "scheduled", batchId: artifact.batch_id, ids: [...ids],
     runtime: artifact.runtime_report ?? null,
+    upstream: artifact.upstream_report ?? null,
+    portable: artifact.portable_report ?? null,
     runtimeInputs: artifact.runtime_report?.schema === 2 ? publishedTestInputs(rows) : null,
     batchChanges: artifact.source_run?.changed_pr_numbers || [],
     batchNew: artifact.source_run?.new_count, batchUpdated: artifact.source_run?.updated_count,
@@ -125,6 +131,13 @@ export function reviewViews(records, coverage, now = new Date()) {
     && item.file_paths.every((path) => typeof path === "string"));
   const report = hasLinux && Date.parse(proof.checked_at) >= Date.parse(coverage?.publishedAt)
     ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, validInputs ? inputs : recent) : null;
+  const batch = { prs: recent, batch_id: coverage?.batchId };
+  // Never combine independent runs, even if both inspected the same tag.
+  const forRun = (raw) => raw?.run_id === coverage?.runtime?.run_id
+    && raw?.attempt === coverage?.runtime?.attempt && raw?.checked_at <= coverage?.runtime?.checked_at ? raw : null;
+  const upstream = readUpstreamReport(forRun(coverage?.upstream), batch, now);
+  const portable = readPortableReport(forRun(coverage?.portable), batch, now);
+  const byNumber = new Map(upstream?.results.map((r) => [r.pr, r]));
   const reverted = new Map();
   for (const group of families.filter(hasRevert)) {
     const ids = [...new Set([...group.revert_pr_numbers,
@@ -135,12 +148,27 @@ export function reviewViews(records, coverage, now = new Date()) {
   }
   const candidates = new Set(recent.map((pr) => pr.pr_number));
   const counts = { code: 0, untested: 0, verified: 0, limited: 0 };
+  if (portable?.results.length) counts.component = 0;
   const all = records.map((pr) => {
     // Never take derived state from a cached row. A manual scan, newer
     // build, reported revert or aged-out observation can change the result.
     const current = candidates.has(pr.pr_number) && !reverted.has(pr.pr_number)
       && sameRelease(verifiedBuildEvidence(pr));
     const availability = current ? availabilityFor(pr, report) : null;
+    if (availability) {
+      const upstreamPR = byNumber.get(pr.pr_number);
+      if (upstreamPR && upstreamPR.merge === pr.merge_commit_sha) {
+        availability.upstream = { ...upstreamPR, runUrl: upstream.runUrl };
+      }
+      const suites = portable?.results.filter((r) => r.pr_number === pr.pr_number && r.merge_sha === pr.merge_commit_sha);
+      if (suites?.length) {
+        availability.components = { suites, runUrl: portable.runUrl, tag: portable.tag };
+        if (availability.status === "untested" && suites.every((suite) => suite.status === "passed")) {
+          availability.status = "component";
+          availability.description = "Tests passed against isolated release source. User-facing behavior remains unverified.";
+        }
+      }
+    }
     const key = availabilityGroup(availability);
     if (Object.hasOwn(counts, key)) counts[key]++;
     return { ...pr, availability, revert_pr_numbers: reverted.get(pr.pr_number) ?? [] };
@@ -158,7 +186,7 @@ export function reviewViews(records, coverage, now = new Date()) {
   const nightly = groups.filter((pr) => hasNightlyIntent(pr) && !hasRevert(pr)
     && editorialFor(pr).type !== "uplift");
   return {
-    proof, runtime, counts,
+    proof, runtime, counts, upstream, portable,
     recentCount: recent.length,
     changes: nightly,
     source: groups.filter((pr) => {

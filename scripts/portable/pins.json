@@ -11,6 +11,10 @@
     "components/brave_wallet_ui/common/hooks/use_disabled_delay.test.tsx": "68b72639ebbea85b71f2a976621e921f7d054281ae5def489f7f3eb588cf2d3b",
     "components/brave_wallet_ui/common/hooks/use_disabled_delay.ts": "177fe879fa38736fbfdbe6a87d1ffa936a661e0dca62513957870695611747bb"
   },
+  "wallet-links": {
+    "components/brave_wallet_ui/utils/block-explorer-utils.test.ts": "6b7b1f63fd38f3c13cff1a9cecf23087a5cf17d7904ab71b82bd269c77e93c1e",
+    "components/brave_wallet_ui/utils/block-explorer-utils.ts": "eba4e2f068fc6dd054a2260085d0cf9c48304617c9d884ff48058b0ec27959b5"
+  },
   "wallet-origin": {
     "components/brave_wallet_ui/components/shared/create-site-origin/create_site_origin.test.tsx": "c91463b364fc96f63a30d465994b3942d00013540189c0f5dbf45a2468fd0937",
     "components/brave_wallet_ui/components/shared/create-site-origin/index.tsx": "26f8e26c2b0f90fc7e7093ed9b2f3b9013eebfab0bb0429db1f7324e4a86b2e7"

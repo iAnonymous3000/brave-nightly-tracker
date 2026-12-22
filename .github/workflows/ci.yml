@@ -38,6 +38,7 @@ jobs:
 
       - name: Check Android harness against offline UI fixtures
         run: |
+          bash -n scripts/portable/run.sh
           bash -n scripts/android/run.sh
           bash -n scripts/android/emulator.sh
           python3 -B -m unittest discover -s scripts/android

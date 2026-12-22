@@ -1913,7 +1913,7 @@ export default function BraveNightlyTracker() {
         <FeedSummary
           coverage={coverage} proof={views.proof} counts={viewCounts} selected={view}
           availability={{
-            report: views.runtime, counts: views.counts, filter: availabilityFilter,
+            report: views.runtime, upstream: views.upstream, portable: views.portable, counts: views.counts, filter: availabilityFilter,
             onFilter: (filter) => {
               clearFilters();
               setView("all");

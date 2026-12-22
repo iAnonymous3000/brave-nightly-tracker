@@ -8,10 +8,24 @@ export default {
       { find: /^(\$web-common\/api|\.\.\/state\/(mock_context|ai_chat_context))$/, replacement: "/work/harness/events.mjs" },
       { find: "$web-common/mojomUtils", replacement: "/work/components/common/mojomUtils.ts" },
       { find: /^(\.\/page_handler|gen\/brave\/components\/ai_chat\/core\/common\/mojom\/leo_workspace\.mojom\.m\.js)$/, replacement: "/work/harness/remote.mjs" },
-      { find: /^(\$web-common\/(locale|loadTimeData)|\.\.\/\.\.\/shared\/lib\/external_wallet|\.\/(mojom|download|file_ops))$/, replacement: "/work/harness/bindings.mjs" },
+      { find: /^(\$web-common\/loadTimeData|\.\.\/\.\.\/shared\/lib\/external_wallet|\.\/(mojom|download|file_ops))$/, replacement: "/work/harness/bindings.mjs" },
     ],
   },
   plugins: [{
+    name: "wallet-link-fixtures",
+    enforce: "pre",
+    resolveId(id, importer) {
+      if (importer && /\/brave_wallet_ui\/utils\/block-explorer-utils(\.test)?\.ts$/.test(importer)) {
+        if (id === "./amount") return "\0unused-amount";
+        if (["$wallet/constants/types", "$wallet/common/constants/mocks", "$web-common/locale",
+          "../common/async/bridge"].includes(id)) return "/work/harness/wallet.mjs";
+      }
+      if (id === "$web-common/locale") return "/work/harness/bindings.mjs";
+    },
+    load(id) {
+      if (id === "\0unused-amount") return 'export default () => { throw new Error("Unexpected amount conversion"); }';
+    },
+  }, {
     name: "upstream-jest-mocks",
     enforce: "pre",
     transform(code, id) {

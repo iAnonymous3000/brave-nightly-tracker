@@ -23,7 +23,7 @@ The keyboard help lists shortcuts. Search with `/` and move with `j` or `k`. Sel
 
 ## Feature availability
 
-Open **Check details** and filter by result or platform. Each check names the behavior, conditions, linked PRs and exact Actions run attempt. The summary counts browser checks. The **Verified**, **Limited evidence**, **Code only** and **Untested** filters below it count individual PRs. A single behavior can cover several merges. Flag listings, skipped onboarding steps and inconclusive results are grouped under **Limited evidence**.
+Open **Check details** and filter by result or platform. Each check names the behavior, conditions, linked PRs and exact Actions run attempt. The summary counts browser checks. The **Verified**, **Component tested**, **Limited evidence**, **Code only** and **Untested** filters below it count individual PRs. A single behavior can cover several merges. Flag listings, skipped onboarding steps and inconclusive results are grouped under **Limited evidence**.
 
 | Result | Evidence |
 | --- | --- |
@@ -34,6 +34,7 @@ Open **Check details** and filter by result or platform. Each check names the be
 | Flag entry only | The experiment appeared in the flags page. Its underlying behavior is untested. |
 | Not observed in setup | The complete Android onboarding flow omitted this step. Another experiment group could see it. |
 | Check inconclusive | The runner could not verify a consistent result. Check the run logs. |
+| Component tests passed | A reviewed upstream suite passed against the release source. The PR details describe the tested behavior and mocked dependencies. Browser availability remains unknown. |
 | Code only | Source evidence indicates a tooling change, unused code or other work without a user-facing change in this merge. |
 | Runtime untested | The merge is included but has no matching observation or code-only assessment. Each PR includes a suggested next check. |
 
@@ -43,11 +44,21 @@ Every daily scan [builds a test plan](src/lib/test-plan.js) for the rolling queu
 
 For example, an unambiguous quoted label replacement in a supported strings file generates a check for the new text and the disappearance of its predecessor. A named switch on a supported Settings page generates a visibility and initial-value check. A named experiment added to the desktop flags registry generates a read-only check for the exact entry. Other changes can select a reviewed interaction such as cycling through tabs, testing Leo input with synthetic files or opening an Android settings page. The generator runs up to 48 cases per scan, in PR number order. Unrecognized flows need a new reviewed interaction. The tracker never executes instructions, selectors, URLs or code from PR text.
 
-The Scheduled Scan artifact contains `test-plan.json` with the selected cases, exact merges and remaining test suggestions. For untested PRs, the tracker also shows up to three likely test files from the diff. A file name does not prove that a test exists in the current build or passed. To preview the plan offline from a published snapshot, run the following command.
+The Scheduled Scan artifact contains `test-plan.json` with the selected cases, exact merges and component selections, along with remaining browser test suggestions. For untested PRs, the tracker also shows up to three likely test files from the diff. A file name does not prove that a test exists in the current build or passed. To preview the plan offline from a published snapshot, run the following command.
 
 ```sh
 npm run --silent plan:tests -- --snapshot data/queue-snapshot.json
 ```
+
+### Reusing Brave's upstream tests
+
+Each daily run checks three kinds of evidence independently.
+
+- **PR builds.** The [collector](scripts/upstream-tests.mjs) checks the exact final PR head and merge. It accepts platform results from known Brave build publishers. Skipped jobs stay separate. A successful platform build cannot establish whether an individual test ran.
+- **Test source.** The collector compares each candidate test file's Git object ID at the merge and the release. Added test names are hints only when the PR file, merge file and release file all match. Missing patches, later edits and compiler guards limit the evidence. The `upstream-tests.json` Actions artifact includes per-file comparisons. The feed keeps only counts and examples. To bound API use, the collector checks at most 400 included PRs, 2,400 file references and 245 diff pages across up to 200 PRs.
+- **Component tests.** New included merges touching a [reviewed test or implementation](src/lib/portable.js) automatically select that suite. A hosted Linux runner downloads each source from the verified release tag and requires exact matches against [reviewed SHA-256 digests](scripts/portable/pins.json). It runs the upstream assertions without network access in an unprivileged process with read-only sources and dependencies. The [harness](scripts/portable) adapts Jest mocks to Vitest and supplies stand-ins for browser bindings. This can exercise logic such as Leo's drag handling and Wallet's confirmation delay without accounts or services. The tracker counts a shared suite once. It requires all expected assertions and a clean runner exit.
+
+If a pinned file changes, the automation reports the change and withholds the passing result. Inspect the complete source, dependencies and assertions before updating a pin or expected case count. Use a non-publishing desktop trial to check the change. Native Chromium, device and service tests that need a full build or external infrastructure remain candidates for future checks. Where a user action has a safe equivalent, the planner can use an adapted browser check. For example, the Android Web Store probe serves two identical local pages and compares the observed button text and request identity with the extensions flag at its default, enabled and disabled.
 
 ### What the tests establish
 
@@ -90,11 +101,11 @@ The [public scan-data branch](https://github.com/iAnonymous3000/brave-nightly-tr
 | --- | --- |
 | `scheduled-scan-state.json` | Durable PR history, last successful checkpoint and outstanding retries |
 | `latest-scheduled-scan.json` | Changes observed in the latest collection run before build verification |
-| `queue-snapshot.json` | Bounded reader feed with schema, batch ID, exact dates, counts, source evidence and any runtime report |
+| `queue-snapshot.json` | Bounded reader feed with schema, batch ID, exact dates, counts, source evidence, PR build statuses, component results and browser observations |
 
 The scheduled workflow runs daily at 16:00 UTC or by manual dispatch. It overlaps the preceding six hours to catch indexing delays and validates distinct results against search totals. The collector uses read-only permissions. A separate job publishes all three files together only after validation and a check that the data branch has not moved. A failed build lookup leaves unavailable source evidence marked unknown.
 
-The independent monitor runs at 06:17 UTC. It checks the public files against each other, reconstructs the snapshot, compares the stable interval with an independent public search and samples up to 100 IDs and merge timestamps. It fails on missing or stale data (over 36 hours), blocked checkpoints, retries outstanding over 48 hours, widespread loss of source proof or missing, invalid, expired or inconclusive runtime evidence. Inspect its JSON summary in Actions. GitHub Actions delivers failure notifications according to each account's notification settings. No separate notification service is configured.
+The independent monitor runs at 06:17 UTC. It checks the public files against each other, reconstructs the snapshot, compares the stable interval with an independent public search and samples up to 100 IDs and merge timestamps. It fails on missing or stale data (over 36 hours), blocked checkpoints, retries outstanding over 48 hours, widespread loss of source proof or missing, invalid, expired or inconclusive runtime evidence. It also checks for missing or mismatched upstream reports and suites that need attention. Inspect its JSON summary in Actions. GitHub Actions delivers failure notifications according to each account's notification settings. No separate notification service is configured.
 
 If collection fails, inspect the retained workflow diagnostics, repair the cause and rerun **Scheduled Scan**. A corrupt checkpoint must be restored from a known-good public revision before resuming. Check **Monitor public scan and queue** after recovery. Correct inaccurate data in a new commit. Public history retains earlier excerpts and revisions. Do not submit private content or credentials.
 

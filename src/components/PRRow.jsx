@@ -1,3 +1,4 @@
+import { platforms as buildPlatforms } from "../lib/upstream.js";
 import React from "react";
 import { runtimeLabels } from "../lib/availability.js";
 import { CATEGORY_NAMES, IMPACT_NAMES, categoryStyle, impactStyle } from "../lib/presentation.js";
@@ -248,6 +249,47 @@ function SourceEvidence({ build }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function UpstreamChecks({ availability }) {
+  const { components, upstream } = availability;
+  const jobs = Object.entries(upstream?.jobs || {});
+  if (!components && !jobs.length && !upstream?.paths) return null;
+  return (
+    <div className="detail__group upstream-results">
+      <div className="stat__label">Upstream evidence</div>
+      {components?.suites.map((suite) => (
+        <div key={suite.suite}>
+          <strong>{suite.title} · {suite.passed}/{suite.total} passed</strong>
+          <p>{suite.description}</p>
+          <div className="change__links">
+            {suite.testPaths.map((path) => (
+              <a key={path} href={`${CORE_URL}/blob/${components.tag}/${path}`} target="_blank" rel="noreferrer">
+                {path.split("/").at(-1)}
+              </a>
+            ))}
+            <a href={components.runUrl} target="_blank" rel="noreferrer">View component test run</a>
+          </div>
+        </div>
+      ))}
+      {upstream?.paths > 0 && (
+        <p>{upstream.matched} of {upstream.paths} changed test {upstream.paths === 1 ? "file matches" : "files match"} the Nightly source byte for byte.
+          {upstream.compared < upstream.paths && ` ${upstream.paths - upstream.compared} could not be compared.`}
+        </p>
+      )}
+      {upstream?.added > 0 && <p>Candidate test declarations in matching files · {upstream.added}</p>}
+      {upstream?.examples.map((name, index) => <code key={index}>{name}</code>)}
+      {jobs.length > 0 && (
+        <div className="change__links">
+          <a href={`${CORE_URL}/commit/${upstream.head}/checks`} target="_blank" rel="noreferrer">
+            PR builds · {upstream.head.slice(0, 8)}
+          </a>
+          {jobs.map(([platform, status]) => <span key={platform}>{buildPlatforms[platform]} · {status}</span>)}
+        </div>
+      )}
+      <p>Matching files and platform builds cannot prove that a specific test ran.</p>
     </div>
   );
 }
@@ -521,7 +563,7 @@ const PRRow = React.memo(function PRRow({
                 <p>{pr.availability.description}</p>
                 {pr.availability.testPaths?.length > 0 && (
                   <div className="runtime-test-files">
-                    <p>Test files in the diff · execution unverified</p>
+                    <p>Test files in the diff{!pr.availability.components && " · execution unverified"}</p>
                     {pr.availability.testPaths.map((path) => <code key={path}>{path}</code>)}
                   </div>
                 )}
@@ -535,6 +577,7 @@ const PRRow = React.memo(function PRRow({
                 )}
               </div>
             )}
+            {pr.availability && <UpstreamChecks availability={pr.availability} />}
             {observations.length > 0 && <RuntimeObservations observations={observations} />}
             {related.length > 0 && <RelatedChanges changes={related} />}
 

@@ -15,6 +15,7 @@ const verdicts = {
 
 const filters = [
   ["verified", "Verified", "This build passed the specific check shown on each PR. Review its platform, conditions and limits."],
+  ["component", "Component tested", "These PRs passed isolated upstream tests. A passing component test cannot establish user availability."],
   ["limited", "Limited evidence", "A flag listing, an omitted setup step or an inconclusive check leaves the feature’s behavior unconfirmed."],
   ["code", "Code only", "Source-only assessment based on reviewed merges, complete file lists, maintainer labels or author statements."],
   ["untested", "Untested", "These merges are in the checked source. Open a PR for the suggested next test."],
@@ -50,12 +51,15 @@ function FeatureCheck({ check }) {
   );
 }
 
-export default function AvailabilityPanel({ report, counts, filter, onFilter }) {
+export default function AvailabilityPanel({ report, upstream, portable, counts, filter, onFilter }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const [outcome, setOutcome] = useState("");
   const [device, setDevice] = useState("");
   const hasMobile = report?.checks.some((check) => check.platform === "Android");
+  const suites = [...new Map(portable?.results.map((item) => [item.suite, item])).values()];
+  const total = suites.reduce((n, item) => n + item.total, 0);
+  const passed = suites.reduce((n, item) => n + item.passed, 0);
   const visible = (report?.checks || []).filter((check) =>
     (!outcome || check.status === outcome) && (!hasMobile || !device || check.platform === device));
   return (
@@ -88,14 +92,22 @@ export default function AvailabilityPanel({ report, counts, filter, onFilter }) 
               Check details <IconChevron />
             </button>
           )}
-          {filters.filter(([key]) => filter === key || (key === "limited" ? counts.limited : key !== "verified" || report)).map(([key, label, hint]) => (
+          {filters.filter(([key]) => filter === key || (["limited", "component"].includes(key) ? counts[key] : key !== "verified" || report)).map(([key, label, hint]) => (
             <button key={key} type="button" aria-pressed={filter === key}
               aria-describedby={id + key} title={hint} onClick={() => onFilter(filter === key ? "" : key)}>
-              {label} <span className="mono">{counts[key]}</span> {counts[key] === 1 ? "PR" : "PRs"}
+              {label} <span className="mono">{counts[key] ?? 0}</span> {counts[key] === 1 ? "PR" : "PRs"}
             </button>
           ))}
         </div>
       </div>
+      {(upstream || total > 0) && (
+        <div className="upstream-summary">
+          <strong>Upstream evidence</strong>
+          {total > 0 && <span>{passed} of {total} component tests passed</span>}
+          {upstream && <span>{upstream.matched} PRs with matching test files · {upstream.builds} with build results</span>}
+          <a href={upstream?.runUrl || portable?.runUrl} target="_blank" rel="noreferrer">Run details <IconExternal /></a>
+        </div>
+      )}
       {filters.map(([key, , hint]) => (
         <p key={key} id={id + key} hidden={filter !== key}>{hint}</p>
       ))}
