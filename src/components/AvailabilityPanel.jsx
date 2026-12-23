@@ -35,7 +35,7 @@ function FeatureCheck({ check }) {
       <div className="availability__evidence">
         <span>{check.platform === "Android" ? "Android 15 emulator" : "Linux x64"}</span>
         {check.generated && <span>Generated test</span>}
-        <span>Default profile · {check.baseline}</span>
+        <span>Default flags · {check.baseline}</span>
         {check.enabled != null && <span>Setting started {check.enabled ? "on" : "off"}</span>}
         {check.positive != null && <span>Flag on · {check.positive}</span>}
         {check.negative != null && <span>Flag off · {check.negative}</span>}

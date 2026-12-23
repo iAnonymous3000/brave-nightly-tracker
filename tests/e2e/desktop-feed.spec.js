@@ -147,7 +147,7 @@ test("Linux checks expose their controls and match the correct PR badges", async
   await expect(panel.getByRole("link", { name: "View test run" })).toHaveAttribute("href", run);
   const recap = panel.getByRole("listitem").filter({ hasText: "PR #42698" });
   await expect(recap.getByRole("link", { name: "PR #42698" })).toHaveAttribute("href", "https://github.com/brave/brave-core/pull/42698");
-  for (const evidence of ["Default profile · absent", "Flag on · present", "Flag off · absent", "brave://flags/#brave-recap"]) {
+  for (const evidence of ["Default flags · absent", "Flag on · present", "Flag off · absent", "brave://flags/#brave-recap"]) {
     await expect(recap).toContainText(evidence);
   }
   await expect(panel).toContainText("Setting started off");

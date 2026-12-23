@@ -665,6 +665,20 @@ function sameRevision(a, b) {
   return isTimestampString(a.updated_at) && Date.parse(a.updated_at) === Date.parse(b.updated_at);
 }
 
+// Before the expanded path reader, complete scans kept just 40 names.
+// A newer local timestamp must not discard a later repair of the same merge.
+function expandsSavedPaths(full, compact) {
+  const count = full.changed_files_count;
+  const paths = full.file_paths;
+  return /^[a-f0-9]{40}$/.test(full.merge_commit_sha) && full.merge_commit_sha === compact.merge_commit_sha
+    && Array.isArray(paths) && Array.isArray(compact.file_paths)
+    && compact.file_paths.length === 40 && count > 40 && paths.length === count
+    && new Set(paths).size === count && compact.changed_files_count === count
+    && [full, compact].every((row) => !row.files_truncated && row.file_evidence_complete !== false
+      && [row.reported_files_count, row.observed_files_count].every((n) => n == null || n === count))
+    && compact.file_paths.every((path, i) => paths[i] === path);
+}
+
 function mergeRecord(previous, incoming, scannedAt) {
   // A freshly generated rolling snapshot also contains older observations.
   // Its publish time cannot make those rows newer than a live scan.
@@ -674,6 +688,7 @@ function mergeRecord(previous, incoming, scannedAt) {
   const newer = stale ? previous : incoming;
   const older = stale ? incoming : previous;
   const compatible = sameRevision(newer, older);
+  const expandPaths = compatible && expandsSavedPaths(older, newer);
   const restoreFiles = compatible && older.file_evidence_complete === true && newer.file_evidence_complete !== true;
   // A failed release lookup carries no revision of its own. It still
   // invalidates an older proof if PR metadata was refreshed in the meantime.
@@ -683,7 +698,7 @@ function mergeRecord(previous, incoming, scannedAt) {
   const legacyIntent = hasNightlyMilestone(incoming.milestone) && isTimestampString(incoming.last_scanned_at)
     && Date.parse(incoming.last_scanned_at) <= Date.parse(scannedAt);
   // Stale snapshots may repair missing evidence, never roll metadata back.
-  if (stale && !restoreFiles && !invalidateProof && !legacyIntent && !incoming.nightly_intent_observed_at
+  if (stale && !restoreFiles && !expandPaths && !invalidateProof && !legacyIntent && !incoming.nightly_intent_observed_at
     && !(compatible && (incoming.build_evidence || (!previous.merge_commit_sha && incoming.merge_commit_sha)))) {
     return previous;
   }
@@ -709,6 +724,7 @@ function mergeRecord(previous, incoming, scannedAt) {
       else merged[key] = older[key];
     }
   }
+  if (expandPaths) merged.file_paths = older.file_paths;
   // Build verification runs separately from PR metadata refreshes. A newer
   // explicit unknown (including a failed check) invalidates older positives.
   const existingProof = verifiedBuildEvidence(older);

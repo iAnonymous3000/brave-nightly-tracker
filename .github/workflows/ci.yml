@@ -36,7 +36,7 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Check Android harness against offline UI fixtures
+      - name: Check Android harness, localization parser and database fixtures
         run: |
           bash -n scripts/portable/run.sh
           bash -n scripts/android/run.sh

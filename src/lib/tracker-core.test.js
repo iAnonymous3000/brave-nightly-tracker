@@ -656,3 +656,21 @@ describe("observation order and evidence retention", () => {
     expect(pruneCachedRecords(rows, [], { enabled: false })).toHaveLength(750);
   });
 });
+
+test("a newer manual observation cannot hide restored paths from an identical merge", () => {
+  const file_paths = Array.from({ length: 43 }, (_, i) => `browser/feature/part_${i}.cc`);
+  const time = "2026-12-22T10:00:00Z", later = "2026-12-22T11:00:00Z";
+  const full = buildMockPR(0, { merge_commit_sha: "a".repeat(40), file_paths,
+    changed_files_count: 43, file_evidence_complete: true, files_truncated: false, last_scanned_at: time });
+  const saved = { ...full, title: "Newer title", last_scanned_at: later, file_paths: file_paths.slice(0, 40) };
+  for (const [a, b] of [[saved, full], [full, saved]]) {
+    const [row] = mergePRRecords([a], [b], later);
+    expect(row).toMatchObject({ title: saved.title, last_scanned_at: later, file_paths });
+  }
+  for (const patch of [{ merge_commit_sha: "b".repeat(40) }, { changed_files_count: 45 },
+    { file_paths: [...file_paths].reverse() }, { observed_files_count: 41 }, { files_truncated: true },
+    { file_paths: [...file_paths.slice(0, 42), file_paths[0]] }]) {
+    const [row] = mergePRRecords([saved], [{ ...full, ...patch }], later);
+    expect(row.file_paths).toEqual(saved.file_paths);
+  }
+});

@@ -29,7 +29,7 @@ export default [
     "Check the release result for the PSST observer unit tests covering navigation policy."],
   [42818, "6632ee3f768abadf73205ba504edac7588a8bce1", "build",
     "The Brave package version alone cannot identify the embedded Chromium revision or validate the rebased patches.",
-    "Compare the running Chromium version with 160.0.8195.60 and track patch regressions separately."],
+    "After confirming Chromium 160.0.8195.60, run the affected regression suites against the rebased patches."],
   [42793, "91128872c828078c1f44fb1c8f4f5907696b5311", "code",
     "The UTF-8 edits affect Windows build configuration and Python generators for protocol and certificate data.",
     "Run both generators on a Windows builder with a non-UTF-8 locale and compare their outputs."],

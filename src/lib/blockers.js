@@ -62,7 +62,7 @@ export function verificationBlocker(pr) {
     return hint("native", "This internal result needs an assertion in the affected target.");
   }
   if (scope.group === "Desktop interaction" || scope.group === "Android") {
-    return hint("interaction", "No approved browser check covers the interaction and its expected outcome.");
+    return hint("interaction", "The available evidence leaves the expected browser interaction unconfirmed.");
   }
   return hint("review", "The affected surface and observable success condition still need review.");
 }
