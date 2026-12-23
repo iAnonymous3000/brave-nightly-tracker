@@ -101,10 +101,13 @@ function newSwitch(pr, paths) {
     paths.some((path) => test.test(path) && /\.(?:html|ts)$/.test(path) && !/test/.test(path)));
   if (pages.length !== 1) return null;
   const match = /^(?:\[Settings\]\s*)?(?:add|introduce|show) (?:a |an )?(?:new )?["“]([\p{L}\p{N}][\p{L}\p{N} ’'(),.!?-]{2,99})["”] (?:setting|toggle|switch)\.?$/iu.exec(pr.title);
-  if (!match || match[1].trim() !== match[1]) return null;
-  const expected = match[1];
+  if (!match || !validLiteral(match[1])) return null;
+  return switchRecipe(pages[0][0], match[1]);
+}
+
+function switchRecipe(page, expected) {
   return {
-    id: pages[0][0] + "-switch", title: `“${expected}” switch`,
+    id: page + "-switch", title: `“${expected}” switch`,
     expected, setting: true,
     description: "The named Settings switch was visible and enabled. The check reads its initial value without changing the preference or testing the underlying behavior.",
   };
@@ -118,7 +121,12 @@ function newFlag(title, paths) {
   const feature = /^(?:\[Desktop\] )?(?:Add|Expose|Introduce) (kBrave[A-Z][a-zA-Z0-9]+) (?:feature )?flag\.?$/.exec(title);
   const expected = explicit?.[1]?.toLowerCase() || feature?.[1].slice(1)
     .replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
-  if (!expected || expected.length > 80 || /(?:^|-)(?:android|ios|mac|windows)(?:-|$)/.test(expected)) return null;
+  return flagRecipe(expected);
+}
+
+function flagRecipe(expected) {
+  if (!expected || expected.length > 80 || !/^brave-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(expected)
+    || /(?:^|-)(?:android|ios|mac|windows)(?:-|$)/.test(expected)) return null;
   return {
     id: "flag-entry", title: expected, expected, listing: true,
     description: `The Linux flags page lists #${expected} with an enabled selector. The check leaves the flag at its default and does not test the feature.`,
@@ -139,14 +147,22 @@ function labelChange(pr, paths) {
   if (candidates.length !== 1) return null;
   const [surface] = candidates;
   if (!/title|label|heading|rename|wording|text|copy/i.test(pr.title)) return null;
-  const [id, , name] = surface;
+  const [id] = surface;
   if (id === "welcome-import" && !/\bimport\b/i.test(pr.title)) return null;
   const text = (pr.title + " " + (pr.body_excerpt || "")).slice(0, 1200);
   const matches = [...text.matchAll(/\b(?:from|rename)\s+["“]([^"”]{3,100})["”]\s+to\s+["“]([^"”]{3,100})["”]/gi)];
   if (matches.length !== 1) return null;
   const [, previous, expected] = matches[0];
-  if (previous === expected || ![previous, expected].every((s) =>
-    /^[\p{L}\p{N}][\p{L}\p{N} ’'(),.!?-]+$/u.test(s) && s === s.trim())) return null;
+  return wordingRecipe(surface, previous, expected);
+}
+
+function validLiteral(value) {
+  return typeof value === "string" && value.length <= 100 && value === value.trim()
+    && /^[\p{L}\p{N}][\p{L}\p{N} ’'(),.!?-]{2,99}$/u.test(value);
+}
+
+function wordingRecipe([id, , name], previous, expected) {
+  if (previous === expected || ![previous, expected].every(validLiteral)) return null;
   const fixture = id === "welcome-import" ? "import" : undefined;
   return {
     id, title: name + " wording", expected, previous, fixture,
@@ -180,7 +196,7 @@ export function recipeFor(pr) {
 
 export const MAX_GENERATED = 48;
 
-export function buildTestPlan(prs) {
+export function buildTestPlan(prs, limit = MAX_GENERATED) {
   const skipped = new Set();
   for (const group of groupChanges(prs).filter(hasRevert)) {
     for (const member of [group, ...group.related_prs]) skipped.add(member.pr_number);
@@ -196,7 +212,7 @@ export function buildTestPlan(prs) {
     // Combine identical actions while preserving every distinct exact merge.
     const id = recipe.expected ? recipe.id + "-" + pr.pr_number : recipe.id;
     if (!cases.has(id)) {
-      if (cases.size >= MAX_GENERATED) continue;
+      if (cases.size >= limit) continue;
       cases.set(id, { ...recipe, id, action: recipe.id, platform, merges: {} });
     }
     cases.get(id).merges[pr.pr_number] = proof.merge_sha;
@@ -206,7 +222,7 @@ export function buildTestPlan(prs) {
   // is active, without attributing a companion observation to another PR.
   if ([...cases.keys()].some((id) => id.startsWith("android-extension-"))) {
     for (const [id, , , title, description, options] of androidRecipes) {
-      if (!id.startsWith("android-extension-") || cases.has(id) || cases.size >= MAX_GENERATED) continue;
+      if (!id.startsWith("android-extension-") || cases.has(id) || cases.size >= limit) continue;
       cases.set(id, { id, action: id, title, description, ...options, merges: {} });
     }
   }
@@ -221,11 +237,83 @@ export function testBinding(spec) {
 // Keep only the bounded source inputs that generated checks. Manual scans
 // can subsequently refine a row without changing the publication's test plan.
 export function publishedTestInputs(rows) {
-  const included = new Set(buildTestPlan(rows).flatMap((spec) => Object.keys(spec.merges).map(Number)));
+  const included = new Set(buildTestPlan(rows, Infinity).flatMap((spec) => Object.keys(spec.merges).map(Number)));
   return rows.filter((pr) => included.has(pr.pr_number)).map((pr) => ({
     pr_number: pr.pr_number, merge_commit_sha: pr.merge_commit_sha, build_evidence: pr.build_evidence,
     title: pr.title, body_excerpt: pr.body_excerpt, labels: pr.labels, file_paths: pr.file_paths,
     changed_files_count: pr.changed_files_count, files_truncated: pr.files_truncated,
     file_evidence_complete: pr.file_evidence_complete,
   }));
+}
+
+// Replay data never carries URLs, selectors, instructions, flags or merge
+// identities. Recreate the case from a reviewed recipe and bounded literals.
+const iconJourney = {
+  id: "android-icon-roundtrip", platform: "Android", title: "Change and restore the launcher icon",
+  description: "On an Android emulator, Settings retained the 3D icon after restart. The active launcher entry changed and returned to Default after restoration. The launcher artwork was not compared.",
+};
+
+export function replayRecipe(entry) {
+  if (!entry || typeof entry.id !== "string" || entry.id.length > 80) return null;
+  const fixed = recipes.find(([id]) => entry.id === id);
+  if (entry.id === iconJourney.id) return { ...iconJourney };
+  if (fixed) return { id: fixed[0], title: fixed[3], description: fixed[4], ...fixed[5] };
+  const match = /^([a-z-]+)-[1-9]\d{0,9}$/.exec(entry.id);
+  if (!match || typeof entry.expected !== "string" || entry.expected.length > 100) return null;
+  const action = match[1];
+  const page = settingPages.find(([name]) => name + "-switch" === action);
+  if (page) return validLiteral(entry.expected) ? switchRecipe(page[0], entry.expected) : null;
+  if (action === "flag-entry") return flagRecipe(entry.expected);
+  const surface = surfaces.find(([id]) => id === action);
+  return surface ? wordingRecipe(surface, entry.previous, entry.expected) : null;
+}
+
+export function caseIdentity(spec) {
+  return { id: spec.id, ...(spec.expected ? { expected: spec.expected } : {}),
+    ...(spec.previous ? { previous: spec.previous } : {}) };
+}
+
+export function runtimeCases(rows, retained = []) {
+  // A bad registry must fail visibly rather than discard coverage or execute
+  // arbitrary work. The runner splits validated plans into groups of 48.
+  if (!Array.isArray(retained) || retained.length > 2048) throw new Error("Invalid regression registry or review limit exceeded.");
+  const current = buildTestPlan(rows, Infinity);
+  const icon = current.find((item) => item.id === "android-icon");
+  if (icon) current.unshift({ ...iconJourney, action: iconJourney.id, merges: icon.merges });
+  const cases = new Map(current.map((spec) => [spec.id, spec]));
+  const seen = new Set();
+  for (const entry of retained) {
+    const recipe = replayRecipe(entry);
+    if (!recipe || seen.has(entry.id)) throw new Error("Invalid or duplicate regression case.");
+    const spec = { ...recipe, id: entry.id, action: recipe.id, platform: recipe.platform || "Linux", merges: {} };
+    const keys = Object.keys(caseIdentity(spec));
+    if (keys.length !== Object.keys(entry).length || !keys.every((key) => entry[key] === spec[key])
+      || (recipe.expected && !entry.id.startsWith(recipe.id + "-"))) throw new Error("Unexpected regression parameters.");
+    seen.add(entry.id);
+    const active = cases.get(spec.id);
+    if (!active) cases.set(spec.id, spec);
+    else if (JSON.stringify(caseIdentity(active)) !== JSON.stringify(caseIdentity(spec))) {
+      throw new Error("The regression inputs changed. Review the replacement before running.");
+    }
+  }
+  if (cases.size > 2048) throw new Error("Regression capacity exceeded. Review the queued plan.");
+  return [...cases.values()];
+}
+
+export function caseBatches(cases) {
+  const batches = [];
+  for (let start = 0; start < cases.length; start += MAX_GENERATED) batches.push(cases.slice(start, start + MAX_GENERATED));
+  return batches;
+}
+
+// Bump an individual revision when changing the assertion behind an ID,
+// including positive/negative controls or its meaning for a user.
+const revisions = { "android-icon-roundtrip": "1" };
+export function assertionRevision(spec) {
+  return revisions[spec.action ?? spec.id] ?? "1";
+}
+
+export function assertionBinding(spec) {
+  return JSON.stringify([3, assertionRevision(spec), spec.action ?? spec.id,
+    testBinding({ ...spec, platform: spec.platform ?? "Linux" }), spec.title, spec.description, spec.flag ?? null]);
 }

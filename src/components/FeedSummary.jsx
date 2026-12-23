@@ -2,6 +2,7 @@ import AvailabilityPanel from "./AvailabilityPanel.jsx";
 
 const views = [
   ["changes", "What’s new", "Nightly candidates, grouped by change. Reverts and backports appear in All activity."],
+  ["share", "Ready to share", "One row per fresh browser check. Select a row and copy the X prompt. Keep its platform, setup and limits in your draft."],
   ["source", "In Nightly source", "These merges are in the checked source. Browser results apply only to the tested behavior and platform."],
   ["review", "Needs review", "Unclear impact, missing evidence or a reported revert. Check the original PR before sharing."],
   ["all", "All activity", "Individual PRs across all channels, including older saved items. Clear filters to see everything."],
@@ -48,7 +49,11 @@ export default function FeedSummary({ availability, coverage, counts, proof, sel
           </button>
         ))}
       </nav>
-      <p className="feed-summary__hint">{active[2]}</p>
+      <p className="feed-summary__hint">
+        {selected === "share" && !counts.share
+          ? "No checks are ready to share. Refresh to load a current, verified batch. Saved changes remain available for research."
+          : active[2]}
+      </p>
     </section>
   );
 }

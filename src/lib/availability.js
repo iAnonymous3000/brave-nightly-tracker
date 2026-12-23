@@ -1,7 +1,7 @@
 import { verificationBlocker } from "./blockers.js";
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 import { changedTestPaths, untestedScope } from "./test-scope.js";
-import { buildTestPlan, testBinding } from "./test-plan.js";
+import { assertionBinding, assertionRevision, buildTestPlan, runtimeCases, testBinding } from "./test-plan.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 // Each probe has a human-reviewed, narrow contract. Never turn upstream
@@ -79,7 +79,7 @@ export function validObservation(spec, result) {
 }
 
 export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = []) {
-  if (!proof || !Number.isFinite(now.getTime()) || ![1, 2].includes(raw?.schema) || !batchId || raw.batch_id !== batchId
+  if (!proof || !Number.isFinite(now.getTime()) || ![1, 2, 3].includes(raw?.schema) || !batchId || raw.batch_id !== batchId
     || raw.version !== proof.version || raw.tag_sha !== proof.tag_sha || raw.browser_sha !== proof.browser_sha
     || (raw.chromium_version !== undefined && (typeof raw.chromium_version !== "string"
       || !/^\d{1,4}\.\d{1,4}\.\d{1,6}\.\d{1,6}$/.test(raw.chromium_version)))
@@ -91,8 +91,20 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     || Date.parse(raw.checked_at) < Date.parse(proof.checked_at)
     || Date.parse(raw.checked_at) > now.getTime() || now.getTime() - Date.parse(raw.checked_at) > MAX_AGE
     || !Array.isArray(raw.results) || raw.results.length !== PROBES.length) return null;
-  const plan = raw.schema === 2 ? buildTestPlan(prs) : [];
-  if (raw.schema === 2 && (!Array.isArray(raw.generated) || raw.generated.length !== plan.length)) return null;
+  let plan;
+  try {
+    if (raw.schema === 3 && !Array.isArray(raw.retained)) return null;
+    if (raw.schema === 3) {
+      // A newly supported recipe cannot invalidate an earlier scan. Verify
+      // every published case against current source, titles and assertions.
+      // The independent monitor separately enforces full planner coverage.
+      const manifest = new Set(raw.retained.map((entry) => entry.id));
+      plan = runtimeCases(prs, raw.retained).filter((spec) => manifest.has(spec.id));
+    } else plan = raw.schema === 2 ? buildTestPlan(prs) : [];
+  } catch {
+    return null;
+  }
+  if (raw.schema >= 2 && (!Array.isArray(raw.generated) || raw.generated.length !== plan.length)) return null;
   const needsAndroid = plan.some((test) => test.platform === "Android");
   const android = needsAndroid && raw.android;
   if (android && (android.version !== raw.version || android.api !== 35 || android.arch !== "x86_64"
@@ -102,16 +114,22 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
   for (const spec of [...PROBES, ...plan]) {
     const generated = Boolean(spec.action);
     const result = (generated ? raw.generated : raw.results).find((item) => item?.id === spec.id);
-    if (generated && result?.binding !== testBinding(spec)) return null;
+    if (raw.schema === 3) {
+      if (result?.binding !== assertionBinding(spec)) return null;
+    } else if (generated && result?.binding !== testBinding(spec)) return null;
     if (spec.platform === "Android" && !android && (result?.baseline !== "inconclusive"
       || [result?.positive, result?.negative].some((state) => state != null && state !== "inconclusive"))) return null;
     if (!validObservation(spec, result)) return null;
     const status = classifyObservation(spec, result);
     let description = spec.description;
+    if (spec.id === "android-icon" && plan.some((test) => test.id === "android-icon-roundtrip")) {
+      description = "Settings opens the icon picker. The separate launcher check tests changing the selection.";
+    }
     if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";
     if (status === "unobserved") description = "Both a simulated YouTube page and a control copied the original link unchanged. The offline profile may lack the sanitizer policy. This does not establish a rollout default.";
     if (status === "skipped") description = "This step did not appear in the completed Android onboarding flow. Other experiment groups may see a different flow.";
     checks.push({
+      ...(raw.schema === 3 ? { revision: assertionRevision(spec) } : {}),
       id: spec.id, title: spec.title, generated, platform: spec.platform || "Linux",
       fixture: spec.fixture ?? null, merges: spec.merges, prNumbers: Object.keys(spec.merges).map(Number), status,
       description,
@@ -122,7 +140,9 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
   }
   return {
     chromium: raw.chromium_version ?? null,
-    generatedCount: plan.length, android: android ? { sha256: android.sha256 } : null,
+    generatedCount: plan.length, retainedCount: raw.schema === 3
+      ? plan.filter((spec) => !Object.keys(spec.merges).length).length : 0,
+    android: android ? { sha256: android.sha256 } : null,
     version: raw.version, tag: raw.tag_sha, browser: raw.browser_sha, platform: raw.platform,
     sha256: raw.sha256, checkedAt: raw.checked_at, checks,
     runUrl: "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/" + raw.run_id + "/attempts/" + raw.attempt,
@@ -136,7 +156,8 @@ export function availabilityFor(pr, report) {
   if (proof?.status !== "included" || hasRevert(pr)) return null;
   const check = report?.version === proof.version && report.tag === proof.tag_sha
     && report.browser === proof.browser_sha && report.checks.find((item) =>
-      item.merges[pr.pr_number] === proof.merge_sha && proof.release_platforms?.includes(item.platform));
+      item.merges[pr.pr_number] === proof.merge_sha && proof.release_platforms?.includes(item.platform)
+      && !(item.id === "android-icon-roundtrip" && item.status === "inconclusive"));
   if (check) {
     const { merges: _merges, ...evidence } = check;
     const blocker = ["listed", "skipped", "unobserved", "inconclusive"].includes(check.status)

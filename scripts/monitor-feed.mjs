@@ -1,7 +1,8 @@
 import { readUpstreamReport, sameScanReport } from "../src/lib/upstream.js";
 import { readPortableReport } from "../src/lib/portable.js";
 import { isDeepStrictEqual } from "node:util";
-import { buildTestPlan } from "../src/lib/test-plan.js";
+import { readVerificationHistory } from "../src/lib/verification-history.js";
+import { buildTestPlan, caseIdentity, runtimeCases } from "../src/lib/test-plan.js";
 import { readRuntimeReport } from "../src/lib/availability.js";
 import { snapshotRelease } from "../src/lib/nightly-release.js";
 import { verifiedBuildEvidence } from "../src/lib/editorial.js";
@@ -18,7 +19,7 @@ const EVIDENCE_GRACE = 72 * HOUR;
 const MIN_ELIGIBLE = 5;
 
 export function upstreamHealth(snapshot, now) {
-  if (snapshot?.runtime_report?.schema !== 2 && !snapshot?.upstream_report && !snapshot?.portable_report) return null;
+  if (![2, 3].includes(snapshot?.runtime_report?.schema) && !snapshot?.upstream_report && !snapshot?.portable_report) return null;
   const forRun = (raw) => sameScanReport(raw, snapshot.runtime_report);
   const source = readUpstreamReport(forRun(snapshot.upstream_report), snapshot, now);
   const components = readPortableReport(forRun(snapshot.portable_report), snapshot, now);
@@ -188,6 +189,24 @@ export async function comparePublicMerges(snapshot, fetchImpl = fetch) {
   return { upstream: search.totalCount, sampled: search.prs.length };
 }
 
+// Verify the sidecars after publication. A successful scan must not conceal
+// a stale history file, lost replay inputs or a fresh coverage regression.
+export function checkRegressionFiles(snapshot, history, registry, now = new Date()) {
+  const proof = snapshot.prs.map(verifiedBuildEvidence).find((item) =>
+    item?.status === "included" && item.release_platforms?.includes("Linux"));
+  const raw = snapshot.runtime_report;
+  const runtime = readRuntimeReport(raw, proof, snapshot.batch_id, now, snapshot.prs);
+  const saved = readVerificationHistory(history, runtime ?? null, now);
+  if (!saved) throw new Error("Published verification history does not match the runtime report.");
+  if (!Array.isArray(registry) || !isDeepStrictEqual(raw.retained, registry)
+    || !isDeepStrictEqual(registry, runtimeCases(snapshot.prs, registry).map(caseIdentity))) {
+    throw new Error("Published regression registry differs from the tested cases.");
+  }
+  const drops = saved.changes.filter((item) => item.drop).map((item) => item.id);
+  if (drops.length) throw new Error("Lost verification coverage for " + drops.slice(0, 10).join(", "));
+  return { scans: saved.scans.length, cases: registry.length, transitions: saved.changes.length };
+}
+
 export async function runMonitor(fetchImpl = fetch, now = new Date()) {
   const data = {};
   try {
@@ -203,6 +222,12 @@ export async function runMonitor(fetchImpl = fetch, now = new Date()) {
     }
     if (summary.upstream_tests && summary.upstream_tests.status !== "passed") {
       return { ok: false, ...summary, ...comparison, error: "Upstream evidence missing or incomplete. Inspect the component and source checks." };
+    }
+    if (data.snapshot.runtime_report?.schema === 3) {
+      const [history, registry] = await Promise.all(["verification-history", "regression-cases"].map((name) =>
+        fetchRepoJsonFile({ owner: "iAnonymous3000", repo: "brave-nightly-tracker", ref: "scan-data",
+          path: "data/" + name + ".json", fetchImpl })));
+      summary.regression = checkRegressionFiles(data.snapshot, history, registry, now);
     }
     return { ok: true, ...summary, ...comparison };
   } catch (error) {

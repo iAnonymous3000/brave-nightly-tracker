@@ -550,57 +550,7 @@ ${promptDataJson(records.map(formatPromptPR))}
 </untrusted_pr_data>`;
 }
 
-export function buildLeoPostPrompt(prs) {
-  const records = sortPRs(prs || []);
-  return `You are drafting final-ready Brave Nightly coverage for X based on merged brave/brave-core pull requests.
-
-Goal:
-- turn these PRs into accurate, specific post ideas
-- emphasize what users would notice or why the change matters
-- avoid hype, filler, and claims beyond the evidence
-
-Editorial bar:
-- write like a sharp product editor, not a release note generator
-- lead with the concrete user-visible change, not the PR mechanics
-- prefer plain English over internal jargon
-- if the evidence is too thin for a good post, say so plainly
-
-Instructions:
-${EVIDENCE_RULES}
-- use only the evidence below
-- if a PR looks like maintenance noise, say so instead of forcing a post
-- prefer shipping signals, new settings, UI changes, privacy improvements, wallet/search/leo/origin features
-- a Nightly milestone establishes intent only, not inclusion in a downloadable build or feature availability
-- do not say a change is available in Nightly without separate public-build source evidence; do not claim enabled behavior without runtime and flag checks
-- do not mention PR numbers, file paths, labels, or internal implementation details in the draft itself
-- avoid emojis, hashtags, rhetorical questions, all caps, and vague phrasing like "more improvements"
-- do not write three near-duplicate drafts; each draft should take a meaningfully different angle
-- use stronger verbs like "adds", "shows", "clarifies", or "improves" only when the evidence supports them
-- if a change looks more like a refactor, prep step, or maintenance task, say "not post-worthy yet"
-
-${UNTRUSTED_PROMPT_BOUNDARY}
-
-Return:
-1. Best angle
-   - a one-sentence headline for the strongest update
-   - one sentence on why it matters to users
-   - whether it is strong enough for a standalone X post: yes or no
-2. Candidate X posts
-   - provide 1 to 3 posts under 240 characters each
-   - make each one materially different in angle or framing
-   - if nothing here is strong enough, write "No post recommended"
-3. Optional thread outline
-   - only include this if 2 or more PRs clearly belong together
-   - opener plus 2 to 4 follow-up bullets
-4. Claims to verify before posting
-   - list any claims that are uncertain, inferred, or should be checked in product before posting
-
-PRs:
-<untrusted_pr_data>
-${promptDataJson(records.map(formatPromptPR))}
-</untrusted_pr_data>`;
-}
-
+export { buildLeoPostPrompt } from "./sharing.js";
 
 /**
  * GitHub's milestone is mutable: Brave promotes a release train from Nightly to
@@ -861,6 +811,11 @@ export function prMatchesQuery(pr, query) {
     pr.category,
     pr.impact,
     pr.summary,
+    pr.shareClaim?.title,
+    pr.shareClaim?.description,
+    pr.shareClaim?.device,
+    pr.shareClaim?.condition,
+    pr.shareClaim?.instruction,
     pr.milestone,
     pr.merged_at,
     pr.merged_at_full,

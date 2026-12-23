@@ -71,7 +71,7 @@ export function planImport(artifact, current, protectedNumbers = []) {
     runtime: artifact.runtime_report ?? null,
     upstream: artifact.upstream_report ?? null,
     portable: artifact.portable_report ?? null,
-    runtimeInputs: artifact.runtime_report?.schema === 2 ? publishedTestInputs(rows) : null,
+    runtimeInputs: publishedTestInputs(rows),
     batchChanges: artifact.source_run?.changed_pr_numbers || [],
     batchNew: artifact.source_run?.new_count, batchUpdated: artifact.source_run?.updated_count,
     complete: true, gaps: gaps.slice(-5),

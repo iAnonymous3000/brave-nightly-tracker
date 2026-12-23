@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "com.brave.browser_nightly"
 IDS = (
-    "android-icon", "android-onboard-menu", "android-onboard-toolbar",
+    "android-icon", "android-icon-roundtrip", "android-onboard-menu", "android-onboard-toolbar",
     "android-leo-pdf", "android-pwa-shortcut", "android-alias-layout", "android-recent-search",
     "android-sync-flag", "android-leo-files", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
@@ -316,6 +316,98 @@ def inspect_settings(ui, selected):
         raise RuntimeError("Could not close Settings")
 
 
+DEFAULT_LAUNCHER = PACKAGE + "/com.google.android.apps.chrome.Main"
+THREE_D_LAUNCHER = PACKAGE + "/org.chromium.chrome.browser.ThreeDLauncherAlias"
+
+
+def launcher_entry():
+    # A resolved default can hide a second active alias. Ask Android for
+    # every matching launcher component, without changing package state.
+    entries = shell("cmd", "package", "query-activities", "--components", "--user", "0",
+                    "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
+                    "-p", PACKAGE).splitlines()
+    print("Nightly launcher entries", entries[:4])
+    if len(entries) != 1 or entries[0] not in {DEFAULT_LAUNCHER, THREE_D_LAUNCHER}:
+        raise RuntimeError("Unexpected launcher entry or count")
+    return entries[0]
+
+
+def open_icon_picker():
+    if not return_to_browser():
+        raise RuntimeError("No browser toolbar before icon selection")
+    settings = scroll_to(main_settings(screen("icon toolbar")), "change app icon", 5)
+    if not settings.tap(settings.find("change app icon")):
+        raise RuntimeError("Icon preference unavailable")
+    picker = screen("launcher icon picker")
+    if any(picker.find(label) is None for label in ("change app icon", "brave icons", "default", "3D")):
+        raise RuntimeError("Expected Nightly icon picker")
+    return picker
+
+
+def selected_icon(picker, expected):
+    # The check mark is an accessibility label inside one preference row.
+    # Seeing "Selected" elsewhere on the same screen proves nothing.
+    row = picker.control(picker.find(expected))
+    markers = [node for node in picker.nodes if "Selected" in labels(node)]
+    return row is not None and len(markers) == 1 and markers[0] in row.iter()
+
+
+def switch_icon(picker, target):
+    pid = shell("pidof", PACKAGE)
+    if not re.fullmatch(r"[1-9]\d*", pid) or not picker.tap(picker.find(target)):
+        raise RuntimeError("Launcher icon unavailable")
+    dialog = screen("icon confirmation")
+    restart = dialog.find("restart")
+    message = " ".join(dialog.text.split())
+    if (dialog.find(r"change app icon\?") is None or dialog.find("cancel") is None
+            or "Brave needs to restart to change its icon." not in message
+            or "Your home screen shortcut may be removed." not in message
+            or restart is None or restart is not dialog.find(resource="button1") or not dialog.tap(restart)):
+        raise RuntimeError("Expected the specific icon restart confirmation")
+    # No force-stop or launch here. The app itself must restart.
+    for _ in range(24):
+        time.sleep(1)
+        try:
+            new_pid = shell("pidof", PACKAGE)
+        except subprocess.CalledProcessError:
+            continue  # The old process has exited.
+        if new_pid != pid and re.fullmatch(r"[1-9]\d*", new_pid):
+            print("Nightly restarted after choosing icon", target)
+            time.sleep(5)
+            return
+    raise RuntimeError("No new Nightly process after icon selection")
+
+
+def icon_roundtrip():
+    if (os.environ.get("TRACKER_AVD") != "tracker35" or shell("getprop", "ro.boot.qemu") != "1"
+            or launcher_entry() != DEFAULT_LAUNCHER):
+        raise RuntimeError("Expected the clean test emulator with the default launcher")
+    initial = open_icon_picker()
+    if not selected_icon(initial, "Default"):
+        raise RuntimeError("Default icon was not selected")
+    changed = None
+    restored = False
+    try:
+        switch_icon(initial, "3D")
+        if launcher_entry() != THREE_D_LAUNCHER:
+            raise RuntimeError("3D launcher entry did not persist")
+        changed = open_icon_picker()
+        if not selected_icon(changed, "3D"):
+            raise RuntimeError("3D did not stay selected")
+    finally:
+        # Restore through the same UI even after an observation failed.
+        # A recovery launch can never count as a successful app restart.
+        if launcher_entry() == THREE_D_LAUNCHER:
+            if changed is None:
+                launch_browser()
+                changed = open_icon_picker()
+            switch_icon(changed, "Default")
+            restored = True
+    if not restored or launcher_entry() != DEFAULT_LAUNCHER or not selected_icon(open_icon_picker(), "Default"):
+        raise RuntimeError("Original icon was not restored")
+    mark("android-icon-roundtrip")
+
+
 def navigate(path):
     ui = screen("toolbar")
     if not ui.tap(ui.find(resource="url_bar")):
@@ -521,12 +613,20 @@ def exercise(directory, selected):
             search_with_lock()
         except UI_ERRORS as error:
             print("Lock search incomplete:", str(error)[:200])
+    web = {}
     if selected & WEB_FLAGS.keys():
         try:
-            return web_checks(directory, selected)
+            web = web_checks(directory, selected)
         except (RuntimeError, subprocess.SubprocessError, ET.ParseError, OSError, ValueError) as error:
             print("Web checks incomplete:", str(error)[:200])
-    return {}
+    # The two icon changes restart the entire browser. Run them after
+    # collecting independent native and WebUI results.
+    if "android-icon-roundtrip" in selected:
+        try:
+            icon_roundtrip()
+        except UI_ERRORS as error:
+            print("Icon change incomplete:", str(error)[:200])
+    return web
 
 
 def main():

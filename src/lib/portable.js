@@ -8,6 +8,8 @@ const rewards = "components/brave_rewards/resources/rewards_page/webui/";
 const leo = "components/ai_chat/resources/";
 const aliases = "components/email_aliases/resources/";
 const wallet = "components/brave_wallet_ui/";
+const newTab = "browser/resources/brave_new_tab_page_refresh/state/";
+export const PORTABLE_SCHEMA = 3;
 export const portableSuites = [
   {
     suite: "leo-visibility", title: "Leo document visibility",
@@ -75,9 +77,45 @@ export const portableSuites = [
     description: "The app navigates slides and builds X and Reddit share text with the attributed download link. Tests use simulated stats and mock the artwork, clipboard and outbound actions. Nothing was shared.",
     tests: { "browser/resources/brave_recap/components/app.test.tsx": 57 },
   },
+  {
+    since: 2, suite: "leo-query", title: "Leo menu triggers",
+    implementations: [leo + "page/components/filter_menu/query.ts"],
+    description: "The query helpers distinguish typing a trigger from pasting one, including inside a word or after a mention. The tests use a simulated editor.",
+    tests: { [leo + "page/components/filter_menu/query.test.ts"]: 29 },
+  },
+  {
+    since: 2, suite: "leo-editor", title: "Leo message editing",
+    implementations: [leo + "page/components/input_box/editable_content.ts"],
+    description: "The editor helpers preserve text, line breaks and mentions and replace a selected trigger. The tests run against a simulated document.",
+    tests: { [leo + "page/components/input_box/editable_content.test.ts"]: 27 },
+  },
+  {
+    since: 2, suite: "leo-attachments", title: "Leo attachment picker options",
+    implementations: [leo + "page/components/attachment_button_menu/index.tsx"],
+    description: "Upload and mobile camera actions pass different options to a mock file picker. No files or camera were accessed.",
+    tests: { [leo + "page/components/attachment_button_menu/attachment_button_menu.test.tsx"]: 2 },
+  },
+  {
+    since: 2, suite: "ntp-backgrounds", title: "New tab background settings",
+    implementations: [newTab + "browser_background_store.ts"],
+    description: "The store tracks sponsored background settings and disclosure state with a simulated browser connection. No ad was requested or displayed.",
+    tests: { [newTab + "browser_background_store.test.ts"]: 4 },
+  },
+  {
+    since: 3, suite: "leo-header", title: "Leo header controls",
+    implementations: [leo + "page/components/header/index.tsx"],
+    description: "The headers show the expected controls in standalone and sidebar views and call the correct handlers. Viewport, chat data and browser controls are simulated.",
+    tests: { [leo + "page/components/header/index.test.tsx"]: 11 },
+  },
+  {
+    since: 3, suite: "leo-sidebar", title: "Leo conversation sidebar",
+    implementations: [leo + "page/components/full_page/index.tsx"],
+    description: "The full-page sidebar responds to search, collapse and Escape actions in simulated viewports. The test mounts the real header and history list without a live chat session.",
+    tests: { [leo + "page/components/full_page/index.test.tsx"]: 7 },
+  },
 ];
 
-export function portablePlan(prs) {
+export function portablePlan(prs, schema = PORTABLE_SCHEMA) {
   const blocked = new Set();
   for (const group of groupChanges(prs).filter(hasRevert)) {
     for (const item of [group, ...group.related_prs]) blocked.add(item.pr_number);
@@ -88,6 +126,7 @@ export function portablePlan(prs) {
     if (proof?.status !== "included" || blocked.has(pr.pr_number)
       || !Number.isSafeInteger(pr.pr_number) || !Array.isArray(pr.file_paths)) continue;
     for (const suite of portableSuites) {
+      if (suite.since > schema) continue;
       const paths = [...suite.implementations, ...Object.keys(suite.tests)];
       if (!paths.some((path) => pr.file_paths.includes(path))) continue;
       plan.push({
@@ -100,7 +139,8 @@ export function portablePlan(prs) {
 }
 
 export function readPortableReport(raw, snapshot, now = new Date()) {
-  if (raw?.schema !== 1 || !Array.isArray(snapshot?.prs) || !snapshot.batch_id || raw.batch_id !== snapshot.batch_id
+  if (!Number.isInteger(raw?.schema) || raw.schema < 1 || raw.schema > PORTABLE_SCHEMA
+    || !Array.isArray(snapshot?.prs) || !snapshot.batch_id || raw.batch_id !== snapshot.batch_id
     || !Array.isArray(raw.results) || typeof raw.run_id !== "string" || !/^[1-9]\d{0,19}$/.test(raw.run_id)
     || typeof raw.attempt !== "string" || !/^[1-9]\d{0,8}$/.test(raw.attempt)
     || !isTimestampString(raw.checked_at) || !Number.isFinite(now.getTime())
@@ -109,7 +149,7 @@ export function readPortableReport(raw, snapshot, now = new Date()) {
   if (!proofs.some((proof) => proof.status === "included")
     || proofs.some((proof) => proof.tag_sha !== raw.tag_sha || proof.browser_sha !== raw.browser_sha
       || proof.version !== raw.version || Date.parse(proof.checked_at) > Date.parse(raw.checked_at))) return null;
-  const plan = portablePlan(snapshot.prs);
+  const plan = portablePlan(snapshot.prs, raw.schema);
   if (raw.results.length !== plan.length) return null;
   const results = [];
   const bySuite = new Map();

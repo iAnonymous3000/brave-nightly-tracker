@@ -14,7 +14,7 @@ const SHORTCUTS = [
   { keys: ["Shift", "e"], label: "Mark selection reviewed / unreviewed" },
   { keys: ["o"], label: "Open on GitHub" },
   { keys: ["c"], label: "Copy review prompt" },
-  { keys: ["Shift", "c"], label: "Copy post prompt" },
+  { keys: ["Shift", "c"], label: "Copy X prompt for visible checked changes" },
   { keys: ["/"], label: "Search the queue" },
   { keys: ["Esc"], label: "Close details, then clear search, then filters" },
   { keys: ["?"], label: "Show this list" },

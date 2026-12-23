@@ -401,6 +401,7 @@ function OverrideSelect({ id, legend, options, value, overridden, onPick, onClea
 
 const PRRow = React.memo(function PRRow({
   pr,
+  claim,
   unseen,
   starred,
   selected,
@@ -428,7 +429,8 @@ const PRRow = React.memo(function PRRow({
   const build = verifiedBuildEvidence(pr);
   const prUrl = `${CORE_URL}/pull/${pr.pr_number}`;
   const { summary: originalSummary, detailExcerpt } = rowCopy(pr, expanded);
-  const summary = pr.availability?.id === "pinned-tabs" && pr.availability.status === "setting"
+  const summary = claim ? [claim.description, claim.instruction].filter(Boolean).join(" ")
+    : pr.availability?.id === "pinned-tabs" && pr.availability.status === "setting"
     ? "PR #42889 later turned the setting off by default. The switch is available under Appearance → Tabs."
     : originalSummary;
   const observations = runtimeObservationsFor(pr);
@@ -460,6 +462,7 @@ const PRRow = React.memo(function PRRow({
         style={rowStyle}
         data-active={active ? "true" : "false"}
         data-selected={selected ? "true" : "false"}
+        data-sharing={claim ? "true" : undefined}
         data-unseen={unseen ? "true" : "false"}
         data-expanded={expanded ? "true" : "false"}
         data-reviewed={reviewed ? "true" : "false"}
@@ -467,7 +470,7 @@ const PRRow = React.memo(function PRRow({
         tabIndex={-1}
         role="group"
         aria-label={[
-          `PR ${pr.pr_number}: ${pr.title}`,
+          `PR ${pr.pr_number}: ${claim?.title ?? pr.title}`,
           selected ? "selected" : null,
           starred ? "starred" : null,
           reviewed ? "reviewed" : null,
@@ -499,7 +502,7 @@ const PRRow = React.memo(function PRRow({
                 }}
               >
                 <span className="row__num">#{pr.pr_number}</span>{" "}
-                {pr.title}
+                {claim?.title ?? pr.title}
               </a>
               {showUnreadTag && unseen && <span className="tag tag--nightly">Unread</span>}
               {/* In the Unread view a read row is the exception: it is being held. */}
@@ -509,27 +512,38 @@ const PRRow = React.memo(function PRRow({
 
             {summary && <p className="row__summary">{summary}</p>}
 
-            <div className="row__meta">
-              <b>{category.short}</b>
-              {showChannel && <span>{pr.milestone || "No milestone"}</span>}
-              <span className="change__type" data-type={type}>{type}</span>
-              {(platforms.length > 0 || !pr.availability?.platform) && (
-                <span title="Inferred from the PR title, labels and paths">{platforms.join(", ") || "Platform unclear"}</span>
-              )}
-              <span className="change__status" data-status={status}>
-                {status}{build && status !== "Revert reported" && <span className="mono"> {build.version}</span>}
-              </span>
-              {pr.availability && <span className="runtime-result" data-outcome={pr.availability.status}>
-                {runtimeLabels[pr.availability.status]}{pr.availability.platform && ` · ${pr.availability.platform}`}
-              </span>}
-              {observations.length > 0 && <span className="change__related">Browser evidence</span>}
-              {related.length > 0 && <span className="change__related">{related.length} related</span>}
-              {needsReview && !reviewed && <span className="change__review">Needs review</span>}
-              {showMergeDate && mergedDay && <span>{mergedDay}</span>}
-              {showImpact && !needsReview && type !== "maintenance" && (
-                <span className="row__meta-optional">{impactStyle(pr.impact).label}</span>
-              )}
-            </div>
+            {claim ? (
+              <div className="row__meta change__links">
+                <span className="runtime-result" data-outcome={claim.status}>{runtimeLabels[claim.status]}</span>
+                <span>{claim.device} · fresh en-US profile</span>
+                <a href={claim.releaseUrl} target="_blank" rel="noreferrer">Nightly {claim.version}</a>
+                <a href={claim.runUrl} target="_blank" rel="noreferrer">Test run · {formatStamp(claim.checkedAt)}</a>
+                {related.map((other) => <a key={other.pr_number} href={other.url}
+                  target="_blank" rel="noreferrer">Also #{other.pr_number}</a>)}
+              </div>
+            ) : (
+              <div className="row__meta">
+                <b>{category.short}</b>
+                {showChannel && <span>{pr.milestone || "No milestone"}</span>}
+                <span className="change__type" data-type={type}>{type}</span>
+                {(platforms.length > 0 || !pr.availability?.platform) && (
+                  <span title="Inferred from the PR title, labels and paths">{platforms.join(", ") || "Platform unclear"}</span>
+                )}
+                <span className="change__status" data-status={status}>
+                  {status}{build && status !== "Revert reported" && <span className="mono"> {build.version}</span>}
+                </span>
+                {pr.availability && <span className="runtime-result" data-outcome={pr.availability.status}>
+                  {runtimeLabels[pr.availability.status]}{pr.availability.platform && ` · ${pr.availability.platform}`}
+                </span>}
+                {observations.length > 0 && <span className="change__related">Browser evidence</span>}
+                {related.length > 0 && <span className="change__related">{related.length} related</span>}
+                {needsReview && !reviewed && <span className="change__review">Needs review</span>}
+                {showMergeDate && mergedDay && <span>{mergedDay}</span>}
+                {showImpact && !needsReview && type !== "maintenance" && (
+                  <span className="row__meta-optional">{impactStyle(pr.impact).label}</span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="row__actions">

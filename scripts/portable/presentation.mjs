@@ -21,6 +21,10 @@ export const font = { heading: {}, default: {}, small: {} };
 export const typography = { heading: { h4: {} }, lineHeight: {} };
 export const radius = {}, spacing = {};
 
+export function Icon({ name }) {
+  return createElement("leo-icon", { ref: (node) => { if (node) node.name = name; } });
+}
+
 export function Button({ isDisabled, onClick, children, id, className, title, "data-testid": testId }) {
   const ref = (node) => {
     if (!node) return;

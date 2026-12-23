@@ -2,6 +2,7 @@
 // browser selector or test to execute. Store identifiers, not source code.
 import { dataPaths, sourceSample, sourceStatus } from "../src/lib/release-checks.js";
 import { checkReleaseData } from "./release-data.mjs";
+import { nativePlan } from "./upstream-native.mjs";
 import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -90,6 +91,19 @@ export function compareTestFile(filename, file, mergeBlob, tagBlob) {
   };
 }
 
+export async function releaseNames(oid, request) {
+  if (!objectId(oid)) throw new Error("Missing release blob identity");
+  const data = await request(`repos/brave/brave-core/git/blobs/${oid}`);
+  if (data.sha !== oid || data.encoding !== "base64" || typeof data.content !== "string") {
+    throw new Error("Missing release test file");
+  }
+  if (data.size > 450000 || data.content.length > 650000) return [];
+  const bytes = Buffer.from(data.content, "base64");
+  const hash = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+  if (bytes.length !== data.size || hash !== oid) throw new Error("Mismatched release file");
+  return declaredTests(bytes.toString("utf8").replace(/^/gm, "+"));
+}
+
 // Later edits often touch a shared test file. A surviving identifier is
 // only a search hint. Never treat it as an identical file or passing test.
 export async function matchEditedTests(audit, diffs, request) {
@@ -112,15 +126,7 @@ export async function matchEditedTests(audit, diffs, request) {
     while (pending.length) {
       const [oid, targets] = pending.shift();
       try {
-        const data = await request(`repos/brave/brave-core/git/blobs/${oid}`);
-        if (data.sha !== oid || data.encoding !== "base64" || typeof data.content !== "string") {
-          throw new Error("Missing release test file");
-        }
-        if (data.size > 450000) continue;
-        const bytes = Buffer.from(data.content, "base64");
-        const hash = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
-        if (bytes.length !== data.size || hash !== oid) throw new Error("Mismatched release file");
-        const found = new Set(declaredTests(bytes.toString("utf8").replace(/^/gm, "+")));
+        const found = new Set(await releaseNames(oid, request));
         for (const { file, names } of targets) file.retainedNames = names.filter((name) => found.has(name));
       } catch { errors++; }
       await sleep(125);
@@ -296,7 +302,11 @@ async function main() {
   });
   const summary = readUpstreamReport(report, snapshot);
   if (!summary) throw new Error("Invalid upstream evidence");
-  await writeFile(values.output, JSON.stringify({ ...report, results: audit }, null, 2) + "\n", { flag: "wx" });
+  const selection = await nativePlan(snapshot, report, audit, request, (oid) => releaseNames(oid, request));
+  const artifact = { ...report, results: audit, native_plan: selection };
+  await writeFile(values.output, JSON.stringify(artifact, null, 2) + "\n", { flag: "wx" });
+  console.log("Native candidates", selection.tests, "across", selection.merges, "merges,",
+    selection.lookup_errors, "lookup errors. No native execution inferred.");
   console.log("Upstream review", summary.results.length, "merges,", summary.builds, "with PR builds,",
     summary.matched, "with identical test files,", errors, "request failures.");
   console.log("Release data", summary.results.flatMap((item) => item.dataChecks)

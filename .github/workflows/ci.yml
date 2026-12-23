@@ -44,6 +44,7 @@ jobs:
           python3 -B -m unittest discover -s scripts/android
           python3 -I -B scripts/test_schema.py
           python3 -I -B scripts/test_resources.py
+          python3 -I -B scripts/devices/test_devices.py
 
       - name: Run full project check and build
         run: npm run check

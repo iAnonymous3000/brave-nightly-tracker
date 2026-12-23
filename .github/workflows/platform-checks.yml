@@ -1,0 +1,143 @@
+name: Desktop platform checks
+
+on:
+  schedule:
+    - cron: "15 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-platforms-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.repository == 'iAnonymous3000/brave-nightly-tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      metadata: ${{ steps.release.outputs.metadata }}
+    steps:
+      - name: Checkout release validator
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Checkout scan checkpoint
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: scan
+          sparse-checkout: data
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Resolve public release archives with read-only API access
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/platform-checks.mjs resolve
+
+  check:
+    needs: resolve
+    if: github.repository == 'iAnonymous3000/brave-nightly-tracker' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            platform: macOS
+          - os: windows-2025
+            platform: Windows
+    name: ${{ matrix.platform }} Nightly
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - name: Checkout reviewed probes
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Checkout scan checkpoint
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: scan
+          sparse-checkout: data
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Prepare test dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Verify exact archive and run isolated Nightly journeys
+        env:
+          PLATFORM_METADATA: ${{ needs.resolve.outputs.metadata }}
+        run: node scripts/platform-checks.mjs check
+
+      - name: Retain only the platform report
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: platform-checks-${{ matrix.platform }}
+          path: platform-report.json
+          if-no-files-found: error
+
+  publish:
+    needs: [resolve, check]
+    if: github.repository == 'iAnonymous3000/brave-nightly-tracker' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout reviewed validator
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Checkout current personal scan history
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: scan
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download reports from this run
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          pattern: platform-checks-*
+          path: incoming
+
+      - name: Verify both reports against the current batch and package digests
+        env:
+          PLATFORM_METADATA: ${{ needs.resolve.outputs.metadata }}
+        run: node scripts/platform-checks.mjs collect
+
+      - name: Commit only validated reports if scan history has not advanced
+        working-directory: scan
+        run: |
+          test "$(git ls-remote origin refs/heads/scan-data | cut -f1)" = "$(git rev-parse HEAD)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/platforms/macOS.json data/platforms/Windows.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: record desktop platform checks"
+          git push origin HEAD:scan-data

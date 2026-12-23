@@ -41,14 +41,14 @@ describe("editorial regression cases", () => {
     expect(conflict.type).not.toBe("maintenance");
   });
 
-  test("both prompts preserve negative evidence when an old high ranking is refreshed", () => {
+  test("negative evidence stays in review and cannot produce a draft", () => {
     const row = refreshHeuristicClassification({ ...sidebar, is_feature: true, impact: "high", classifier_source: "heuristic" });
     expect(row).toMatchObject({ is_feature: false, impact: "noise" });
-    for (const prompt of [buildLeoPostPrompt([row]), buildLeoReviewPrompt([row])]) {
-      expect(prompt).toContain("No behavior changes");
-      expect(prompt).not.toContain("confidence_percent");
-      expect(prompt).toContain("Never infer runtime availability");
-    }
+    expect(buildLeoPostPrompt([row])).toBe("");
+    const prompt = buildLeoReviewPrompt([row]);
+    expect(prompt).toContain("No behavior changes");
+    expect(prompt).not.toContain("confidence_percent");
+    expect(prompt).toContain("Never infer runtime availability");
   });
 });
 

@@ -31,6 +31,8 @@ import { runScan } from "./lib/scan-service.js";
 import useQueuePersistence from "./hooks/useQueuePersistence.js";
 import { alreadyApplied, matchesChange, planImport, planScan, reviewViews } from "./lib/review-queue.js";
 import FeedSummary from "./components/FeedSummary.jsx";
+import VerificationHistory from "./components/VerificationHistory.jsx";
+import { readyToShare, selectedClaims, sharingRows } from "./lib/sharing.js";
 import useQueueKeyboard from "./hooks/useQueueKeyboard.js";
 import PRRow from "./components/PRRow.jsx";
 import SelectionBar from "./components/SelectionBar.jsx";
@@ -393,7 +395,7 @@ export default function BraveNightlyTracker() {
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const [clipboardMessage, setClipboardMessage] = useState("");
-  const [manualCopyText, setManualCopyText] = useState("");
+  const [manualCopy, setManualCopyText] = useState("");
   const [tokenStatusMessage, setTokenStatusMessage] = useState("");
   const [tokenAction, setTokenAction] = useState("");
   const [lastFetch, setLastFetch] = useState(null);
@@ -702,8 +704,46 @@ export default function BraveNightlyTracker() {
     [records, overrides]
   );
 
+  // The library states blockers in pipeline terms; the operator reads them in
+  // terms of what it means for today's queue.
+  const artifactImportBlockers = useMemo(() => {
+    if (!scheduledArtifact) return [];
+    const raw = scheduledArtifactImportBlockers(scheduledArtifact, {
+      owner: GITHUB_OWNER,
+      repo: GITHUB_REPO,
+      maxAgeHours: STALE_ARTIFACT_HOURS,
+      now: currentTime,
+    });
+    const translated = raw.map((reason) => {
+      if (/older than/i.test(reason)) {
+        return `The scheduled scan is more than ${STALE_ARTIFACT_HOURS} hours old, so it can\u2019t be imported. Scan brave-core for today instead.`;
+      }
+      if (/checkpoint/i.test(reason)) {
+        return "The scheduled scan didn\u2019t finish cleanly, so its results can\u2019t be trusted yet.";
+      }
+      if (/schema|structure|evidence|owner|repo/i.test(reason)) {
+        return "The scheduled scan file isn\u2019t in a form this app can read.";
+      }
+      return reason;
+    });
+    return uniqMessages(translated);
+  }, [scheduledArtifact, currentTime]);
+
+  const artifactAlreadyImported = useMemo(
+    () => alreadyApplied(scheduledArtifact, { records, scanHistory, coverage }),
+    [scheduledArtifact, scanHistory, records, coverage]
+  );
+
   const showViews = !settings.useFixtures && Boolean(coverage);
-  const views = useMemo(() => reviewViews(rankedPRs, coverage, currentTime), [rankedPRs, coverage, currentTime]);
+  // A saved report can remain useful for research after a failed refresh.
+  // Drafts require the current published batch to be present and validated.
+  const canShare = showViews && scheduledArtifactStatus === "ready" && scheduledArtifact?.snapshot_kind === "rolling"
+    && artifactAlreadyImported && !artifactImportBlockers.length;
+  const views = useMemo(() => {
+    const base = reviewViews(rankedPRs, coverage, currentTime);
+    const claims = canShare ? readyToShare(base, currentTime) : [];
+    return { ...base, claims, share: sharingRows(base.all, claims) };
+  }, [rankedPRs, coverage, currentTime, canShare]);
   const allPRs = views.all;
   const effectivePRs = useMemo(() => {
     if (!showViews) return allPRs;
@@ -714,9 +754,10 @@ export default function BraveNightlyTracker() {
     }
     return views[view];
   }, [views, allPRs, showViews, view, availabilityFilter]);
-  const hideNoise = noisePreference && (!showViews || view !== "all");
-  const viewCounts = useMemo(() => Object.fromEntries(["changes", "source", "review", "all"].map((key) => [
-    key, views[key].filter((pr) => key === "all" || !noisePreference || pr.impact !== "noise").length,
+  const canHideNoise = !showViews || (view !== "all" && view !== "share");
+  const hideNoise = noisePreference && canHideNoise;
+  const viewCounts = useMemo(() => Object.fromEntries(["changes", "source", "review", "all", "share"].map((key) => [
+    key, views[key].filter((pr) => key === "all" || key === "share" || !noisePreference || pr.impact !== "noise").length,
   ])), [views, noisePreference]);
   const latestScan = useMemo(() => getLatestScan(scanHistory), [scanHistory]);
   const latestScanNumbers = useMemo(() => new Set(
@@ -970,6 +1011,16 @@ export default function BraveNightlyTracker() {
     [allPRs, effectivePRs, selected]
   );
   const selectedCount = selectedPRs.length;
+  const postCount = selectedClaims(views.claims, filteredPRs, selected).length;
+  const currentPostPrompt = useCallback(() => {
+    const now = new Date();
+    if (!canShare || ageInHours(scheduledArtifact.generated_at, now) > STALE_ARTIFACT_HOURS) return "";
+    return buildLeoPostPrompt(views, filteredPRs, selected, now);
+  }, [canShare, scheduledArtifact, views, filteredPRs, selected]);
+  // Clipboard fallback for a draft must disappear when its selection or
+  // evidence is no longer current. Research copies remain independent.
+  const manualCopyText = typeof manualCopy === "string" ? manualCopy
+    : manualCopy.post === currentPostPrompt() ? manualCopy.post : "";
 
   useEffect(() => {
     const availableNumbers = new Set(allPRs.map((pr) => pr.pr_number));
@@ -1370,20 +1421,27 @@ export default function BraveNightlyTracker() {
   }, [announce, dismissWarning, pushWarnings, selectedPRs]);
 
   const copySelectedXPrompt = useCallback(async () => {
-    if (!selectedPRs.length) return;
-    const prompt = withOverrideProvenance(buildLeoPostPrompt(selectedPRs), selectedPRs);
+    const prompt = currentPostPrompt();
+    if (!prompt) {
+      const message = "Select a visible change with a fresh browser check to draft for X.";
+      setActionStatus({ kind: "failed", scope: "selection", message });
+      announce(message);
+      setCurrentTime(new Date());
+      return;
+    }
     try {
       await copyToClipboard(prompt);
       setManualCopyText("");
       dismissWarning(COPY_FAILED_MESSAGE);
-      setActionStatus({ kind: "copied", scope: "selection", which: "post", message: "Copied post prompt \u00b7 paste it into Brave Leo" });
-      announce(`Copied post prompt for ${selectedPRs.length} PR${selectedPRs.length === 1 ? "" : "s"}`);
+      const message = `Copied X prompt for ${postCount} visible ${postCount === 1 ? "check" : "checks"}`;
+      setActionStatus({ kind: "copied", scope: "selection", which: "post", message });
+      announce(message);
     } catch {
-      setManualCopyText(prompt);
-      setActionStatus({ kind: "failed", scope: "selection", message: "Couldn\u2019t copy \u00b7 use the Manual copy box above" });
+      setManualCopyText({ post: prompt });
+      setActionStatus({ kind: "failed", scope: "selection", message: "Couldn’t copy · use the Manual copy box above" });
       pushWarnings(COPY_FAILED_MESSAGE);
     }
-  }, [announce, dismissWarning, pushWarnings, selectedPRs]);
+  }, [announce, currentPostPrompt, dismissWarning, postCount, pushWarnings]);
 
   const copyVisibleQueueSnapshot = useCallback(async () => {
     if (!filteredPRs.length) return;
@@ -1678,31 +1736,6 @@ export default function BraveNightlyTracker() {
   const artifactAgeHours = artifactSummary ? ageInHours(artifactSummary.latestRun, currentTime) : null;
   const artifactStale = Number.isFinite(artifactAgeHours) && artifactAgeHours > STALE_ARTIFACT_HOURS;
 
-  // The library states blockers in pipeline terms; the operator reads them in
-  // terms of what it means for today's queue.
-  const artifactImportBlockers = useMemo(() => {
-    if (!scheduledArtifact) return [];
-    const raw = scheduledArtifactImportBlockers(scheduledArtifact, {
-      owner: GITHUB_OWNER,
-      repo: GITHUB_REPO,
-      maxAgeHours: STALE_ARTIFACT_HOURS,
-      now: currentTime,
-    });
-    const translated = raw.map((reason) => {
-      if (/older than/i.test(reason)) {
-        return `The scheduled scan is more than ${STALE_ARTIFACT_HOURS} hours old, so it can\u2019t be imported. Scan brave-core for today instead.`;
-      }
-      if (/checkpoint/i.test(reason)) {
-        return "The scheduled scan didn\u2019t finish cleanly, so its results can\u2019t be trusted yet.";
-      }
-      if (/schema|structure|evidence|owner|repo/i.test(reason)) {
-        return "The scheduled scan file isn\u2019t in a form this app can read.";
-      }
-      return reason;
-    });
-    return uniqMessages(translated);
-  }, [scheduledArtifact, currentTime]);
-
   // Blockers are what stops an import; warnings are everything else the scan
   // reported. The chip counts both; the panel shows them apart.
   const artifactWarnings = useMemo(() => uniqMessages([
@@ -1714,11 +1747,6 @@ export default function BraveNightlyTracker() {
   const artifactImportStamp = useMemo(
     () => (scheduledArtifact ? isoDate(scheduledArtifact.generated_at) : null),
     [scheduledArtifact]
-  );
-
-  const artifactAlreadyImported = useMemo(
-    () => alreadyApplied(scheduledArtifact, { records, scanHistory, coverage }),
-    [scheduledArtifact, scanHistory, records, coverage]
   );
 
   // What importing would actually change, measured against the queue as it is
@@ -1934,12 +1962,17 @@ export default function BraveNightlyTracker() {
           onSelect={(key) => {
             if (key === view && !availabilityFilter) return;
             setView(key);
+            if (key === "share") setSearchQuery("");
             setViewSnapshot(null);
             setExpandedPR(null);
             setShowCategories(false);
             clearFilters();
           }}
         />
+      )}
+
+      {showViews && coverage.batchId && (
+        <VerificationHistory proof={views.proof} batchId={coverage.batchId} runtime={views.runtime} prs={coverage.runtimeInputs ?? []} />
       )}
 
       {hasRecords && (
@@ -1997,7 +2030,7 @@ export default function BraveNightlyTracker() {
                 </button>
               </div>
 
-              {(!showViews || view !== "all") && <div className="noisetoggle">
+              {canHideNoise && <div className="noisetoggle">
                 <span aria-hidden="true">Hide noise</span>
                 <ToggleSwitch
                   size="sm"
@@ -2272,6 +2305,7 @@ export default function BraveNightlyTracker() {
                 <PRRow
                   key={item.key}
                   pr={item.pr}
+                  claim={showViews && view === "share" ? item.pr.shareClaim : null}
                   showChannel={showViews && view === "all"}
                   unseen={!seen.has(item.pr.pr_number)}
                   starred={starred.has(item.pr.pr_number)}
@@ -2406,6 +2440,7 @@ export default function BraveNightlyTracker() {
 
         <SelectionBar
           count={selectedCount}
+          postCount={postCount}
           hiddenCount={selectedCount - filteredPRs.filter((pr) => selected.has(pr.pr_number)).length}
           unreviewedCount={selectedPRs.filter((pr) => !reviewed[String(pr.pr_number)]).length}
           status={actionStatus}

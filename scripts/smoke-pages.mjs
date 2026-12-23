@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { FEED_PATH } from "../src/lib/published-feed.js";
+import { checkCompatibility } from "./check-compatibility.mjs";
 
 function digest(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -40,12 +42,28 @@ export async function verifyAssets(baseUrl, manifest, fetchImpl = fetch) {
 export async function verifyLiveQueue(browser, baseUrl, manifest) {
   const page = await browser.newPage();
   try {
+    // Inspect the exact response rendered by this page. A second fetch could
+    // straddle a scan publication or hit another copy in the CDN.
+    let queue;
+    page.on("response", (response) => {
+      if (response.ok() && new URL(response.url()).pathname.endsWith("/" + FEED_PATH)) queue = response;
+    });
     const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20_000 });
     if (!response?.ok() || digest(await response.body()) !== manifest["index.html"]) {
       throw new Error("Pages root did not serve the tested index.");
     }
     await page.locator('.feed-summary[data-source="scheduled"]').waitFor({ timeout: 25_000 });
     await page.locator(".row").first().waitFor({ timeout: 10_000 });
+    if (!queue) throw new Error("No successful public queue response was observed.");
+    const { checks, verified } = checkCompatibility(await queue.json());
+    if (checks === null) {
+      await page.locator(".availability__missing").waitFor({ timeout: 5_000 });
+    } else {
+      const group = page.getByRole("group", { name: "Feature checks" });
+      await group.getByText(`${checks} checks`, { exact: true }).waitFor({ timeout: 5_000 });
+      await page.getByRole("button", { name: `Verified ${verified} ${verified === 1 ? "PR" : "PRs"}`, exact: true })
+        .waitFor({ timeout: 5_000 });
+    }
   } finally {
     await page.close();
   }
@@ -78,7 +96,7 @@ if (import.meta.main) {
         await verifyAssets(baseUrl.href, manifest);
         await verifyLiveQueue(browser, baseUrl.href, manifest);
       });
-      console.log("Pages served the tested build and displayed the scheduled queue.");
+      console.log("Pages served the tested build and displayed the scheduled queue with matching availability.");
     } finally {
       await browser.close();
     }

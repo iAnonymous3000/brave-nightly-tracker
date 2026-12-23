@@ -839,6 +839,8 @@
   overflow-wrap: anywhere;
 }
 
+/* A draft's prerequisites and limitations must never be clipped. */
+.row[data-sharing="true"] .row__summary,
 .row[data-expanded="true"] .row__summary {
   -webkit-line-clamp: unset;
   line-clamp: unset;
