@@ -4,7 +4,7 @@ const store = "/extensions/android/web_store_desktop_mode_tab_helper.cc";
 export const androidRecipes = [
   ["android-recent-search", /Android.*fix crash selecting a recently visited search engine/i,
     "/search_engines/settings/BraveSearchEngineAdapter.java", "Select a recently visited search engine",
-    "After choosing a synthetic recently visited engine, the same Android browser process routed an address bar search to its offline page.",
+    "After choosing a synthetic recently visited engine, the same Android tab loaded an address bar search from the offline engine without disconnecting.",
     { platform: "Android" }],
   ["android-leo-pdf", /(?:AI Chat|Leo).*extract text from uploaded PDFs on Android/i,
     "/ai_chat/PdfTextExtractorImpl.java", "Android PDF text extraction in Leo",

@@ -99,7 +99,9 @@ test.each([
 
 test("recent search requires a separate query from the UI and exact offline destination", async () => {
   let url, route;
-  const page = { goto: vi.fn(), route: (_, handler) => { route = handler; },
+  const connection = { isConnected: () => true };
+  const page = { context: () => ({ browser: () => connection }), isClosed: () => false,
+    goto: vi.fn(), route: (_, handler) => { route = handler; },
     getByRole: () => ({ fill: vi.fn(), click: vi.fn() }),
     waitForURL: (target) => { url = target; }, url: () => url, title: () => "Offline search complete" };
   expect(await recentSearch(page, async () => false)).toBe("inconclusive");
@@ -111,6 +113,16 @@ test("recent search requires a separate query from the UI and exact offline dest
   expect(request(url + "2")).toBeNull();
   expect(request("https://somewhere.invalid/")).toBeNull();
   expect(await recentSearch({ ...page, title: () => "Test Search" }, async () => true)).toBe("inconclusive");
+  let active = connection;
+  const browser = () => active;
+  expect(await recentSearch({ ...page, context: () => ({ browser }) }, async () => {
+    active = { isConnected: () => true };
+    return true;
+  })).toBe("inconclusive");
+  expect(await recentSearch(page, async () => {
+    connection.isConnected = () => false;
+    return true;
+  })).toBe("inconclusive");
 });
 
 test("the local PDF has valid object offsets and an exact byte comparison", () => {

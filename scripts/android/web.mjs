@@ -290,14 +290,16 @@ try {
   }
   // Last so the changed default search engine cannot affect other tests.
   if (checks.has("android-recent-search")) {
-    const pid = emulator("pidof", pkg);
+    // The package may have multiple processes. Track this exact tab and
+    // its live CDP connection through the selection instead of comparing
+    // whole pidof outputs before and after additional processes start.
     const state = await recentSearch(page, async () => {
       const { stdout } = await promisify(execFile)("/usr/bin/python3",
         ["-B", join(import.meta.dirname, "probe.py"), "--recent-search"], { timeout: 80000, encoding: "utf8" });
       console.log("Search fixture", stdout.slice(-4800));
       return /^SEARCH submitted$/m.test(stdout);
     });
-    if (/^\d+$/.test(pid) && emulator("pidof", pkg) === pid) record("android-recent-search", "baseline", state);
+    record("android-recent-search", "baseline", state);
   }
 } catch (error) {
   diagnostic(error);

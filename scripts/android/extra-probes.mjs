@@ -1,6 +1,8 @@
 // An ordinary GET search form lets Chromium discover a temporary
 // engine without downloading an OpenSearch descriptor or running a server.
 export async function recentSearch(page, submit) {
+  const connection = page.context().browser();
+  if (!connection?.isConnected() || page.isClosed()) return "inconclusive";
   const origin = "https://search-fixture.invalid";
   const seed = origin + "/find?q=synthetic";
   const result = origin + "/find?q=trackercheck";
@@ -16,7 +18,11 @@ export async function recentSearch(page, submit) {
   await Promise.all([page.waitForURL(seed), page.getByRole("button", { name: "Search" }).click()]);
   if (page.url() !== seed || !await submit()) return "inconclusive";
   await page.waitForURL(result);
-  return page.url() === result && await page.title() === "Offline search complete" ? "present" : "inconclusive";
+  // No reconnect, replacement tab or fallback navigation. Query the
+  // document after the native action over the same live browser connection.
+  const title = await page.title();
+  return title === "Offline search complete" && page.url() === result && !page.isClosed()
+    && page.context().browser() === connection && connection.isConnected() ? "present" : "inconclusive";
 }
 
 // Android 15, offline emulator only. One fixed one-page PDF with a
