@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { restoredGroup, stripGeometry, stripOutcome } from "../../scripts/native-desktop/tabs.mjs";
+import { restoredGroup, stripGeometry, stripOutcome, withTabSetupRetry } from "../../scripts/native-desktop/tabs.mjs";
 import { nativeDesktopPlan } from "./native-desktop.js";
 
 const version = "v1.104.17";
@@ -65,4 +65,36 @@ test("tab widths must shrink at fixed container size and return exactly after re
   expect(stripOutcome(initial, stripGeometry(strip(true, 1130)), initial)).toBe("inconclusive");
   expect(stripGeometry(strip(true, 1118))).toBeNull();
   expect(stripGeometry(strip(true).replace("INVISIBLE", "FOCUSABLE"))).toBeNull();
+});
+
+test("a setup timeout permits exactly one fresh launch before any horizontal measurement", async () => {
+  const timeout = Object.assign(new Error("worker not ready"), { name: "TimeoutError" });
+  const recover = vi.fn().mockRejectedValueOnce(timeout).mockResolvedValueOnce("passed");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    await expect(withTabSetupRetry(recover)).resolves.toBe("passed");
+    expect(recover).toHaveBeenCalledTimes(2);
+    const slow = vi.fn().mockRejectedValue(timeout);
+    await expect(withTabSetupRetry(slow)).rejects.toBe(timeout);
+    expect(slow).toHaveBeenCalledTimes(2);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+test("measured timeouts, setup errors and non-passing observations are final", async () => {
+  const measured = vi.fn(async (mark) => {
+    mark();
+    throw Object.assign(new Error("no second measurement"), { name: "TimeoutError" });
+  });
+  await expect(withTabSetupRetry(measured)).rejects.toThrow("no second measurement");
+  expect(measured).toHaveBeenCalledTimes(1);
+  const missing = vi.fn().mockRejectedValue(new Error("wrong profile"));
+  await expect(withTabSetupRetry(missing)).rejects.toThrow("wrong profile");
+  expect(missing).toHaveBeenCalledTimes(1);
+  for (const status of ["inconclusive", "unobserved", "passed"]) {
+    const launch = vi.fn().mockResolvedValue(status);
+    await expect(withTabSetupRetry(launch)).resolves.toBe(status);
+    expect(launch).toHaveBeenCalledTimes(1);
+  }
 });

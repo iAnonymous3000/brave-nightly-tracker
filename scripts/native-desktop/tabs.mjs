@@ -147,24 +147,47 @@ export function stripOutcome(before, grouped, after) {
     ? "passed" : "unobserved";
 }
 
-export async function horizontalTabs({ session }) {
+// A slow extension or diagnostics page may time out before any measurement.
+// Only that setup failure can start over, with a new disposable profile.
+// Never retry an observation, a malformed layout or a failed assertion.
+export async function withTabSetupRetry(launch) {
+  let measured = false;
+  const markMeasured = () => { measured = true; };
+  try {
+    return await launch(markMeasured);
+  } catch (error) {
+    if (measured || error?.name !== "TimeoutError") throw error;
+    console.warn("Horizontal tab setup timed out before measurement. Starting one fresh profile.");
+    return launch(markMeasured);
+  }
+}
+
+export async function horizontalTabs({ session }, markMeasured) {
   return session(async (context) => {
     const page = await settings(context);
     await setPref(page, "brave.tabs.scrollable_horizontal_tab_strip", true);
     await setPref(page, "brave.tabs.show_horizontal_tab_scroll_buttons", true);
-    const worker = await tabWorker(context);
+    console.log("Preparing the horizontal tab fixture");
+    context.setDefaultTimeout(15000);
+    const worker = await tabWorker(context, 15000);
+    console.log("Horizontal tab worker ready");
     for (let i = context.pages().length; i < 7; i++) await context.newPage();
     const diagnostics = await context.newPage();
     await diagnostics.bringToFront();
     const read = async () => stripGeometry(await nativeTree(diagnostics));
+    console.log("Reading initial horizontal tab geometry");
     const before = await read();
+    markMeasured();
+    if (!before) return "inconclusive";
     const tabs = await query(worker);
     if (tabs.length !== 8 || tabs.some((t) => t.pinned || t.groupId !== -1)) return "inconclusive";
     const ids = [tabs[2].id, tabs[3].id];
     const group = await worker.evaluate((tabIds) => chrome.tabs.group({ tabIds }), ids);
+    console.log("Reading grouped horizontal tab geometry");
     const grouped = await read();
     if (group < 0 || (await query(worker)).some((t) => ids.includes(t.id) !== (t.groupId === group))) return "inconclusive";
     await worker.evaluate((tabIds) => chrome.tabs.ungroup(tabIds), ids);
+    console.log("Reading restored horizontal tab geometry");
     const after = await read();
     if ((await query(worker)).some((t) => t.groupId !== -1)) return "inconclusive";
     return stripOutcome(before, grouped, after);

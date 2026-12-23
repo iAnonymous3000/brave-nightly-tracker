@@ -7,7 +7,7 @@ import { desktopBinding, nativeDesktopPlan, readNativeDesktopReport } from "../.
 import { withDisposableNightly } from "../runtime-browser.mjs";
 import { ime } from "./ime.mjs";
 import { leoHistory } from "./leo.mjs";
-import { horizontalTabs, verticalRestore } from "./tabs.mjs";
+import { horizontalTabs, verticalRestore, withTabSetupRetry } from "./tabs.mjs";
 
 const probes = {
   "editcontext-ime": { journey: ime },
@@ -45,10 +45,14 @@ for (const spec of nativeDesktopPlan(snapshot.prs)) {
     if (fixture === "tabs" && (!process.env.DISPLAY || process.env.TRACKER_TAB_XVFB !== "1")) {
       throw new Error("Private display required.");
     }
-    status = await withDisposableNightly({ ...options, fixture, restoreTabs, headless: fixture !== "tabs" }, journey);
-  } catch {
+    const launch = (markMeasured) => withDisposableNightly(
+      { ...options, fixture, restoreTabs, headless: fixture !== "tabs" },
+      (context) => journey(context, markMeasured),
+    );
+    status = journey === horizontalTabs ? await withTabSetupRetry(launch) : await launch();
+  } catch (error) {
     // Do not disclose database rows, profile paths or browser logs.
-    console.warn("Unable to complete isolated check", spec.id);
+    console.warn("Unable to complete isolated check", spec.id, error?.name === "TimeoutError" ? "timeout" : "unavailable");
   }
   results.push({ id: spec.id, status, binding: desktopBinding(spec) });
   console.log(spec.id, status);

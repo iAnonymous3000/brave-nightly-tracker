@@ -11,10 +11,10 @@ export const tabFixtureOptions = {
   args: ["--load-extension=" + fileURLToPath(new URL("./tabs", import.meta.url))],
 };
 
-export async function tabWorker(context) {
+export async function tabWorker(context, timeout = 6000) {
   const matches = (worker) => /^chrome-extension:\/\/[a-p]{32}\/tab-test\.js$/.test(worker.url());
   const worker = context.serviceWorkers().find(matches)
-    || await context.waitForEvent("serviceworker", { predicate: matches, timeout: 6000 });
+    || await context.waitForEvent("serviceworker", { predicate: matches, timeout });
   if (await worker.evaluate(() => chrome.runtime.getManifest().name) !== "Nightly Tracker disposable tab test") {
     throw new Error("Missing test extension.");
   }
