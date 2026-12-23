@@ -219,8 +219,11 @@ if (trialShredOnly === true || process.argv[3] === "--shred-recreate") {
       ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Disposable Shred fixture</title><p>Test</p>" })
       : route.abort());
     await page.goto(url);
+    const other = page.context().pages().filter((tab) => tab !== page);
     if (page.url() !== url || await page.title() !== "Disposable Shred fixture"
-      || page.context().pages().length !== 1) throw new Error("Expected one isolated Shred tab");
+      || other.length !== 1 || !/^(?:brave|chrome):\/\/version\/?$/.test(other[0].url())) {
+      throw new Error("Expected only the isolated Shred tab and the version control tab");
+    }
     const { stdout } = await promisify(execFile)("/usr/bin/python3",
       ["-u", "-B", join(import.meta.dirname, "shred_journey.py")], { timeout: 65000, encoding: "utf8" });
     console.log("Shred fixture", stdout.slice(-4200));

@@ -38,11 +38,14 @@ class ShredJourney(unittest.TestCase):
                 self.assertEqual((directory / "results.json").exists(), not diagnostic)
 
     def test_short_diagnostic_uses_no_other_web_or_native_assertions(self):
+        version = ui(element("brave://version. Connection is not secure", resource="url_bar"), "See 1 tab")
         with patch.object(probe, "launch_browser"), patch.object(probe, "onboarding") as onboard, \
-                patch.object(probe, "navigate") as navigate, patch.object(probe.subprocess, "run") as run:
+                patch.object(probe, "navigate", return_value=version) as navigate, \
+                patch.object(probe, "open_menu", return_value=ui("New tab")), patch.object(probe, "shell"), \
+                patch.object(probe.subprocess, "run") as run:
             probe.shred_trial(Path("test"))
             onboard.assert_called_once_with(set())
-            navigate.assert_called_once_with("flags")
+            self.assertEqual(navigate.call_args_list, [call("version"), call("flags")])
             self.assertEqual(run.call_args.args[0][-1], "--shred-recreate")
             self.assertEqual(run.call_args.kwargs, {"check": True, "timeout": 90})
 
@@ -63,13 +66,14 @@ class ShredJourney(unittest.TestCase):
                         second._replace(animation=("cafe", "different"))):
             self.assertFalse(shred.recreated(first, invalid))
 
-    def test_shred_only_one_synthetic_tab_and_the_exact_confirmation(self):
-        browser = ui(element("shred-fixture.invalid. Connection is not secure", resource="url_bar"), "See 1 tab")
+    def test_shred_only_the_synthetic_tab_with_control_and_the_exact_confirmation(self):
+        browser = ui(element("shred-fixture.invalid. Connection is not secure", resource="url_bar"), "See 2 tabs")
         menu = ui("Settings", element("Shred site data", resource="brave_shred_id"))
         with patch.object(shred, "open_menu", return_value=menu) as opened, patch.object(probe, "shell") as shell:
-            for address, count in (("other.invalid", 1), ("shred-fixture.invalid.evil", 1), ("shred-fixture.invalid", 2)):
+            for address, count in (("other.invalid", 2), ("shred-fixture.invalid.evil", 2), ("shred-fixture.invalid", 1)):
                 with self.assertRaises(RuntimeError):
-                    shred.confirm_fixture(ui(element(address, resource="url_bar"), f"See {count} tab"))
+                    shred.confirm_fixture(ui(element(address, resource="url_bar"),
+                                             "See 1 tab" if count == 1 else "See 2 tabs"))
             opened.assert_not_called()
             for text, allowed in ((MESSAGE, True), (MESSAGE.replace("shred-fixture", "other"), False),
                                   (MESSAGE.replace("invalid/", "invalid/other"), False)):
@@ -89,7 +93,7 @@ class ShredJourney(unittest.TestCase):
         active = shred.Activity("300", "571a", ("beef", SAVED))
         restored = shred.Activity("300", "712e", ("cafe", SAVED))
         after = restored._replace(animation=None)
-        toolbar = ui(element(resource="menu_button"))
+        toolbar = ui(element(resource="menu_button"), element("brave://version", resource="url_bar"), "See 1 tab")
         with patch.object(shred, "check_locale") as check, patch.object(shred, "shell") as shell, \
                 patch.object(shred, "snapshot", side_effect=[initial, active, restored, after, after]), \
                 patch.object(shred, "screen", return_value=toolbar), patch.object(shred, "confirm_fixture"), \

@@ -645,10 +645,16 @@ def check_emulator():
 
 
 def shred_trial(directory):
-    # Dedicated branch diagnostic. Complete onboarding without selecting
-    # an onboarding assertion, then use the existing browser tab only.
+    # Keep a known internal tab open. Shred closes every matching tab,
+    # which can take the whole Activity off-screen on a single-tab run.
     launch_browser()
     onboarding(set())
+    control = navigate("version")
+    if not shows_fixture(control, r"(?:brave|chrome)://version/?") or control.find("See 1 tab") is None:
+        raise RuntimeError("No initial version control tab")
+    menu = open_menu(control)
+    if not menu.tap(menu.find("new tab")):
+        raise RuntimeError("Could not open the fixture tab")
     attach_flags()
     subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory), "--shred-recreate"],
                    check=True, timeout=90)
