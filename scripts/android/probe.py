@@ -369,15 +369,18 @@ def install_sheet(ui):
         return "inconclusive"
     menu = open_menu(ui)
     try:
-        action = "Add to home screen|Install app"
         if menu.find("settings|history|bookmarks|new tab") is None:
             return "inconclusive"
-        menu = scroll_to(menu, action, 3)
-        if not menu.tap(menu.find(action)):
+        # The first frame can clip the install row below Reading mode.
+        # Scroll it into view before matching both its resource and title.
+        menu = scroll_to(menu, "settings", 2)
+        entry = menu.find(resource="universal_install")
+        if (entry is None or not any("Install and create shortcut" in labels(n) for n in entry.iter())
+                or not menu.tap(entry)):
             return "inconclusive"
         sheet = screen("install sheet")
-        # The app menu can have identical text. Require sheet-specific
-        # supporting copy and the exact capitalization of the option.
+        # Require sheet-specific supporting copy and the exact
+        # capitalization of the shortcut option. Never select it.
         if ("Add to Home screen" in sheet.words
                 and sheet.find("Shortcuts open in Brave|Choose how to add the app to the home screen") is not None
                 and sheet.find("settings|history|bookmarks") is None):

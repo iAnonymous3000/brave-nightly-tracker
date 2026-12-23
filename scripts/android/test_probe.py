@@ -205,7 +205,9 @@ class AndroidChecks(unittest.TestCase):
 
     def test_install_dialog_uses_its_own_label_and_never_taps_a_choice(self):
         browser = ui(element("tracker.invalid. Connection is not secure", resource="url_bar"))
-        menu = ui("New tab", "Add to Home screen")
+        install = element(resource="universal_install")
+        install.append(element("Install and create shortcut"))
+        menu = ui("New tab", install, "Settings")
         for sheet, expected in (
             (menu, "inconclusive"),
             (ui("Add to Home screen"), "inconclusive"),
@@ -224,6 +226,18 @@ class AndroidChecks(unittest.TestCase):
                 self.assertEqual(probe.install_sheet(ui(element(address, resource="url_bar"))), "inconclusive")
             menu.assert_not_called()
         self.shell.assert_not_called()
+
+    def test_only_the_exact_universal_install_menu_row_opens_the_sheet(self):
+        browser = ui(element("tracker.invalid", resource="url_bar"))
+        for row in (element("Install and create shortcut", resource="other"),
+                    element("Install app", resource="universal_install"),
+                    element("Install and create shortcut", resource="universal_install", enabled=False)):
+            self.shell.reset_mock()
+            with patch.object(probe, "open_menu", return_value=ui("Settings", row)), \
+                    patch.object(probe, "screen") as sheet:
+                self.assertEqual(probe.install_sheet(browser), "inconclusive")
+                sheet.assert_not_called()
+            self.shell.assert_called_once_with("input", "keyevent", "BACK")
 
     def test_menu_must_be_loaded_and_enabled(self):
         menus = [(ui("Settings", element("Extensions", enabled=False)), "absent"),
