@@ -10,8 +10,8 @@ import { PLATFORM_ARCH } from "../src/lib/platform-report.js";
 const github = "https://github.com/brave/brave-browser/releases/download/";
 const api = "https://api.github.com/repos/brave/brave-browser/releases/tags/";
 const targets = {
-  macOS: { archive: "darwin-arm64", executable: "Brave Browser Nightly.app/Contents/MacOS/Brave Browser Nightly" },
-  Windows: { archive: "win32-x64", executable: "brave.exe" },
+  macOS: { archive: () => "Brave-Browser-Nightly-arm64.pkg", executable: "Brave Browser Nightly.app/Contents/MacOS/Brave Browser Nightly" },
+  Windows: { archive: (version) => "brave-" + version + "-win32-x64.zip", executable: "brave.exe" },
 };
 
 // Only the metadata job gets an ephemeral read-only workflow token.
@@ -52,7 +52,7 @@ export function platformAsset(snapshot, platform, data) {
     || data.published_at !== published_at || match?.[1] !== version || !Array.isArray(data.assets)) {
     throw new Error("The public Nightly does not match the scan checkpoint.");
   }
-  const name = "brave-" + version + "-" + targets[platform].archive + ".zip";
+  const name = targets[platform].archive(version);
   const url = github + version + "/" + name;
   const matches = data.assets.filter((entry) => entry.name === name);
   const [item] = matches;
@@ -67,20 +67,30 @@ export function platformAsset(snapshot, platform, data) {
 export async function extractPlatformAsset(directory, asset) {
   const platform = { win32: "Windows", darwin: "macOS" }[process.platform];
   if (!platform || platform !== asset.platform || process.arch !== PLATFORM_ARCH[platform]) throw new Error("Unsupported host.");
-  const archive = join(directory, "nightly.zip");
-  await pipeline(verifiedPackage(asset), createWriteStream(archive, { flags: "wx", mode: 0o600 }));
   const windows = platform === "Windows";
-  const root = windows ? join(directory, "BraveSoftware", "Brave-Browser-Nightly", "Application") : join(directory, "app");
-  await mkdir(root, { recursive: true, mode: 0o700 });
-  const env = windows
-    ? { SystemRoot: process.env.SystemRoot, TEMP: directory, TMP: directory }
-    : { HOME: directory, PATH: "/usr/bin:/bin", TMPDIR: directory };
-  const program = windows ? join(env.SystemRoot, "System32", "tar.exe") : "/usr/bin/ditto";
-  const args = windows ? ["-xf", archive, "-C", root] : ["-x", "-k", archive, root];
-  execFileSync(program, args, { cwd: directory, timeout: 120000, stdio: "ignore", env });
-  const programPath = join(root, targets[platform].executable);
-  if (await realpath(programPath) !== programPath || !(await lstat(programPath)).isFile()) {
-    throw new Error("Unexpected executable in desktop archive.");
+  const archive = join(directory, windows ? "nightly.zip" : "nightly.pkg");
+  await pipeline(verifiedPackage(asset), createWriteStream(archive, { flags: "wx", mode: 0o600 }));
+  const options = { cwd: directory, timeout: 120000, stdio: "ignore" };
+  const candidates = [];
+  if (windows) {
+    const root = join(directory, "BraveSoftware", "Brave-Browser-Nightly", "Application");
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    const env = { SystemRoot: process.env.SystemRoot, TEMP: directory, TMP: directory };
+    execFileSync(join(env.SystemRoot, "System32", "tar.exe"), ["-xf", archive, "-C", root], { ...options, env });
+    candidates.push(join(root, targets.Windows.executable));
+  } else {
+    // The developer ZIP can lack the Nightly channel identifier. Expand the
+    // distribution payload without installing or invoking any package scripts.
+    const root = join(directory, "expanded");
+    const env = { HOME: directory, PATH: "/usr/bin:/bin", TMPDIR: directory };
+    execFileSync("/usr/sbin/pkgutil", ["--expand-full", archive, root], { ...options, env });
+    const payload = join(root, "BraveBrowserNightly.pkg", "Payload");
+    candidates.push(join(payload, targets.macOS.executable), join(payload, "Applications", targets.macOS.executable));
   }
-  return programPath;
+  const matches = [];
+  for (const path of candidates) {
+    if (await realpath(path).catch(() => null) === path && (await lstat(path)).isFile()) matches.push(path);
+  }
+  if (matches.length !== 1) throw new Error("Unexpected executable in desktop archive.");
+  return matches[0];
 }

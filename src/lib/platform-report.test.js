@@ -18,15 +18,14 @@ const snapshot = {
   generated_at: "2026-12-22T17:59:59Z", batch_id: "batch-12",
   prs: [{ merge_commit_sha: proof.merge_sha, build_evidence: proof }],
 };
-const archive = (suffix) => {
-  const name = "brave-" + version + "-" + suffix + ".zip";
+const archive = (name) => {
   return {
     name, digest: "sha256:" + "e".repeat(64), size: 123456789, state: "uploaded",
     browser_download_url: "https://github.com/brave/brave-browser/releases/download/" + version + "/" + name,
   };
 };
-const mac = archive("darwin-arm64");
-const win = archive("win32-x64");
+const mac = archive("Brave-Browser-Nightly-arm64.pkg");
+const win = archive("brave-" + version + "-win32-x64.zip");
 const metadata = {
   draft: false, name: "Nightly " + version + " (Chromium " + chromium + ") \n",
   html_url: proof.release_url, published_at: proof.published_at, tag_name: version, assets: [mac, win],
@@ -68,7 +67,8 @@ test.each([["macOS", mac, 6], ["Windows", win, 9]])("exact %s public archive and
 test.each([
   { draft: true }, { name: "Release " + version }, { published_at: proof.checked_at },
   { tag_name: "v1.104.15" }, { html_url: "https://example.org/" }, { assets: [win] }, { assets: [mac, mac] },
-  { assets: [archive("darwin-x64")] }, { assets: [{ ...mac, browser_download_url: win.browser_download_url }] },
+  { assets: [archive("brave-" + version + "-darwin-arm64.zip")] },
+  { assets: [archive("Brave-Browser-Nightly-x64.pkg")] }, { assets: [{ ...mac, browser_download_url: win.browser_download_url }] },
   { assets: [{ ...mac, state: "draft" }] }, { assets: [{ ...mac, size: 0 }] },
   { assets: [{ ...mac, digest: "sha256:" + "0".repeat(64) }] }, { assets: [{ ...mac, digest: null }] },
 ])("reject substituted release or archive %#", async (changes) => {

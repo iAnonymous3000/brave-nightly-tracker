@@ -33,7 +33,8 @@ async function verifyBrowser(context, asset, locale) {
     const numbers = text.match(/\b\d+\.\d+\.\d+(?:\.\d+)?\b/g);
     if (page.url() !== "chrome://version/" || !/\bnightly\b/i.test(text)
       || numbers?.length !== 2 || "v" + numbers[0] !== asset.version || numbers[1] !== asset.chromium_version) {
-      throw new Error("The running Nightly build or engine did not match the release.");
+      const versions = numbers?.slice(0, 2).map((n) => n.slice(0, 24)).join(" / ") || "missing";
+      throw new Error("Unexpected version page. Versions " + versions + ", Nightly label " + /\bnightly\b/i.test(text));
     }
     // Playwright's locale changes navigator.language even when the browser
     // itself ignores --lang. Check the actual Settings document as well.
