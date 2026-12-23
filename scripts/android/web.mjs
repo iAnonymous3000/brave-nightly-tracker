@@ -22,7 +22,7 @@ if (process.env.TRACKER_AVD !== "tracker35" || process.getuid() === 0
   || Object.keys(networkInterfaces()).join() !== "lo" || emulator("getprop", "ro.boot.qemu") !== "1") {
   throw new Error("Android checks require the isolated emulator.");
 }
-const { selected, version, trialShred } = JSON.parse(await readFile(join(directory, "asset.json"), "utf8"));
+const { selected, version, trialShredOnly } = JSON.parse(await readFile(join(directory, "asset.json"), "utf8"));
 const results = [];
 const checks = new Map();
 for (const id of selected) {
@@ -210,8 +210,8 @@ async function exercise(id, arm) {
 }
 
 const diagnostic = (error) => console.warn("Android WebUI incomplete:", String(error.message).split("\n")[0].slice(0, 200));
-if (process.argv[3] === "--shred-recreate") {
-  if (trialShred !== true) throw new Error("Shred experiment is disabled");
+if (trialShredOnly === true || process.argv[3] === "--shred-recreate") {
+  if (trialShredOnly !== true || process.argv[3] !== "--shred-recreate") throw new Error("Shred trial mode mismatch");
   await attach();
   try {
     const url = "https://shred-fixture.invalid/";
@@ -224,13 +224,16 @@ if (process.argv[3] === "--shred-recreate") {
     const { stdout } = await promisify(execFile)("/usr/bin/python3",
       ["-u", "-B", join(import.meta.dirname, "shred_journey.py")], { timeout: 65000, encoding: "utf8" });
     console.log("Shred fixture", stdout.slice(-4200));
+    if (!/^SHRED observed$/m.test(stdout)) throw new Error("Incomplete Shred observation");
+    await writeFile(join(directory, "shred.observed"), "SHRED observed\n", { flag: "wx", mode: 0o600 });
   } catch (error) {
     console.warn("Shred fixture incomplete", error.stdout?.slice(-4200), error.stderr?.slice(-460));
     diagnostic(error);
+    process.exitCode = 1;
   } finally {
     await browser.close().catch(() => {});
   }
-  process.exit(0);
+  process.exit(process.exitCode ?? 0);
 }
 try {
   await attach();

@@ -161,7 +161,10 @@ jobs:
         run: |
           test "$OUTCOME" = success
           if [[ "$TARGET" == android ]]; then
-            node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --registry data/regression-cases.json --check-android "$RUNNER_TEMP/android"
+            test "$GITHUB_REF" = refs/heads/diagnostic/android-shred
+            grep -Fxq "SHRED observed" "$RUNNER_TEMP/android/shred.observed"
+            test ! -e "$RUNNER_TEMP/android/results.json"
+            test ! -e "$RUNNER_TEMP/android/web.json"
           else
             test "$COMPONENTS" = success
             test "$UPSTREAM" = success

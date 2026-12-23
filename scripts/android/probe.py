@@ -210,7 +210,7 @@ def onboarding(selected):
             mark("android-onboard-menu")
         if "android-onboard-toolbar" in selected and re.search(r"toolbar shortcut|shortcut (?:on|to) (?:your |the )?toolbar", ui.text, re.I):
             mark("android-onboard-toolbar")
-        if selected.issubset(observed):
+        if selected and selected.issubset(observed):
             return ui
         if ui.tap(ui.find("not now|no,? thanks|maybe later|skip(?: for now)?|no thank you")):
             continue
@@ -544,12 +544,16 @@ def search_with_lock():
     inspect_settings(main_settings(ui), {"android-lock-search"})
 
 
-def web_checks(directory, selected):
-    if not return_to_browser():
-        raise RuntimeError("Browser toolbar unavailable for web tests")
+def attach_flags():
     navigate("flags")
     subprocess.run(["adb", "-s", "emulator-5554", "forward", "--no-rebind", "tcp:9222",
                     "localabstract:chrome_devtools_remote"], check=True, timeout=10)
+
+
+def web_checks(directory, selected):
+    if not return_to_browser():
+        raise RuntimeError("Browser toolbar unavailable for web tests")
+    attach_flags()
     subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory)],
                    check=True, timeout=400)
     data = json.loads((directory / "web.json").read_text())
@@ -640,9 +644,18 @@ def check_emulator():
         raise RuntimeError("Expected emulator")
 
 
+def shred_trial(directory):
+    # Dedicated branch diagnostic. Complete onboarding without selecting
+    # an onboarding assertion, then use the existing browser tab only.
+    launch_browser()
+    onboarding(set())
+    attach_flags()
+    subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory), "--shred-recreate"],
+                   check=True, timeout=90)
+
+
 def main():
     check_emulator()
-    started = time.monotonic()
     if sys.argv[1:] == ["--recent-search"]:
         if recent_search(screen("search page")):
             print("SEARCH submitted")
@@ -665,25 +678,15 @@ def main():
     if not version or version.group(1) != asset["version"][1:]:
         raise RuntimeError("Installed Nightly version mismatch: " + str(version))
     print("Installed", PACKAGE, version.group(1))
+    if asset.get("trialShredOnly") is True:
+        shred_trial(directory)
+        return  # No partial suite, results.json or web.json.
     web = exercise(directory, selected)
     results = [web.get(key, result_for(key)) for key in IDS if key in selected]
     with (directory / "results.json").open("x") as output:
         json.dump({"version": asset["version"], "sha256": asset["sha256"], "results": results}, output)
     for result in results:
         print("Android", json.dumps(result))
-    # Non-publishing branch trial. It never adds observations to the report.
-    if asset.get("trialShred") is True and selected & WEB_FLAGS.keys():
-        if time.monotonic() - started > 380:
-            print("Skipping Shred trial: insufficient time remaining")
-            return
-        try:
-            if not return_to_browser():
-                raise RuntimeError("No browser toolbar before Shred trial")
-            navigate("flags")
-            subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory), "--shred-recreate"],
-                           check=True, timeout=90)
-        except UI_ERRORS as error:
-            print("Shred trial incomplete:", str(error)[:200])
 
 
 if __name__ == "__main__":

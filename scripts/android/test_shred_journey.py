@@ -1,4 +1,7 @@
 """Local tests for the disposable Android activity recreation experiment."""
+import json
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import call, patch
 
@@ -18,6 +21,31 @@ MESSAGE = "Shredding will delete site data and close all 'https://shred-fixture.
 
 
 class ShredJourney(unittest.TestCase):
+    def test_diagnostic_and_main_suite_are_exclusive(self):
+        for marker, diagnostic in ((True, True), (False, False), ("true", False), (None, False)):
+            with tempfile.TemporaryDirectory() as path, patch.object(probe, "check_emulator"), \
+                    patch.object(probe, "shell", return_value="versionName=1.104.17"), \
+                    patch.object(probe.sys, "argv", ["probe.py", path]), \
+                    patch.object(probe, "exercise", return_value={}) as normal, \
+                    patch.object(probe, "shred_trial") as trial:
+                directory = Path(path)
+                asset = {"version": "v1.104.17", "selected": ["android-sync-flag"], "sha256": "d" * 64,
+                         "trialShred": True, "trialShredOnly": marker}
+                (directory / "asset.json").write_text(json.dumps(asset))
+                probe.main()
+                self.assertEqual(trial.called, diagnostic)
+                self.assertEqual(normal.called, not diagnostic)
+                self.assertEqual((directory / "results.json").exists(), not diagnostic)
+
+    def test_short_diagnostic_uses_no_other_web_or_native_assertions(self):
+        with patch.object(probe, "launch_browser"), patch.object(probe, "onboarding") as onboard, \
+                patch.object(probe, "navigate") as navigate, patch.object(probe.subprocess, "run") as run:
+            probe.shred_trial(Path("test"))
+            onboard.assert_called_once_with(set())
+            navigate.assert_called_once_with("flags")
+            self.assertEqual(run.call_args.args[0][-1], "--shred-recreate")
+            self.assertEqual(run.call_args.kwargs, {"check": True, "timeout": 90})
+
     def test_only_a_currently_attached_animation_counts(self):
         expected = shred.Activity("300", "571a", ("beef", SAVED))
         self.assertEqual(shred.read_activity(ACTIVITY + ATTACHED), expected)
