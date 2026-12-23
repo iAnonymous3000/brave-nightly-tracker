@@ -1,0 +1,9 @@
+{
+  "browser/psst/psst_tab_web_contents_observer.cc": "c67d7a9c6515f9a961bfcfb1958b5e7808827402fedb66217d8c40d660631450",
+  "browser/psst/psst_tab_web_contents_observer_unittest.cc": "51f12a93afdba5d6bc80f97f6776c3b08578a630a30a37e3cf1ec38961587898",
+  "components/psst/core/browser/matched_rule.h": "94e05c417b43d43b7ea86604ea70c9dee40834042749cad763da7877d72fd2f6",
+  "components/psst/core/browser/psst_rule.cc": "89c3fa73631206c2ea9f2a9ce8d86ad7734d809916907866d7aadd62be1dbbc6",
+  "components/psst/core/browser/psst_rule.h": "3e6bf810b27bc1bc35fbaa74f526235e98e3664e63ed3312e060b45fceac2e70",
+  "net/proxy_resolution/proxy_config_service_tor.cc": "1ee531ed788b07d4e4c19a22175079f32034e6eb628339dc0dd45a852328d2bd",
+  "net/proxy_resolution/proxy_config_service_tor_unittest.cc": "151343d02ec420c2398b9acd31de155862d8f1f9ef78a03692126eeea4bf5148"
+}

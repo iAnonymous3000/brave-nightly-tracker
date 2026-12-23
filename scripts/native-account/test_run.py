@@ -13,10 +13,10 @@ class AccountTests(unittest.TestCase):
     def test_inventory(self):
         self.assertEqual((len(run.SUITES), sum(run.SUITES.values())), (7, 27))
         pins = json.loads((run.HERE / "pins.json").read_text())
-        paths = {run.FLOW + "_unittest.cc"}
+        paths = {run.FLOW + "_unittest.cc", run.OBSERVER}
         paths.update(run.ENDPOINT + base + "_unittest.cc" for base in run.SUITES)
         self.assertEqual({path for path in pins if path.endswith("_unittest.cc")}, paths)
-        self.assertEqual(len(pins), 30)
+        self.assertEqual(len(pins), 43)
         for value in pins.values():
             self.assertRegex(value, r"^[0-9a-f]{64}$")
 

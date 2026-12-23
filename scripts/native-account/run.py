@@ -1,4 +1,4 @@
-"""Execute pinned account response contracts and request ownership tests offline."""
+"""Run account response, request lifetime and state observer tests offline."""
 
 import hashlib
 import json
@@ -13,15 +13,18 @@ HERE = Path(__file__).resolve().parent
 FLOW = "components/brave_account/flows/flow_base"
 ENDPOINT = "components/brave_account/endpoints/"
 CLIENT = "components/endpoint_client/"
+ACCOUNT = "components/brave_account/"
+OBSERVER = ACCOUNT + "brave_account_service_unittest.cc"
 SUITES = {
     "accounts_delete": 3, "auth_logout": 2, "auth_validate": 4,
     "login_finalize": 4, "login_init": 4, "password_finalize": 5, "password_init": 5,
 }
 LIMITATIONS = (
     "Original account GoogleTests with in-memory replies, a single-task loop and "
-    "standalone WebIDL field bindings. Exercises Brave response handling and request "
-    "lifetime. No Chromium schema compiler, request serialization, networking, "
-    "authentication, credentials, cryptography, account services or browser."
+    "standalone WebIDL field bindings. Exercises Brave response handling, request "
+    "lifetime and observer notifications with synthetic prefs and synchronous Mojo "
+    "substitutes. No Chromium schema compiler, request serialization, networking, "
+    "authentication, credentials, cryptography, live services or browser."
 )
 
 
@@ -82,6 +85,44 @@ def explicit_empty_loader(header):
     if header.count(field) != 1:
         raise ValueError("Unexpected RequestHandle storage")
     return header.replace(field, field[:-1] + "{nullptr, Deleter(nullptr)};")
+
+
+def observer_suite(sources, namespace):
+    def module(name):
+        return namespace(ACCOUNT + name, "brave_account")
+
+    pref = sources[ACCOUNT + "brave_account_state_prefs.cc"]
+    header = sources[ACCOUNT + "state_base.h"]
+    state = sources[ACCOUNT + "state_base.cc"]
+    parts = [
+        '#include "lifecycle.h"',
+        namespace(ACCOUNT + "pref_names.h", "brave_account::prefs"),
+        "namespace brave_account::prefs {",
+        extract(sources[ACCOUNT + "prefs.cc"], "void RegisterPrefs("), "}",
+        module("brave_account_state_prefs.h"),
+        "namespace brave_account {",
+        extract(pref, "template <typename VerificationPtr>"),
+        *[extract(pref, "void AccountStatePrefs::" + method + "(")
+          for method in ("StartObserving", "SetLoggedOut", "SetLoggedIn", "AddVerification", "UpdateEmail")],
+        extract(pref, "mojom::AccountStatePtr AccountStatePrefs::GetAccountState("),
+        extract(header, "class StateBase : public mojom::Authentication {", "observer) final;"),
+        extract(header, "  const AddObserverCallback add_observer_;", "\n};"),
+        extract(state, "void StateBase::AddReceiver(", "StateBase::~StateBase() = default;"),
+        extract(state, "void StateBase::AddObserver("), "}",
+        module("initializing_state.h"), module("initializing_state.cc"),
+        '#include "observer.h"',
+        module("brave_account_service.h"), module("brave_account_service.cc"),
+        module("mock_brave_account_authentication_observer.h"),
+        module("mock_brave_account_authentication_observer.cc"),
+        '#include "observer_fixture.h"', namespace(OBSERVER, "brave_account"),
+    ]
+    suite = "BraveAccountServiceAuthenticationObserverTest.OnAccountStateChanged"
+    variants = re.findall(r'\.test_name\s*=\s*"(\w+)"', sources[OBSERVER])
+    if len(variants) != 5 or len(set(variants)) != 5:
+        raise ValueError("Unexpected observer parameter inventory")
+    expected = {f"BraveAccountServiceTests/{suite}/{variant}": (OBSERVER, suite)
+                for variant in variants}
+    return parts, expected
 
 
 def assemble(sources):
@@ -146,7 +187,9 @@ def assemble(sources):
         for variant in variants:
             key = f"{suite}Cases/{suite}.HandlesReplies/{variant}"
             expected[key] = (path, suite + ".HandlesReplies")
-    return "\n".join(parts), expected
+    extra, observers = observer_suite(sources, namespace)
+    expected.update(observers)
+    return "\n".join(parts + extra), expected
 
 
 def parse_results(xml, expected, exit_code):

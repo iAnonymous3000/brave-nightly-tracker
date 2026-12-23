@@ -4,6 +4,7 @@ import { concerns, evidenceLabels, readNativeEvidence } from "../lib/native-evid
 import "../styles/history.css";
 
 const named = (row) => row.observations.some(({ kind }) => ["gtest", "junit", "xctest"].includes(kind));
+const sourceOnly = (row) => row.observations.length > 0 && row.observations.every(({ kind }) => kind === "source");
 const predicates = {
   "With results": (row) => row.observations.length > 0,
   "Named upstream tests": named,
@@ -11,7 +12,10 @@ const predicates = {
   "Upstream tests matched only by file": (row) => row.related > 0 && row.related === row.named,
   "Only source or related files": (row) => row.observations.length > 0
     && row.observations.every((obs) => obs.kind === "source" || obs.match === "file"),
-  "Source checks only": (row) => row.observations.length > 0 && row.observations.every(({ kind }) => kind === "source"),
+  "Source checks only": sourceOnly,
+  "Source only with native candidates": (row) => row.candidates > 0 && sourceOnly(row),
+  "Additional component checks": (row) => row.observations.some(({ kind }) =>
+    !["source", "linux", "gtest", "junit", "xctest"].includes(kind)),
   "Native cases outstanding": (row) => row.candidates > row.named,
   "Browser checks": (row) => row.observations.some(({ kind }) => kind === "linux"),
   "No native candidate": (row) => !row.candidates,

@@ -5,12 +5,17 @@ set -euo pipefail
 [[ $GITHUB_REPOSITORY == iAnonymous3000/brave-nightly-tracker && $RUNNER_ENVIRONMENT == github-hosted ]]
 [[ $RUNNER_OS == Linux && -z ${GITHUB_TOKEN:-} && -z ${GH_TOKEN:-} ]]
 case "$1" in
-  ads|core|swift|wallet|renderer|client|values|profile|menu|cleanup|conversions|services|formats|recap|account|policy|panel) suite=$1 ;;
+  ads|core|swift|wallet|renderer|client|values|profile|menu|cleanup|conversions|services|formats|recap|account|policy|panel|alias|views|navigation|adhelper|routing|address) suite=$1 ;;
   *) exit 2 ;;
 esac
 dir="$RUNNER_TEMP/native-$suite"
 mkdir -m 700 "$dir/output"
 [[ -d "$dir/source" && ! -L "$dir/source" ]]
+rust=""
+if [[ $suite == address ]]; then
+  rust=$(realpath "$(dirname "$(rustup which rustc)")/..")
+  [[ -x "$rust/bin/rustc" && -x "$rust/bin/cargo" && "$rust" == */toolchains/* ]]
+fi
 swift=""
 if [[ $suite == swift ]]; then
   swift=$(realpath "$(dirname "$(realpath "$(command -v swiftc)")")/../..")
@@ -34,7 +39,13 @@ sudo -n /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/unshare --net --mount --pid 
   mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
   chmod 1777 "$root/tmp"
   readonly_mount "$2/source" work/data
-  readonly_mount "$3/scripts/native-$1" "work/scripts/native-$1"
+  if [[ $1 == address ]]; then
+    mkdir "$root/rust" "$root/work/scripts/native-formats"
+    readonly_mount "$8" rust
+    readonly_mount "$3/scripts/native-formats" work/scripts/native-formats
+  else
+    readonly_mount "$3/scripts/native-$1" "work/scripts/native-$1"
+  fi
   mount --bind "$2/output" "$root/output"
   if [[ $1 == conversions ]]; then
     mkdir "$root/work/scripts/native-ads"
@@ -48,6 +59,9 @@ sudo -n /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/unshare --net --mount --pid 
     touch "$root/work/upstream.json"
     readonly_mount "$3/data/upstream-tests.json" work/upstream.json
     args=(/usr/bin/python3 -I -B scripts/native-swift/check.py --report /work/upstream.json --source /work/data --run)
+  elif [[ $1 == address ]]; then
+    path=/rust/bin:$path
+    args=(/usr/bin/python3 -I -B /work/scripts/native-formats/address.py /work/data /output)
   elif [[ $1 == wallet || $1 == renderer ]]; then
     mkdir "$root/work/node_modules"
     touch "$root/node"
@@ -78,4 +92,4 @@ os.setuid(uid)
 os.execv(sys.argv[3], sys.argv[3:])
 " "$4" "$5" /usr/bin/env -i PATH="$path" HOME=/tmp TMPDIR=/tmp LANG=C.UTF-8 CI=true \
       /usr/bin/setpriv --no-new-privs "${args[@]}"
-' runner "$suite" "$dir" "$PWD" "$(id -u)" "$(id -g)" "$swift" "$(realpath "$(command -v node)")"
+' runner "$suite" "$dir" "$PWD" "$(id -u)" "$(id -g)" "$swift" "$(realpath "$(command -v node)")" "$rust"

@@ -3,8 +3,13 @@ set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_ENVIRONMENT:-} == github-hosted && ${RUNNER_OS:-} == Linux ]]
 [[ ${GITHUB_REPOSITORY,,} == ianonymous3000/brave-nightly-tracker && -z ${GITHUB_TOKEN:-} && -z ${GH_TOKEN:-} ]]
 dir=$(realpath "$1")
-[[ "$dir" == "$RUNNER_TEMP/native-jvm" && -f "$dir/plan.json" && ! -e "$dir/events.log" ]]
 here=$(cd "$(dirname "$0")" && pwd)
+case "$dir" in
+  "$RUNNER_TEMP/native-jvm") collector="$here/collect.py" ;;
+  "$RUNNER_TEMP/native-android") collector="$here/../native-android/collect.py" ;;
+  *) exit 1 ;;
+esac
+[[ -f "$dir/plan.json" && ! -e "$dir/events.log" ]]
 jdk=$(realpath "${JAVA_HOME_21_X64:-$JAVA_HOME}")
 [[ -x "$jdk/bin/javac" && -x "$jdk/bin/java" ]]
 rc=0
@@ -54,4 +59,4 @@ os.execv(sys.argv[3], sys.argv[3:])
 else
   touch "$dir/events.log"
 fi
-python3 -I -B "$here/collect.py" "$dir" "$rc"
+python3 -I -B "$collector" "$dir" "$rc"

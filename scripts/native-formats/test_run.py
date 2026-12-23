@@ -14,7 +14,7 @@ expected = runner["EXPECTED"]
 parse = runner["parse_results"]
 
 
-def receipt():
+def receipt(expected=expected):
     clean = dict(failures="0", disabled="0", errors="0")
     root = ET.Element("testsuites", tests=str(len(expected)), **clean)
     groups = {}

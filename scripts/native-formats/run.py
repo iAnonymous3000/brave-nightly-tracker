@@ -31,9 +31,9 @@ LIMITATIONS = (
 )
 
 
-def load_sources(root):
+def load_sources(root, manifest="pins.json"):
     sources = {}
-    for path, digest in json.loads((HERE / "pins.json").read_text()).items():
+    for path, digest in json.loads((HERE / manifest).read_text()).items():
         data = (root / path).read_bytes()
         if hashlib.sha256(data).hexdigest() != digest:
             raise ValueError("Unreviewed release input: " + path)
@@ -51,8 +51,8 @@ def function(text, signature):
     return section(text, signature, "\n}\n") + "\n}"
 
 
-def test_bodies(files):
-    for name, path in EXPECTED.items():
+def test_bodies(files, expected=EXPECTED):
+    for name, path in expected.items():
         suite, case = name.split(".")
         macro = "TEST_F" if path == DAPP else "TEST"
         marker = f"{macro}({suite}, {case})"
@@ -64,14 +64,13 @@ def test_bodies(files):
         yield function(text, marker)
 
 
-def assemble(files):
+def prelude(files):
     # The external adapter is the Base58 implementation referenced by Brave DEPS.
     if "bitcoin/bitcoin.git@8105bce5b384c72cf08b25b7c5343622754e7337" not in files["DEPS"]:
         raise ValueError("Unexpected Bitcoin Core dependency")
     registry = files[BROWSER + "blockchain_registry.cc"]
     registry_header = files[BROWSER + "blockchain_registry.h"]
     dapp = files[BROWSER + "polkadot/polkadot_dapp_utils.cc"]
-    zcash = files[COMMON + "zcash_utils.cc"]
     zcash_header = files[COMMON + "zcash_utils.h"]
     hex_utils = files[COMMON + "hex_utils.cc"]
     parts = [
@@ -109,6 +108,14 @@ def assemble(files):
         "}",
         section(zcash_header, "enum ZCashAddrType", "\n};") + "\n};",
         section(zcash_header, "using ParsedAddress =", "struct OrchardOutput"),
+    ]
+    return parts
+
+
+def assemble(files):
+    zcash = files[COMMON + "zcash_utils.cc"]
+    parts = [
+        *prelude(files),
         section(zcash, "constexpr size_t kPubKeyHashSize =", "// Canonical CompactSize"),
         section(zcash, "DecodedZCashTransparentAddress::DecodedZCashTransparentAddress()", "base::DictValue OrchardOutput"),
         function(zcash, "bool ValidateSaplingReceiver("),
@@ -123,9 +130,9 @@ def assemble(files):
     return "\n".join(parts)
 
 
-def parse_results(xml, exit_code):
+def parse_results(xml, exit_code, expected=EXPECTED, limitations=LIMITATIONS):
     root = ET.parse(xml).getroot()
-    if root.tag != "testsuites" or int(root.attrib["tests"]) != len(EXPECTED):
+    if root.tag != "testsuites" or int(root.attrib["tests"]) != len(expected):
         raise ValueError("Unexpected GoogleTest count")
     results, seen = [], set()
     clean = exit_code == 0 and all(root.get(k) == "0" for k in ("failures", "errors", "disabled"))
@@ -136,16 +143,16 @@ def parse_results(xml, exit_code):
         clean = clean and all(group.get(k) == "0" for k in ("failures", "errors", "disabled", "skipped"))
         for case in cases:
             name = case.attrib["classname"] + "." + case.attrib["name"]
-            if (name in seen or name not in EXPECTED or case.get("file") != EXPECTED[name]
+            if (name in seen or name not in expected or case.get("file") != expected[name]
                     or case.get("classname") != group.get("name")):
                 raise ValueError("Unexpected or duplicate GoogleTest")
             seen.add(name)
             passed = case.get("status") == "run" and case.get("result") == "completed" and not len(case)
-            results.append({"path": EXPECTED[name], "name": name, "status": "passed" if passed else "failed"})
-    if seen != EXPECTED.keys():
+            results.append({"path": expected[name], "name": name, "status": "passed" if passed else "failed"})
+    if seen != expected.keys():
         raise ValueError("Missing GoogleTest")
     clean = clean and all(case["status"] == "passed" for case in results)
-    return {"status": "passed" if clean else "failed", "results": results, "limitations": LIMITATIONS}
+    return {"status": "passed" if clean else "failed", "results": results, "limitations": limitations}
 
 
 def run(root):

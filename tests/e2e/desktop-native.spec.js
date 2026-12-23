@@ -43,9 +43,34 @@ test("the extra test report stays separate from browser and social claims, and a
   await expect(panel.getByText("Mocked Android resources.", { exact: false })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const reload = panel.getByRole("button", { name: "Reload additional checks" });
+  const filter = panel.getByLabel("Evidence");
+  const row = report.rows[0];
+  row.observations = [{ kind: "source", count: 1, detail: "Release declarations." }];
+  row.skipped = 0;
+  row.issues = [];
+  await reload.click();
+  await filter.selectOption("Source only with native candidates");
+  await expect(panel.getByText(/Release declarations/)).toBeVisible();
+  row.candidates = 0;
+  await reload.click();
+  await filter.selectOption("Source only with native candidates");
+  await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
+  row.candidates = 2;
+  row.observations.push({ kind: "android", count: 1, detail: "Synthetic views." });
+  await reload.click();
+  await filter.selectOption("Additional component checks");
+  await expect(panel.getByText("Android component · 1 passed")).toBeVisible();
+  await expect(panel.getByText(/0 of 2 native candidates passed/)).toBeVisible();
+  for (const value of ["Browser checks", "Named upstream tests", "Source checks only"]) {
+    await filter.selectOption(value);
+    await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
+  }
+  await expect(page.getByRole("button", { name: /Ready to share 5/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Untested 1/ })).toBeVisible();
   report.rows[0].merge = "f".repeat(40);
   await panel.getByRole("button", { name: "Reload additional checks" }).click();
   await expect(panel.getByText(/No matching test report/)).toBeVisible();
   await expect(panel.getByText("Isolated JUnit · 1 passed")).toHaveCount(0);
-  expect(reads).toBe(2);
+  expect(reads).toBe(5);
 });

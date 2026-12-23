@@ -1,0 +1,7 @@
+{
+  "browser/brave_ads/tabs/ads_tab_helper.cc": "06b81e9083645d1bd172b1250945e6b88c06c8c129c90519464615ac8e4024fe",
+  "browser/brave_ads/tabs/ads_tab_helper.h": "3e3c74d92cc76ca5543afa416ce1c8ce83ac139dcb0abd8b6cf18a729af231d6",
+  "components/brave_ads/content/browser/credit_card_field_focus_observer.cc": "98df2267634ed000fe745115042907a518734c8fe0f675fb3e16b8dc7388ac7f",
+  "components/brave_ads/content/browser/credit_card_field_focus_observer.h": "3335c1e60feb67e661522b1420bc216beda1b2f94014f9fc6fa533b775541011",
+  "components/brave_ads/content/browser/order_fetcher_feature.h": "0960d7a529e3ee27011523c6793502181e644f5bd0abd5fcd107e629e1dba09b"
+}

@@ -1,0 +1,13 @@
+[package]
+name = "address-fixture"
+edition = "2021"
+version = "0.1.0"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+orchard = { version = "=0.15.0", default-features = false }
+bech32 = "=0.9.1"
+blake2b_simd = "1"

@@ -1,3 +1,4 @@
+import { componentObservations } from "./components.mjs";
 import assert from "node:assert/strict";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { readNativeDesktopReport } from "../../src/lib/native-desktop.js";
@@ -75,6 +76,18 @@ export function matchCandidates(plan, methods, selected, probe) {
           note = "Queued in-memory events and diagnostics. No SQLite, real orders or concurrent service delivery.";
         } else if (path.endsWith("ads_service_impl_unittest.cc")) {
           note = "Synthetic startup and subscription calls. No actual component download or IPC.";
+        } else if (path.endsWith("wireguard_firewall_unittest.cc") && name === "WireguardFirewallWinTest.GetTunnelInterfaceAlias") {
+          note = "Windows path parsing with synthetic filenames. This does not test any firewall, LAN policy, tunnel or Windows service.";
+        } else if (path.endsWith("proxy_config_service_tor_unittest.cc")) {
+          note = "Synthetic site identities and in-memory proxy configuration. No Tor or network connection.";
+        } else if (path.endsWith("psst_tab_web_contents_observer_unittest.cc")) {
+          note = "Final policy callback and URL matching only. No script, consent UI or real navigation.";
+        } else if (path.endsWith("zcash_wallet_service_unittest.cc")) {
+          note = "Immediate transparent-output rejection with fixture feature settings, real address logic and synchronous callbacks. No tasks, wallet or transactions.";
+        } else if (path.endsWith("zcash_tx_manager_unittest.cc")) {
+          note = "Recipient rejection in the service or manager. In-memory accounts and error identifiers, with creation forbidden. No wallet, storage, signing or transactions.";
+        } else if (path.endsWith("brave_account_service_unittest.cc")) {
+          note = "Observer notifications with in-memory preferences and synchronous service substitutes. No live account, authentication or IPC.";
         } else if (path.includes("brave_account/")) {
           note = "In-memory requests, local WebIDL adapters and queued callbacks. No live account or authentication.";
         } else if (path.endsWith("pdf_text_extractor_unittest.cc")) {
@@ -254,6 +267,17 @@ export async function collect(queue, upstream, env, read = json) {
     }
   }
   const cases = matchCandidates(upstream.native_plan, methods, byId, values?.endpointProbe);
+  if (receipts.android) {
+    checkIdentity(receipts.android, upstream);
+    assert.equal(receipts.android.schema, 1);
+    assert.equal(receipts.android.harness, "android-component");
+    const pins = await read("scripts/native-android/pins");
+    assert.equal(receipts.android.toolbar_sha256, pins.toolbar_sha256);
+    assert.deepEqual(receipts.android.sources, pins.sources);
+  }
+  for (const { pr, kind, detail, count } of componentObservations(receipts, pending)) {
+    add(pr.pr_number, pr.merge_commit_sha, kind, detail, count);
+  }
   if (panel) {
     assert.deepEqual([...panel.probes].sort(), panelChecks.map(([id]) => id).sort(), "Incomplete panel probes");
     for (const pr of pending) {
@@ -315,6 +339,8 @@ export async function collect(queue, upstream, env, read = json) {
     matched: cases.filter((test) => test.status === "passed").length,
     executedMethods: [...methods.values()].filter((status) => status === "passed").length,
     withNameMatch: rows.filter((row) => row.observations.some((obs) => obs.match === "name")).length,
+    sourceOnlyWithCandidates: rows.filter((row) => row.candidates && row.observations.length
+      && row.observations.every((obs) => obs.kind === "source")).length,
     sourceOnly: rows.filter((row) => row.observations.length && row.observations.every((obs) => obs.kind === "source")).length,
     browser: rows.filter((row) => row.observations.some((obs) => obs.kind === "linux")).length,
     withNamedResult: rows.filter((row) => row.observations.some((obs) => Object.hasOwn(labels, obs.kind))).length,
@@ -345,6 +371,7 @@ export function jobSummary({ totals: t, unavailable }) {
     "",
     t.withoutCandidateButChecked + " of " + (t.reviewed - t.candidatePRs) + " PRs without a candidate have other evidence.",
     t.browser + " PRs have an additional Linux browser observation. " + t.sourceOnly + " have source checks only.",
+    t.sourceOnlyWithCandidates + " of those source-only PRs have native candidates.",
     (t.reviewed - t.withAdditionalEvidence) + " PRs have no additional passing result.",
     ...(t.flagged ? [t.flagged + " PRs need review of incomplete or unexpected results."] : []),
     ...(unavailable.length ? ["", "**Unavailable runners** · " + unavailable.map((key) => runnerNames[key]).join(", ")] : []),

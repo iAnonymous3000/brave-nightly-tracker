@@ -1,0 +1,7 @@
+{
+  "components/brave_wallet/browser/brave_wallet_utils.cc": "39fd3f5dd11a7f80f9144c651f8dfcab8050176b251e45477f9afee03db92ca4",
+  "components/brave_wallet/browser/tx_service.cc": "a9ecfe67e1d2c755d60b9a568a729947bbbc7a8ba5aab59f02ae6b055ac118a6",
+  "components/brave_wallet/browser/zcash/zcash_tx_manager.cc": "460579766e4816a81d4ac3418b682cb0f787089e885c8ea42e313714702792d3",
+  "components/brave_wallet/browser/zcash/zcash_tx_manager_unittest.cc": "53e27b114513ff19fa8be8d1b904235a46780b24cb9dfc8296dd459f92530482",
+  "components/brave_wallet/common/common_utils.cc": "86cb9aa4e0656ce0bd0a7926d53fd2c6fcde940ac4f8f4614f27ba33e683b859"
+}

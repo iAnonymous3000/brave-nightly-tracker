@@ -95,6 +95,30 @@ jobs:
           # Keep the runner image's existing compiler and system libraries.
           # Upgrading them here also pulls in the unrelated Fortran toolchain.
           sudo apt-get "${apt_options[@]}" install -y --no-upgrade --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev libssl-dev xdotool unzip
+      - name: Run the interface filename test on synthetic paths
+        id: alias
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh alias
+      - name: Check frame geometry, workspaces, Leo and Peek with synthetic views
+        id: views
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh views
+      - name: Run Wallet format tests with offline Rust dependencies
+        id: address
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh address
+      - name: Run proxy and PSST unit tests on in-memory fixtures
+        id: navigation
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh navigation
+      - name: Check Ads event handling with a manual clock
+        id: adhelper
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh adhelper
+      - name: Check downloads with a synthetic toolbar
+        id: routing
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh routing
       - name: Run isolated GoogleTest suites from Brave components
         id: core
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
@@ -189,6 +213,14 @@ jobs:
           bash scripts/native-jvm/run.sh "$RUNNER_TEMP/native-jvm" || rc=$?
           cp "$RUNNER_TEMP/native-jvm/receipt.json" results/jvm.json
           exit "$rc"
+      - name: Check Android toolbar preferences and popup layout offline
+        id: android
+        timeout-minutes: 4
+        if: ${{ !cancelled() && steps.jvm.outcome == 'success' }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          bash scripts/native-android/run.sh
       - name: Validate receipts and reconcile every untested PR
         id: reconcile
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
@@ -206,6 +238,13 @@ jobs:
           RECAP_STATUS: ${{ steps.recap.outcome }}
           ACCOUNT_STATUS: ${{ steps.account.outcome }}
           POLICY_STATUS: ${{ steps.policy.outcome }}
+          ALIAS_STATUS: ${{ steps.alias.outcome }}
+          VIEWS_STATUS: ${{ steps.views.outcome }}
+          ADDRESS_STATUS: ${{ steps.address.outcome }}
+          NAVIGATION_STATUS: ${{ steps.navigation.outcome }}
+          ADHELPER_STATUS: ${{ steps.adhelper.outcome }}
+          ROUTING_STATUS: ${{ steps.routing.outcome }}
+          ANDROID_STATUS: ${{ steps.android.outcome }}
           PANEL_STATUS: ${{ steps.panel.outcome }}
           MENU_STATUS: ${{ steps.menu.outcome }}
           VALUES_STATUS: ${{ steps.values.outcome }}

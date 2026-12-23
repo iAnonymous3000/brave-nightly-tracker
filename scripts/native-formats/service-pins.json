@@ -1,0 +1,4 @@
+{
+  "components/brave_wallet/browser/zcash/zcash_wallet_service.cc": "d1d841dc717acd96105e712798c4c6f880d2aed8814a2133f4d3a36d30984da5",
+  "components/brave_wallet/browser/zcash/zcash_wallet_service_unittest.cc": "471de705bacadfa33d577958f39b22b2d1a734f21adfbf48185599a3c7f3ca1e"
+}

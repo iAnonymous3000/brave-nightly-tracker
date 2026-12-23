@@ -1,0 +1,114 @@
+package org.chromium.chrome.browser.toolbar.adaptive.settings;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+
+import android.app.Activity;
+import android.content.Context;
+import android.util.AttributeSet;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import java.util.ArrayList;
+import java.util.List;
+import org.chromium.build.annotations.Nullable;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+
+/** Inject policy and form factor. Record writes without using a real profile or preference store. */
+@RunWith(RobolectricTestRunner.class)
+public class ToolbarProbe {
+    static final Object profile = new Object();
+    static boolean blocked, tablet;
+    static int selected;
+    static final List<Integer> writes = new ArrayList<>();
+    static Object getProfile() { return profile; }
+    static class BraveWalletPolicy {
+        static boolean isDisabledByPolicy(Object p) { assertSame(profile, p); return blocked; }
+    }
+    static class BraveAdaptiveToolbarPrefs {
+        static int getCustomizationSetting() { return selected; }
+    }
+    static class AdaptiveToolbarPrefs {
+        static void saveToolbarButtonManualOverride(int value) { writes.add(value); }
+    }
+    static class ContextUtils {
+        static Context getApplicationContext() { return org.robolectric.RuntimeEnvironment.getApplication(); }
+    }
+    static class DeviceFormFactor {
+        static boolean isNonMultiDisplayContextOnTablet(Context context) { return tablet; }
+    }
+    @interface AdaptiveToolbarButtonVariant { int WALLET = 22, SHARE = 3, NEW_TAB = 2; }
+
+    // Use distinct view IDs for each button and Android's real findViewById and visibility state.
+    static class R {
+        static class id {
+            static final int adaptive_option_bookmarks = 1, adaptive_option_history = 2,
+                    adaptive_option_downloads = 3, adaptive_option_brave_leo = 4,
+                    adaptive_option_brave_wallet = 5, auto = 6;
+        }
+    }
+    static class PreferenceViewHolder extends LinearLayout {
+        PreferenceViewHolder(Context context) { super(context); }
+    }
+    static class RadioButtonWithDescription extends RadioButton {
+        RadioButtonWithDescription(Context context, int id) { super(context); setId(id); }
+    }
+    static class BraveFeatureList { static final String AI_CHAT = "AIChat"; }
+    static class ChromeFeatureList {
+        static boolean isEnabled(String name) { throw new AssertionError("No Leo row in fixture"); }
+    }
+    static class RadioButtonGroupAdaptiveToolbarPreference {
+        RadioButtonWithDescription mAutoButton;
+        RadioButtonGroupAdaptiveToolbarPreference(Context context, AttributeSet attrs) {}
+        public void onBindViewHolder(PreferenceViewHolder holder) {
+            mAutoButton = holder.findViewById(R.id.auto);
+        }
+    }
+
+    // Pinned release methods. All unrelated settings code and unrelated overrides are omitted.
+    /* APPEARANCE */
+    static class BraveRadioButtonGroupAdaptiveToolbarPreference
+            extends RadioButtonGroupAdaptiveToolbarPreference {
+        /* TOOLBAR */
+    }
+
+    private void check(Activity activity, boolean disable, boolean large, int initial, List<Integer> expected) {
+        writes.clear();
+        selected = initial;
+        tablet = large;
+        blocked = disable;
+        checkWalletPolicyForToolbarShortcut();
+        assertEquals(expected, writes);
+
+        PreferenceViewHolder row = new PreferenceViewHolder(activity);
+        RadioButton wallet = new RadioButtonWithDescription(activity, R.id.adaptive_option_brave_wallet);
+        RadioButton history = new RadioButtonWithDescription(activity, R.id.adaptive_option_history);
+        row.addView(wallet);
+        row.addView(history);
+        row.addView(new RadioButtonWithDescription(activity, R.id.auto));
+        activity.setContentView(row);
+        assertEquals(View.VISIBLE, wallet.getVisibility());
+        new BraveRadioButtonGroupAdaptiveToolbarPreference(activity, null).onBindViewHolder(row);
+        assertEquals(disable ? View.GONE : View.VISIBLE, wallet.getVisibility());
+        assertEquals(View.VISIBLE, history.getVisibility());
+    }
+
+    @Test public void ToolbarPolicy() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            check(activity, false, false, AdaptiveToolbarButtonVariant.WALLET, List.of());
+            check(activity, true, false, AdaptiveToolbarButtonVariant.WALLET,
+                    List.of(AdaptiveToolbarButtonVariant.NEW_TAB));
+            check(activity, true, true, AdaptiveToolbarButtonVariant.WALLET,
+                    List.of(AdaptiveToolbarButtonVariant.SHARE));
+            check(activity, true, true, AdaptiveToolbarButtonVariant.NEW_TAB, List.of());
+            check(activity, false, true, AdaptiveToolbarButtonVariant.WALLET, List.of());
+        } finally {
+            BraveRadioButtonGroupAdaptiveToolbarPreference.setWalletDisabledByPolicy(false);
+            writes.clear();
+        }
+    }
+}

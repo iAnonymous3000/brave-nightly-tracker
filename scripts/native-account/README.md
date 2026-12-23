@@ -1,10 +1,19 @@
-# Account reply contracts and request lifetime
+# Account reply contracts, request lifetime and state observers
 
-This suite runs nine original Brave GoogleTest declarations from
+This suite runs ten original Brave GoogleTest declarations from
 [brave-core v1.104.17](https://github.com/brave/brave-core/tree/0848544c9850a7bf209979cbfba6500ad8b33515/components/brave_account).
 The runner verifies the SHA-256 of every release input before assembly.
 A changed pin requires review. No downloaded build scripts run.
 
+- Five variants of `OnAccountStateChanged` use the original service constructor,
+  initialization callback, receiver migration, observer registration,
+  notifications, account preference methods and upstream GoogleMock checks.
+  An empty readiness object is delivered after binding a receiver. Additional
+  checks verify that the pending receiver binds after initialization, migrates
+  only when the state type changes and unbinds on teardown. Preference storage
+  and Mojo types are in-memory substitutes with synchronous notifications.
+  The logged-in and logged-out adapters only support receiver management.
+  No sign-in, cryptography, real identity, remote service or IPC is exercised.
 - Two `FlowBaseTest` cases exercise callback delivery and cancellation on
   destruction. The runner compiles the original send methods, handle list,
   weak continuation, slot removal, default destructor and `RequestHandle`
@@ -39,7 +48,7 @@ python3 -I -B /work/scripts/native-account/run.py /work/data /output
 ```
 
 `account-results.json` counts each declaration once. The runner requires all
-29 expected XML entries with their exact source paths and names. Missing,
+34 expected XML entries with their exact source paths and names. Missing,
 duplicated, unexpected, skipped or failed parameter values cannot produce a
 passing receipt. Run adapter checks from the repository root with
 `python3 -B -m unittest discover -s scripts/native-account -v`.

@@ -71,6 +71,7 @@ async function openBrowser(folder, options) {
     ignoreDefaultArgs: tabFixture?.ignoreDefaultArgs,
     args: [
       ...(tabFixture?.args || []),
+      ...(options.captchaMetrics === true ? ["--incognito", "--enable-features=CaptchaMetricsCollection"] : []),
       ...(options.fixture === "native-ui" || options.nativeTabTree === true ? ["--force-renderer-accessibility=complete"] : []),
       "--no-first-run", "--no-default-browser-check", "--lang=en-US", "--disable-sync",
       "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability",

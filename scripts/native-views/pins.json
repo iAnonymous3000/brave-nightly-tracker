@@ -1,0 +1,10 @@
+{
+  "browser/ai_chat/ai_chat_notification_handler.cc": "83888ab7a907432a916ffa5d8ff748317eb2191ed265e1c11a68593102805a7c",
+  "browser/ai_chat/ai_chat_notification_helper.cc": "ce755f81f9b6cf61b2bdbb55706f63eab813b1caf5884d143ca972384a15c569",
+  "browser/ai_chat/ai_chat_notification_helper.h": "397ed95794d07004b7f2e31ab92491f7ece49d01ac1f61d911be190236c25845",
+  "browser/ui/peek/peek_controller_impl.cc": "260a2fb0c41e54c2026bae5eb78754577aee57940082ec31b866b4d6f8ab181f",
+  "browser/ui/views/frame/brave_browser_frame_view_win.cc": "52888be783b4e282973e6ec3539e0e8d50c256d7d2a61a34e31af8f8a0ca0a23",
+  "browser/workspaces/workspace_service.cc": "19c8b10f784543d8c666a5bdf2eb7f9c143fc54ffd0c88c7378ec278b684524e",
+  "components/ai_chat/core/common/ai_chat_urls.cc": "fb5013c6bcf443966f25cc0bf88c2c4a61849ad634a4452f1f7f5de644fe9d53",
+  "components/constants/webui_url_constants.h": "3fb417297b88e893f305ebd6bd052bc01d8d506d0ff9b67bb349c04c97e9d74b"
+}

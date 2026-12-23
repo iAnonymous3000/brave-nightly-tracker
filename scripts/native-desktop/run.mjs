@@ -1,3 +1,4 @@
+import { metricsProbes } from "./metrics.mjs";
 import { panelProbes } from "./panels.mjs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -12,6 +13,7 @@ import { horizontalTabs, verticalRestore, withTabSetupRetry } from "./tabs.mjs";
 
 const probes = {
   ...panelProbes,
+  ...metricsProbes,
   "editcontext-ime": { journey: ime },
   "leo-clear-all": { journey: leoHistory },
   "vertical-group-restore": { journey: verticalRestore, fixture: "tabs", restoreTabs: true },
@@ -48,7 +50,7 @@ for (const spec of nativeDesktopPlan(snapshot.prs)) {
       throw new Error("Private display required.");
     }
     const launch = (markMeasured) => withDisposableNightly(
-      { ...options, fixture, restoreTabs, headless: fixture !== "tabs" },
+      { ...options, fixture, restoreTabs, captchaMetrics: spec.id === "private-metrics", headless: fixture !== "tabs" },
       (context) => journey(context, markMeasured),
     );
     status = journey === horizontalTabs ? await withTabSetupRetry(launch) : await launch();

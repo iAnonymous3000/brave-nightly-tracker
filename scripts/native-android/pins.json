@@ -1,0 +1,21 @@
+{
+  "sources": {
+    "browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/adaptive/settings/BraveRadioButtonGroupAdaptiveToolbarPreference.java": {
+      "sha256": "40eb49b37a0ce1b846961861839a4292db0bb04616012302184312be06e902fa",
+      "blob": "f433847fec83007400f638de21ec5373c6eb5da0"
+    },
+    "android/java/org/chromium/chrome/browser/settings/AppearancePreferences.java": {
+      "sha256": "249d47761a725f7500f059e896394e0a1f04a41b4fd6e35f6c448396be691abd",
+      "blob": "2d8c8091aec9aa8a9ddbf6a28b025c97e830e068"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveSidePanelPopupFitter.java": {
+      "sha256": "40b2916df6baacded18c2dac6bb2d87e6eb106663b710b2ab904048e71f4baf3",
+      "blob": "cfa6a7500992ca997e5f7412835be4f7d3b2ac74"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupBounds.java": {
+      "sha256": "be669531925307dbb30fbb4f3d309058172ca0e319659d8f318a2c2c9319ef83",
+      "blob": "a193bc725da5e3c3b7fe60e48cd6c0b320d13666"
+    }
+  },
+  "toolbar_sha256": "57eb5f7e1d1d924557417e1685a70cbe12f15aa3933e1704211a9b92deda79c5"
+}

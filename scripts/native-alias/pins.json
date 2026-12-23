@@ -1,0 +1,6 @@
+{
+  "browser/brave_vpn/win/brave_vpn_wireguard_service/service/wireguard_firewall.cc": "72e915d66c972395cb5a879a0769b2cc06188bf3d69b3376b3493de84b72ab40",
+  "browser/brave_vpn/win/brave_vpn_wireguard_service/service/wireguard_firewall_unittest.cc": "1488957786c7ca201147f0db4486d21faf2d119fd1c31c66a23b8b3f66180274",
+  "chromium/base/files/file_path.h": "8d9fccda40105eeac4332a1dcece5f254c7d5ce0c968db8a76bad7bab9bca0a8",
+  "chromium/base/files/file_path.cc": "84e0fc3a7e28ffdaf24c11c06d90650f1a97e6dd64ef549ee69e49a1f9c1f415"
+}

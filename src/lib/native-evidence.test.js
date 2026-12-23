@@ -108,7 +108,7 @@ test("a failed runner cannot contribute stale receipts or hide healthy ones", as
 
 test("run summary separates candidate outcomes from PR counts and identifies missing runners", () => {
   const text = jobSummary({ totals: { reviewed: 9, candidatePRs: 6, candidates: 20, matched: 11, skipped: 1,
-    notRun: 8, withNamedResult: 5, withNameMatch: 3, sourceOnly: 2, browser: 0, withAdditionalEvidence: 7, withoutCandidateButChecked: 2 }, unavailable: ["wallet"] });
+    notRun: 8, withNamedResult: 5, withNameMatch: 3, sourceOnly: 2, sourceOnlyWithCandidates: 1, browser: 0, withAdditionalEvidence: 7, withoutCandidateButChecked: 2 }, unavailable: ["wallet"] });
   expect(text).toContain("| 11 | 1 | 8 | 20 |");
   expect(text).toContain("2 of 3 PRs without");
   expect(text).toContain("2 PRs have no additional");

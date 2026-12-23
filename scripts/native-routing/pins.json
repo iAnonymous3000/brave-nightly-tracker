@@ -1,0 +1,13 @@
+{
+  "chromium_src/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc": "8cb78e9c246cdd69af277464ae2346f13acbb5fc72d2c043c6ba444f18753435",
+  "chromium_src/chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.cc": "0bd8418ada6fe80a76a714cf6139b729c6ae35779701db22f0174a3ac225d04b",
+  "browser/ui/views/download/bubble/download_toolbar_ui_controller_browsertest.cc": "4647645eaf103cf119554c2f9904fbe76716b67fc469dcaadc10784d1f064ffe",
+  "patches/chrome-browser-ui-views-download-bubble-download_toolbar_ui_controller.cc.patch": "f4734c8c957617552eda804bb827e4cdc781b213f24d69cb5af61a82079c41cb",
+  "patches/chrome-browser-ui-views-toolbar-pinned_action_toolbar_button.cc.patch": "b0c5bb24e7ba9368080e36c0eba642d07fa9187286458b7f5de611e811456863",
+  "chromium/chrome/browser/ui/views/download/bubble/download_toolbar_ui_controller.cc": "b9570465aaf07dd8cf9992813b8358e06a9d5ca3cbc36104cc88f9bf7f210f5d",
+  "chromium/chrome/browser/ui/views/toolbar/pinned_action_toolbar_button.cc": "560b417a253d5a6d83878ff086577f3b9560eff88e1640c91e7a49b928525744",
+  "chromium_src/chrome/browser/ui/views/toolbar/toolbar_button.cc": "fbca33bef1e5bc2759d30a80954d636fa7fccf25be981bd8ce431182872a2625",
+  "chromium_src/chrome/browser/ui/views/toolbar/toolbar_button.h": "002b6a81fb530529bcd47fd3b4e083e5849869ff5c76c008d388fbca44e54a6c",
+  "patches/chrome-browser-ui-views-toolbar-toolbar_button.cc.patch": "15d9d5770a1cff39a1d25a53a6c5c74d7ea47f25dea6141e4cc576acafc8b9aa",
+  "chromium/chrome/browser/ui/views/toolbar/toolbar_button.cc": "832a509a83c6b5fee6f293a1c5b6c0b4c51730ec1204e106b64751591d6d2795"
+}

@@ -1,4 +1,4 @@
-// Compatibility layer for the six pinned, public format fixtures only.
+// Compatibility layer for the pinned, public format fixtures only.
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -35,6 +35,10 @@ class span : public std::span<T, N> {
  public:
   using std::span<T, N>::span;
   span(std::span<T, N> input) : std::span<T, N>(input) {}
+  auto split_at(size_t i) const {
+    CHECK(i <= this->size());
+    return std::pair<span<T>, span<T>>{this->first(i), this->subspan(i)};
+  }
   void copy_from(std::span<const uint8_t> src) {
     CHECK(src.size() == this->size());
     std::ranges::copy(src, this->begin());

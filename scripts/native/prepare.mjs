@@ -28,7 +28,7 @@ export function sourceURL(path, release) {
     return "https://raw.githubusercontent.com/bitcoin/bitcoin/8105bce5b384c72cf08b25b7c5343622754e7337/src/base58.cpp";
   }
   if (path === "DEPS") return "https://raw.githubusercontent.com/brave/brave-core/" + release.tag_sha + "/DEPS";
-  if (!/^(ios\/browser\/ui\/webui|net\/base|test\/data\/brave_ads\/conversions\/order|components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
+  if (!/^(ios\/browser\/ui\/webui|net\/base|net\/proxy_resolution|test\/data\/brave_ads\/conversions\/order|components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
     || path.split("/").some((part) => !part || part.startsWith("."))) throw new Error("Invalid pinned source path.");
   if (path.startsWith("chromium/")) {
     if (!/^\d{2,4}\.\d{1,5}\.\d{1,6}\.\d{1,5}$/.test(release.chromium_version)) throw new Error("Chromium dependency requires review.");
@@ -57,8 +57,13 @@ export function verifyInput(path, data, pin, plan) {
 }
 
 export async function prepare(suite, root, queue, read = download, plan) {
-  if (suite !== "wallet" && !googleTestRunners.includes(suite)) throw new Error("Unknown test harness.");
-  const pins = await json("scripts/native-" + suite + "/pins.json");
+  if (!["wallet", "adhelper", "routing", "views"].includes(suite) && !googleTestRunners.includes(suite)) throw new Error("Unknown test harness.");
+  const pins = suite === "address" ? {
+    ...await json("scripts/native-formats/pins.json"),
+    ...await json("scripts/native-formats/address-pins.json"),
+    ...await json("scripts/native-formats/recipient-pins.json"),
+    ...await json("scripts/native-formats/service-pins.json"),
+  } : await json("scripts/native-" + suite + "/pins.json");
   const paths = Object.keys(pins);
   if (!paths.length || paths.length > 160) throw new Error("Review the source manifest.");
   const directory = join(root, "native-" + suite, "source");

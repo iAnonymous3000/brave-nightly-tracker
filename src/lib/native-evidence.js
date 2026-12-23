@@ -12,6 +12,10 @@ export const evidenceLabels = {
   wallet: "Wallet component",
   date: "Permission timestamp",
   panel: "Wallet panel component",
+  adhelper: "Ads event handling",
+  views: "Desktop components",
+  routing: "Downloads component",
+  android: "Android component",
   source: "Release source",
 };
 export const runnerNames = {
@@ -22,6 +26,9 @@ export const runnerNames = {
   account: "Account responses and lifecycle",
   policy: "Ads subscriptions",
   panel: "Wallet panel and lookup",
+  views: "Desktop components", alias: "Interface filename",
+  navigation: "Proxy and PSST callbacks", address: "Wallet address formats",
+  adhelper: "Ads event handling", routing: "Downloads component", android: "Android component",
 
   menu: "Selection menus", cleanup: "Storage cleanup",
   profile: "Profile migration", client: "VPN client", renderer: "Order extraction", values: "Wallet conversion",
@@ -37,10 +44,11 @@ export const concerns = {
 };
 export const googleTestRunners = [
   "core", "ads", "renderer", "client", "values", "profile", "menu", "cleanup",
-  "conversions", "services", "formats", "recap", "account", "policy", "panel",
+  "conversions", "services", "formats", "recap", "account", "policy", "panel", "navigation", "address", "alias",
 ];
 const suites = {
   linux: ["desktop"], gtest: googleTestRunners, junit: ["jvm"], xctest: ["swift"],
+  views: ["views"], adhelper: ["adhelper"], routing: ["routing"], android: ["android"],
   panel: ["panel"], date: ["values"], swift: ["swift"], wallet: ["wallet"], source: ["source"],
 };
 const exact = (value, keys) => value && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
