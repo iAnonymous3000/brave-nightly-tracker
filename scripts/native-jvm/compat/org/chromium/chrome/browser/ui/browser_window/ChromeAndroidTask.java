@@ -9,5 +9,5 @@ public interface ChromeAndroidTask {
     List<Profile> getValidProfilesForActivity(ActivityWindowAndroid window);
     void addAndroidBrowserWindowObserver(AndroidBrowserWindowObserver observer);
     void removeAndroidBrowserWindowObserver(AndroidBrowserWindowObserver observer);
-    void addFeature(ChromeAndroidTaskFeatureKey key, Supplier<ChromeAndroidTaskFeature> factory);
+    ChromeAndroidTaskFeature addFeature(ChromeAndroidTaskFeatureKey key, Supplier<ChromeAndroidTaskFeature> factory);
 }

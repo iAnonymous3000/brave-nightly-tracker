@@ -4,7 +4,7 @@
 set -euo pipefail
 suite=$1
 case "$suite" in
-  core|ads|client|profile|menu|cleanup|values|renderer|wallet) ;;
+  core|ads|client|profile|menu|cleanup|conversions|services|formats|recap|account|policy|panel|values|renderer|wallet) ;;
   *) exit 2 ;;
 esac
 node scripts/native/prepare.mjs "$suite"

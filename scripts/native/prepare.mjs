@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
+import { googleTestRunners } from "../../src/lib/native-evidence.js";
 import { checkCompatibility } from "../check-compatibility.mjs";
 
 export function checkInputs(queue, snapshot, audit) {
@@ -21,7 +22,13 @@ export function checkInputs(queue, snapshot, audit) {
 const json = async (path) => JSON.parse(await readFile(path, "utf8"));
 const tag = /^[a-f0-9]{40}$/;
 export function sourceURL(path, release) {
-  if (!tag.test(release?.tag_sha) || !/^(net\/base|test\/data\/brave_ads\/conversions\/order|components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
+  if (!tag.test(release?.tag_sha)) throw new Error("Invalid release identity.");
+  // Auxiliary codec pinned to the release DEPS revision and its own SHA-256.
+  if (path === "bitcoin/src/base58.cpp") {
+    return "https://raw.githubusercontent.com/bitcoin/bitcoin/8105bce5b384c72cf08b25b7c5343622754e7337/src/base58.cpp";
+  }
+  if (path === "DEPS") return "https://raw.githubusercontent.com/brave/brave-core/" + release.tag_sha + "/DEPS";
+  if (!/^(ios\/browser\/ui\/webui|net\/base|test\/data\/brave_ads\/conversions\/order|components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
     || path.split("/").some((part) => !part || part.startsWith("."))) throw new Error("Invalid pinned source path.");
   if (path.startsWith("chromium/")) {
     if (!/^\d{2,4}\.\d{1,5}\.\d{1,6}\.\d{1,5}$/.test(release.chromium_version)) throw new Error("Chromium dependency requires review.");
@@ -50,6 +57,14 @@ async function download(url) {
   }
 }
 
+// DEPS is never evaluated. Only the one external codec declaration is
+// relevant to this runner. Unrelated dependency rolls must not disable it.
+export function codecDeclaration(data) {
+  const entries = data.toString("utf8").split(/\r?\n/).filter((line) => line.includes("third_party/bitcoin-core/src"));
+  if (entries.length !== 1) throw new Error("Missing or ambiguous codec dependency.");
+  return Buffer.from(entries[0].trim() + "\n");
+}
+
 export function verifyInput(path, data, pin, plan) {
   if (createHash("sha256").update(data).digest("hex") !== pin) {
     throw new Error("Review changed dependency " + path);
@@ -62,7 +77,7 @@ export function verifyInput(path, data, pin, plan) {
 }
 
 export async function prepare(suite, root, queue, read = download, plan) {
-  if (!["ads", "core", "wallet", "renderer", "values", "client", "profile", "menu", "cleanup"].includes(suite)) throw new Error("Unknown test harness.");
+  if (suite !== "wallet" && !googleTestRunners.includes(suite)) throw new Error("Unknown test harness.");
   const pins = await json("scripts/native-" + suite + "/pins.json");
   const paths = Object.keys(pins);
   if (!paths.length || paths.length > 160) throw new Error("Review the source manifest.");
@@ -70,7 +85,8 @@ export async function prepare(suite, root, queue, read = download, plan) {
   const worker = async () => {
     while (paths.length) {
       const path = paths.shift();
-      const data = await read(sourceURL(path, queue.runtime_report));
+      const bytes = await read(sourceURL(path, queue.runtime_report));
+      const data = path === "DEPS" ? codecDeclaration(bytes) : bytes;
       verifyInput(path, data, pins[path], plan);
       const file = join(directory, path);
       await mkdir(dirname(file), { recursive: true });

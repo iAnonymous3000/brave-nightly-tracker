@@ -35,6 +35,10 @@ test("the extra test report stays separate from browser and social claims, and a
   await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
   await panel.getByLabel("Evidence").selectOption("Upstream tests matched only by file");
   await expect(panel.getByText(/1 matched only by file/)).toBeVisible();
+  await panel.getByLabel("Evidence").selectOption("Only source or related files");
+  await expect(panel.getByText("1 of 1 matching PRs")).toBeVisible();
+  await panel.getByLabel("Evidence").selectOption("Source checks only");
+  await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
   await panel.getByLabel("Evidence").selectOption("Named upstream tests");
   await expect(panel.getByText("Mocked Android resources.", { exact: false })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });

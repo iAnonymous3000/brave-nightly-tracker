@@ -86,7 +86,17 @@ class ScopedFeatureList {
   ScopedFeatureList() = default;
   explicit ScopedFeatureList(std::optional<bool>& feature) { Set(feature, true); }
   void InitAndDisableFeature(std::optional<bool>& feature) { Set(feature, false); }
+#if defined(TRACKER_CONVERSIONS)
+  void InitAndEnableFeatureWithParameters(std::optional<bool>& feature,
+                                          const std::map<std::string, std::string>& params) {
+    CHECK(params.size() == 1 && !campaign_limit);
+    campaign_limit = std::stoul(params.at("campaign_conversion_cap"));
+    Set(feature, true);
+  }
+  ~ScopedFeatureList() { if (feature_) feature_->reset(); campaign_limit.reset(); }
+#else
   ~ScopedFeatureList() { if (feature_) feature_->reset(); }
+#endif
 };
 }  // namespace test
 template<class T, size_t N> struct FixedSet {
@@ -121,7 +131,11 @@ template<typename Source, typename Listener> class ScopedObservation {
 namespace brave_ads {
 namespace mojom {
 enum class AdType { kUndefined, kNewTabPageAd, kNotificationAd, kSearchResultAd };
-enum class ConfirmationType { kClicked, kViewedImpression, kServedImpression };
+enum class ConfirmationType { kClicked, kViewedImpression, kServedImpression
+#if defined(TRACKER_CONVERSIONS)
+  , kConversion
+#endif
+};
 // Value containers only. The actual conversion and ordering logic runs in
 // order_extraction_patterns_util.cc, without Mojo serialization or transport.
 struct OrderExtractionSelectorInfo {
@@ -147,6 +161,9 @@ struct OrderValueExtractionPatternsInfo {
 };
 using OrderValueExtractionPatternsInfoPtr = std::unique_ptr<OrderValueExtractionPatternsInfo>;
 }
+#if defined(TRACKER_CONVERSIONS)
+#include "event_records.h"
+#else
 struct AdInfo { mojom::AdType type; };
 struct AdEventInfo {
   mojom::AdType type;
@@ -158,6 +175,7 @@ using AdEventList = std::vector<AdEventInfo>;
 AdEventInfo BuildAdEvent(const AdInfo& ad, mojom::ConfirmationType confirmation, base::Time at) {
   return {ad.type, confirmation, "creative", "set", "campaign", "advertiser", "segment", at};
 }
+#endif
 bool IsNotificationAdsEnabled() { return true; }
 bool IsNewTabPageAdsEnabled() { return false; }
 bool IsSponsoredAdsEnabled() { return false; }
@@ -189,22 +207,38 @@ base::DictValue GetProfileDictPref(const std::string& key) {
   return value ? value->GetDict() : base::DictValue();
 }
 namespace test {
+#if defined(TRACKER_CONVERSIONS)
+void ResetConversions();
+void StartConversions();
+bool HasPendingTasks();
+void AdvanceClockBy(base::TimeDelta);
+#endif
 class TestBase : public testing::Test {
  protected:
   AdsClient& ads_client_notifier_ = GetAdsClient();
   void SetUp() override {
     ASSERT_TRUE(ads_client_notifier_.empty());
     ads_client_notifier_ = {};
+#if defined(TRACKER_CONVERSIONS)
+    StartConversions();
+#endif
   }
   ~TestBase() override { GlobalState::GetInstance()->Reset(); }
+#if defined(TRACKER_CONVERSIONS)
+  void TearDown() override { ResetConversions(); }
+  bool HasPendingTasks() const { return test::HasPendingTasks(); }
+  void AdvanceClockBy(base::TimeDelta delta) { test::AdvanceClockBy(delta); }
+#endif
 };
 void SetProfileDictPrefValue(const std::string& key, const base::DictValue& value) {
   GetAdsClient().SetProfilePref(key, value);
 }
+#if !defined(TRACKER_CONVERSIONS)
 AdInfo BuildAd(mojom::AdType type, bool use_random_uuids) {
   CHECK(!use_random_uuids);
   return {type};
 }
+#endif
 base::Time Now() { return base::Time::Now(); }
 base::FilePath ResourceComponentsDataPath() {
   return {"brave/components/brave_ads/core/test/data/resources/components"};

@@ -5,5 +5,6 @@
   "components/brave_wallet_ui/card_hub/components/rewards_card_details/components/rewards_card_more_menu/rewards_card_more_menu.tsx": "b927321382854abde47def13aad32ada2d0764fde71af8d0d3b63da632dd52b4",
   "components/brave_wallet_ui/card_hub/components/rewards_card_details/rewards_card_details.tsx": "a19ac876146df3ac8eb1fd07621673cbfa3c8df5f98a3cda8020c1c2f099f0ca",
   "components/brave_wallet_ui/page/components/wallet_page_wrapper/wallet_page_wrapper.style.ts": "db541cdd8da1f4f53517566ccfd8355859cee3a5e934192ff85c05627b5ce055",
-  "components/brave_wallet_ui/page/components/wallet_page_wrapper/wallet_page_wrapper.tsx": "56583bf1dc6b93cbcabdcf1a414106fcb0ab818a819c2e48ac3e6eed62d283bb"
+  "components/brave_wallet_ui/page/components/wallet_page_wrapper/wallet_page_wrapper.tsx": "56583bf1dc6b93cbcabdcf1a414106fcb0ab818a819c2e48ac3e6eed62d283bb",
+  "components/brave_wallet_ui/common/hooks/use_sign_polkadot_tx_queue.tsx": "5d3b5c2016909e429e1777f5c7ccfe07b619863087d2f147fb80e45451116524"
 }

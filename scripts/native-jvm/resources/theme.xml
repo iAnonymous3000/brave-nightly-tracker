@@ -1,0 +1,28 @@
+<resources>
+    <!-- Framework stand-ins for Chromium theme tokens, strings and decorative assets. -->
+    <style name="Theme_BrowserUI_DayNight" parent="@android:style/Theme.Material.Light"><item name="selectableItemBackgroundBorderless">?android:attr/selectableItemBackgroundBorderless</item></style>
+    <style name="LargeSemibold" parent="@android:style/TextAppearance.Material"/>
+    <style name="DefaultSemibold" parent="@android:style/TextAppearance.Material"/>
+    <style name="LargeRegular" parent="@android:style/TextAppearance.Material"/>
+    <attr name="colorOnSurface" format="color"/>
+    <attr name="colorOnSurfaceVariant" format="color"/>
+    <attr name="colorSurfaceContainer" format="color"/>
+    <attr name="colorSurfaceContainerLow" format="color"/>
+    <attr name="colorPrimary" format="color"/>
+    <attr name="selectableItemBackgroundBorderless" format="reference"/>
+    <color name="schemes_primary">#222222</color>
+    <color name="schemes_on_surface">#222222</color>
+    <color name="schemes_on_surface_variant">#333333</color>
+    <color name="schemes_surface_container">#ffffff</color>
+    <color name="schemes_surface_container_low">#ffffff</color>
+    <string name="brave_extensions_popup_settings">Settings</string>
+    <string name="brave_extensions_menu_settings">Settings</string>
+    <string name="brave_extensions_menu_installed_extensions">Installed</string>
+    <string name="menu_extensions">Extensions</string>
+    <string name="close">Close</string>
+    <string name="brave_extensions_popup_cant_run">Unavailable %1$s</string>
+    <item name="ic_settings" type="drawable">@android:drawable/ic_menu_preferences</item>
+    <item name="ic_close" type="drawable">@android:drawable/ic_menu_close_clear_cancel</item>
+    <item name="brave_extensions_menu_sheet_container" type="drawable">@android:color/white</item>
+    <item name="brave_extensions_menu_sheet_divider" type="drawable">@android:color/black</item>
+</resources>

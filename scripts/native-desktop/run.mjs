@@ -1,3 +1,4 @@
+import { panelProbes } from "./panels.mjs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -10,6 +11,7 @@ import { leoHistory } from "./leo.mjs";
 import { horizontalTabs, verticalRestore, withTabSetupRetry } from "./tabs.mjs";
 
 const probes = {
+  ...panelProbes,
   "editcontext-ime": { journey: ime },
   "leo-clear-all": { journey: leoHistory },
   "vertical-group-restore": { journey: verticalRestore, fixture: "tabs", restoreTabs: true },
@@ -41,7 +43,7 @@ for (const spec of nativeDesktopPlan(snapshot.prs)) {
   let status = "inconclusive";
   try {
     const { journey, fixture, restoreTabs } = probes[spec.id];
-    // Headed native Views on a private hosted Xvfb display, no OS input.
+    // Headed native Views on a private hosted Xvfb display only.
     if (fixture === "tabs" && (!process.env.DISPLAY || process.env.TRACKER_TAB_XVFB !== "1")) {
       throw new Error("Private display required.");
     }

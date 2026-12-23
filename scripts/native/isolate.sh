@@ -5,7 +5,7 @@ set -euo pipefail
 [[ $GITHUB_REPOSITORY == iAnonymous3000/brave-nightly-tracker && $RUNNER_ENVIRONMENT == github-hosted ]]
 [[ $RUNNER_OS == Linux && -z ${GITHUB_TOKEN:-} && -z ${GH_TOKEN:-} ]]
 case "$1" in
-  ads|core|swift|wallet|renderer|client|values|profile|menu|cleanup) suite=$1 ;;
+  ads|core|swift|wallet|renderer|client|values|profile|menu|cleanup|conversions|services|formats|recap|account|policy|panel) suite=$1 ;;
   *) exit 2 ;;
 esac
 dir="$RUNNER_TEMP/native-$suite"
@@ -36,6 +36,10 @@ sudo -n /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/unshare --net --mount --pid 
   readonly_mount "$2/source" work/data
   readonly_mount "$3/scripts/native-$1" "work/scripts/native-$1"
   mount --bind "$2/output" "$root/output"
+  if [[ $1 == conversions ]]; then
+    mkdir "$root/work/scripts/native-ads"
+    readonly_mount "$3/scripts/native-ads" work/scripts/native-ads
+  fi
   path=/usr/bin:/bin
   if [[ $1 == swift ]]; then
     mkdir "$root/swift"

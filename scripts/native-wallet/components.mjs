@@ -8,6 +8,7 @@ const hub = "components/brave_wallet_ui/card_hub/";
 const details = hub + "components/rewards_card_details/";
 const wrapper = "components/brave_wallet_ui/page/components/wallet_page_wrapper/";
 export const paths = {
+  queue: "components/brave_wallet_ui/common/hooks/use_sign_polkadot_tx_queue.tsx",
   details: details + "rewards_card_details.tsx",
   menu: details + "components/rewards_card_more_menu/rewards_card_more_menu.tsx",
   freeze: details + "components/freeze_unfreeze_card_popup/freeze_unfreeze_card_popup.tsx",
@@ -66,7 +67,8 @@ export async function components() {
     const { RewardsCardDetails } = await import("wallet-test:details");
     const { HideCardPopup } = await import("wallet-test:hide");
     const { WalletPageWrapper } = await import("wallet-test:wrapper");
-    return { RewardsCardDetails, HideCardPopup, WalletPageWrapper };
+    const { useSignPolkadotTransactionsQueue } = await import("wallet-test:queue");
+    return { RewardsCardDetails, HideCardPopup, WalletPageWrapper, useSignPolkadotTransactionsQueue };
   } finally {
     hooks.deregister();
   }

@@ -52,7 +52,7 @@ jobs:
           bash -n scripts/native/run.sh
           bash -n scripts/native-jvm/run.sh
           bash -n scripts/native-jvm/execute.sh
-          for suite in ads core jvm renderer client values profile menu cleanup; do
+          for suite in ads core jvm renderer client values profile menu cleanup conversions services formats recap account policy panel; do
             python3 -B -m unittest discover -s "scripts/native-$suite"
           done
           python3 -I -B scripts/native-swift/test_swift.py

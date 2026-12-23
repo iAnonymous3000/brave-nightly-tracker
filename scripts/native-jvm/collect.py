@@ -9,12 +9,15 @@ MISSING_LAYOUTS = {
     "org.chromium.components.browser_ui.modaldialog.BraveModalDialogTouchFilterTest#testModalDialogView_fullyObscuredTapOnButton_doesNotRunPlainCallback",
     "org.chromium.components.browser_ui.modaldialog.BraveModalDialogTouchFilterTest#testModalDialogView_partiallyObscuredTapOnButton_runsCallbackOnce",
 }
-LIMITS = ("Original release classes and JUnit methods on Robolectric Android 35, including exact Brave-patched Chromium. "
+LIMITS = ("Release logic and unmodified JUnit methods on Robolectric Android 35, including exact Brave-patched Chromium. "
           "Reduced Chromium environment with SDK 31 XML attribute metadata, substitute resources, "
           "Android Button for AppCompatButton, "
           "one-activity lifecycle adapter, test-supplied fake child services, PDF interfaces, "
           "feature annotations, flat menu models, "
-          "mock window, tab, notification, URL and JNI boundaries. "
+          "mock window, tab, notification, URL and JNI boundaries. The extension popup uses compiled "
+          "release layouts with substitute theme tokens, a mock toolbar bridge and no renderer. "
+          "The reduced NTP adapter checks only disclosure and logo spacing on AndroidX RecyclerView. "
+          "Its null profile and disabled Stats cannot verify profile forwarding. "
           "Search icon checks cover resource selection only. The test checks a different favicon overload. "
           "APK, device, native service, navigation and modal XML integration remain unverified.")
 

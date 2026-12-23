@@ -1,0 +1,8 @@
+{
+  "chromium/ios/chrome/browser/webui/ui_bundled/chrome_web_ui_ios_controller_factory.mm": "418e83b08e6aa8ce6d56a91f7040d7f0eac2f182bfa104f1c4bd4f53f83b92cb",
+  "components/brave_recap/common/features.cc": "ddecc75d264da73707e1fe0cb3ab081594489f3bf15a7d01c197d69a33ad0975",
+  "components/brave_recap/common/webui_constants.h": "9d43db37a0735c0182bd4dd96483f129249b846db294a290424e589c05fb2f0f",
+  "ios/browser/ui/webui/brave_web_ui_controller_factory.h": "db13577a48f2e8b0b2f0a4623383b9c4025aa6897b8d83d2424aeb68361f5b92",
+  "ios/browser/ui/webui/brave_web_ui_controller_factory.mm": "1e71c06712de2071d83353f55092f95fff3c79ea65ea0b4a278a6ea30a727f3a",
+  "ios/browser/ui/webui/brave_web_ui_controller_factory_unittest.mm": "eca909d74b61a9e2d1913272cced4cbfca85251f480054706e58fb169156bb87"
+}

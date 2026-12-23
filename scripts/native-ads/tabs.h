@@ -53,6 +53,9 @@ class TabNotifications : public base::ObserverList<AdsClientNotifierObserver> {
   void NotifyTabDidStopPlayingMedia(int32_t id) { Notify(&Listener::OnNotifyTabDidStopPlayingMedia, id); }
   void NotifyTabDidFailToLoad(int32_t id) { Notify(&Listener::OnNotifyTabDidFailToLoad, id); }
   void NotifyDidCloseTab(int32_t id) { Notify(&Listener::OnNotifyDidCloseTab, id); }
+#if defined(TRACKER_CONVERSIONS)
+  void NotifyOrderExtractionWillNotResolve(int32_t id) { Notify(&Listener::OnNotifyOrderExtractionWillNotResolve, id); }
+#endif
   void NotifyOrderExtractionHasResolved(int32_t tab, const GURL& url, Ids ids, Ids values,
                                        bool wants_id, OptionalText id, bool wants_value,
                                        OptionalText value, OptionalText currency) {

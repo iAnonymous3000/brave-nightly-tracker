@@ -1,0 +1,10 @@
+{
+  "browser/ai_chat/file_text_extractor_base.cc": "685d5ebf91b2a28ecf309cf2f849f6ac717c87955235e562b66b0290e58f53a1",
+  "browser/ai_chat/pdf_text_extractor.cc": "18bc69460b8c76b4faaee3656430a3b00c3ceddc4c9d2ad60914fb9aea9f869e",
+  "browser/ai_chat/pdf_text_extractor.h": "22697d3eac8c88ac1845430530ac7cc5177859bf462157dc40d9d00ffb78161a",
+  "browser/ai_chat/pdf_text_extractor_unittest.cc": "02e649622411f8d6dcdcb4948a93db94519ab1dc81c1a1bdab166d90c0ebe8ab",
+  "components/ai_chat/content/browser/pdf_text_helper.cc": "4d993da7010aae0c0d358e8c1548a0f535ec633a5cb844026b30eb91283cbae6",
+  "components/brave_shields/content/browser/shields_settings_origin.cc": "1783a6e22b353728be4419babdde587a4db5fe642bdd30330dec0813def3f784",
+  "components/brave_shields/content/browser/shields_settings_origin.h": "8c987db9710c16fb11b76026354dab7cb36b9a780fd5c9245d8a2a7b37a8090f",
+  "components/brave_shields/content/browser/shields_settings_origin_unittest.cc": "d741465179467b4f6fbd8970421aa195090e7170eaf0eb907c1d75e1dfa7fbad"
+}

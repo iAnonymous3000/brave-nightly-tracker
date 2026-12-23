@@ -1,5 +1,6 @@
 package org.chromium.build;
 
 public class NullUtil {
-    public static <T> T assumeNonNull(T value) { return java.util.Objects.requireNonNull(value); }
+    // As in Chromium, assumeNonNull is a static-analysis hint without a runtime assertion.
+    public static <T> T assumeNonNull(T value) { return value; }
 }

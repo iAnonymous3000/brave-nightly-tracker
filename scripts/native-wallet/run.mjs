@@ -6,8 +6,41 @@ import postcss from "postcss";
 import { components, paths } from "./components.mjs";
 import { state } from "./fixtures.mjs";
 
-const limitations = "Isolated release React components in jsdom with mock card state, storage, locale keys and controls. CSS checks evaluate template declarations with token markers. No real card, wallet, network, browser rendering or installed Nightly behavior was tested.";
+const limitations = "Isolated release React components in jsdom with mock queue and card state, storage, locale keys and controls. CSS checks evaluate template declarations with token markers. No real card, wallet, network, browser rendering or installed Nightly behavior was tested.";
 const tests = [
+  ["queue", "Requests cycle in order and selection stays in range when a pending request disappears", async (ui) => {
+    let latest;
+    function Queue() {
+      latest = ui.useSignPolkadotTransactionsQueue();
+      return null;
+    }
+    const change = async (...ids) => {
+      state.queue = ids.map((id) => ({ id, accountId: "account-" + id }));
+      await ui.render(Queue);
+      assert.equal(latest.queueLength, ids.length);
+    };
+    const expectSelection = (number, id) => {
+      assert.equal(latest.queueNumber, number);
+      assert.equal(latest.queueIndex, number - 1);
+      assert.equal(latest.selectedRequest?.id, id);
+      assert.equal(latest.signingAccount?.id, id ? "account-" + id : undefined);
+      assert.equal(latest.isDisabled, number !== 1);
+    };
+    const next = async () => act(async () => latest.queueNextSignTransaction());
+    await change();
+    expectSelection(1, undefined);
+    await change(21, 35);
+    expectSelection(1, 21);
+    await next();
+    expectSelection(2, 35);
+    await next();
+    expectSelection(1, 21);
+    await next();
+    await change(35);
+    expectSelection(1, 35);
+    await change();
+    expectSelection(1, undefined);
+  }],
   ["menu", "More opens the four menu entries and closes without changing card state", async (ui) => {
     await ui.details("one");
     assert.equal(ui.find("section"), null);

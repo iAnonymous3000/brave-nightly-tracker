@@ -1,0 +1,17 @@
+{
+  "DEPS": "6c6a5edee0774ad22a0b4549879f225bb321242792a5a82c9173fa9b79b459fe",
+  "bitcoin/src/base58.cpp": "9ffd66fdc4ce5c93ea90d32ac04f858c30b261c65db30d17818182cf3910674e",
+  "components/brave_wallet/browser/blockchain_registry.cc": "9ffe82fd0f612c1e3b2a03b7db3b0ff88a5408d907dc4b6a9bbf3d9631b02385",
+  "components/brave_wallet/browser/blockchain_registry.h": "79a657f59f6c6cf17f90a2854aa6dd3445ff2c79571da185d1afc22ddbc1af57",
+  "components/brave_wallet/browser/blockchain_registry_unittest.cc": "71eaea01bdb7b0028300d9602b2c5798b51e07a23f3cf7213942a61970fff191",
+  "components/brave_wallet/browser/polkadot/polkadot_dapp_utils.cc": "790ca436df5e86efbc6ed31d8d8e603b7685e7406714118fc0b156d5d6fa048f",
+  "components/brave_wallet/browser/polkadot/polkadot_dapp_utils_unittest.cc": "ec1ff84ee2bb69422e015cbe0e70d30d2f4acd6b27099b22a9094f471c32085a",
+  "components/brave_wallet/common/brave_wallet.mojom": "089e504d0101d1b3d630bf51f2b721e2f526bef62108ef5bb142bf70393e4d01",
+  "components/brave_wallet/common/encoding_utils.cc": "c2eec54998464e4f02fc4cd97f39b8b65b7daa6119e12bf638fc05372598e548",
+  "components/brave_wallet/common/encoding_utils.h": "1443d3946c590c0adc75492249c24bebc80bc9ad23c3746915e35daee06391e0",
+  "components/brave_wallet/common/hash_utils.cc": "6295a070e4fc0bda36beeb1e2c801dbb9fd0091637989d889793232231ecea5a",
+  "components/brave_wallet/common/hex_utils.cc": "f2da741712c39604cde779e6af73549ee396d2e824a24c2a61f57c184d2f25b1",
+  "components/brave_wallet/common/zcash_utils.cc": "b8b7f04b7c5347d79755d3aade7ae98383eb3a0a31d9885c07abb94a582052fd",
+  "components/brave_wallet/common/zcash_utils.h": "a5887e4d006688e3ff831159f6c4cc308a772abe3ef94c82c50f2b9716ddad74",
+  "components/brave_wallet/common/zcash_utils_unittest.cc": "bdc08bb5ea4347442f803e55ee4628952c9af7eb7d4ae98c24725a58e4a5f1ce"
+}

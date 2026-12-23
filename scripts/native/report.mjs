@@ -3,7 +3,7 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { readNativeDesktopReport } from "../../src/lib/native-desktop.js";
 import { exportCases, exportCsv } from "./export.mjs";
 import { checkInputs } from "./prepare.mjs";
-import { runnerNames } from "../../src/lib/native-evidence.js";
+import { runnerNames, googleTestRunners } from "../../src/lib/native-evidence.js";
 import { context, validate } from "./publish.mjs";
 
 const labels = {
@@ -71,7 +71,27 @@ export function matchCandidates(plan, methods, selected, probe) {
       const status = methods.get(key) ?? "not_run";
       let note = caseNote(release_blob, name, status, probe);
       if (status === "passed") {
-        if (path.includes("/content/renderer/") && path.endsWith("_renderer_test.cc")) {
+        if (path.endsWith("conversions_unittest.cc") || path.endsWith("ads_internals_util_unittest.cc")) {
+          note = "Queued in-memory events and diagnostics. No SQLite, real orders or concurrent service delivery.";
+        } else if (path.endsWith("ads_service_impl_unittest.cc")) {
+          note = "Synthetic startup and subscription calls. No actual component download or IPC.";
+        } else if (path.includes("brave_account/")) {
+          note = "In-memory requests, local WebIDL adapters and queued callbacks. No live account or authentication.";
+        } else if (path.endsWith("pdf_text_extractor_unittest.cc")) {
+          note = "Manual PDF events and task queue. No renderer, real PDF or browser lifetime guarantees.";
+        } else if (path.endsWith("shields_settings_origin_unittest.cc")) {
+          note = "Synthetic frames and HTTPS origins. Real navigation and document lifetimes were not exercised.";
+        } else if (path.endsWith("brave_web_ui_controller_factory_unittest.mm")) {
+          note = "Recap controller routing with synthetic profiles and feature switches. No iOS rendering.";
+        } else if (path.endsWith("BraveNtpAdapterNewTabTakeoverDisclosureTest.java")) {
+          note = "New-tab disclosure only. These cases use a null profile and disable Brave Stats, so they cannot establish profile handling.";
+        } else if (path.endsWith("BraveExtensionsMenuCoordinatorTest.java")) {
+          note = "Release popup and Android resources with synthetic Chromium and extension services.";
+        } else if (path.endsWith("keyring_service_unittest.cc")) {
+          note = "Only the lookup over synthetic account identifiers was exercised. No wallet creation or persistence.";
+        } else if (path.startsWith("components/brave_wallet/") && !path.endsWith("value_conversion_utils_unittest.cc")) {
+          note = "Inert format and registry fixtures. No wallet, network, transaction or signing.";
+        } else if (path.includes("/content/renderer/") && path.endsWith("_renderer_test.cc")) {
           note = "Brave extraction logic used a jsdom document. Blink and Mojo were not exercised.";
         } else if (path.startsWith("components/brave_vpn/")) {
           note = "Simulated time, service calls and observer notifications. No VPN connection or live IPC.";
@@ -109,6 +129,7 @@ const json = async (file) => JSON.parse(await readFile(file + ".json", "utf8"));
 // Several PRs can touch the same Wallet component for unrelated reasons.
 // Require both the verified file and the reviewed behavior in the title.
 const walletTopics = new Map([
+  ["use_sign_polkadot_tx_queue.tsx", /\b(?:dapp signing flow for Polkadot|Polkadot (?:signing|request) queue)\b/i],
   ["rewards_card_more_menu.tsx", /\bmore menu\b/i],
   ["freeze_unfreeze_card_popup.tsx", /\b(?:un)?freeze\b.*\bcard\b/i],
   ["hide_card_popup.tsx", /\bhide card\b/i],
@@ -134,6 +155,26 @@ export function selectSwift(spec, upstream) {
     && file.candidates.some((test) => methods.has(test.name)
       && test.matches.some((m) => m.pr === r.pr && m.merge_sha === r.merge)));
   return row && { ...spec, pr: row.pr, merge: row.merge };
+}
+
+// Independent probes must not be counted as upstream browser methods.
+const panelChecks = [
+  ["PanelProbe.AssetField", /\breject non-null asset ids for polkadot dapps\b/i,
+    "The release field guard rejected non-null asset IDs and let null and missing fields through. Only that branch ran on synthetic values. No full service or signing."],
+  ["PanelProbe.Occlusion", /\btrack panel occlusion\b/i,
+    "The handler sent the initial occlusion state to new observers and forwarded changes to both. Synthetic listeners, no real panel or Mojo."],
+  ["PanelProbe.PendingPermission", /\bget pending permission request through mojo\b/i,
+    "The handler returned no request for empty input and selected matching accounts in order. Synthetic request mapping, no Mojo or live permissions."],
+  ["PanelProbe.TipForwarding", /\bcarry tip over the Polkadot bridge\b/i,
+    "The final handler kept both tip fields with and without a fee estimate. Synthetic data, no decoding, bridge transport or signing."],
+];
+
+export function panelCheck(pr) {
+  const handler = "browser/ui/webui/brave_wallet/wallet_panel/wallet_panel_handler.cc";
+  if (pr.files_truncated || pr.file_evidence_complete === false) return;
+  const api = "components/brave_wallet/browser/polkadot/polkadot_api_impl.cc";
+  return panelChecks.find(([id, title]) => title.test(pr.title)
+    && pr.file_paths?.includes(id === "PanelProbe.AssetField" ? api : handler))?.[2];
 }
 
 export function permissionTimestamp(pr, probe) {
@@ -179,13 +220,13 @@ export async function collect(queue, upstream, env, read = json) {
   };
 
   const { receipts, unavailable } = await loadReceipts(env, read);
-  const { core, ads, client, renderer, values, profile, menu, cleanup, jvm, swift, wallet, source, desktop } = receipts;
+  const { panel, values, jvm, swift, wallet, source, desktop } = receipts;
   if (jvm) {
     checkIdentity(jvm, upstream);
     assert.equal(jvm.status, "passed");
     assert(jvm.results.length || jvm.executed === 0, "Missing JUnit methods");
   }
-  const suites = [core, ads, client, renderer, values, profile, menu, cleanup].filter(Boolean).map((suite) => ["gtest", suite]);
+  const suites = googleTestRunners.filter((id) => receipts[id]).map((id) => ["gtest", receipts[id]]);
   if (jvm?.results.length) suites.push(["junit", jvm]);
   const methods = indexMethods(suites);
   if (swift) {
@@ -213,6 +254,13 @@ export async function collect(queue, upstream, env, read = json) {
     }
   }
   const cases = matchCandidates(upstream.native_plan, methods, byId, values?.endpointProbe);
+  if (panel) {
+    assert.deepEqual([...panel.probes].sort(), panelChecks.map(([id]) => id).sort(), "Incomplete panel probes");
+    for (const pr of pending) {
+      const observation = panelCheck(pr);
+      if (observation) add(pr.pr_number, pr.merge_commit_sha, "panel", observation);
+    }
+  }
   if (values) for (const pr of pending) {
     const detail = permissionTimestamp(pr, values.permissionDateProbe);
     if (detail) add(pr.pr_number, pr.merge_commit_sha, "date", detail);
@@ -224,7 +272,10 @@ export async function collect(queue, upstream, env, read = json) {
       assert.equal(test.status, "passed");
       assert(Object.hasOwn(pins, test.path));
       for (const pr of pending) if (matchesWallet(pr, test.path)) {
-        add(pr.pr_number, pr.merge_commit_sha, "wallet", test.name + ". Synthetic state and controls, without a live wallet.");
+        add(pr.pr_number, pr.merge_commit_sha, "wallet", test.name +
+          (test.path.endsWith("use_sign_polkadot_tx_queue.tsx")
+            ? ". The release hook used a synthetic queue. No signing, provider, dApp or live wallet."
+            : ". Synthetic state and controls, without a live wallet."));
       }
     }
   }

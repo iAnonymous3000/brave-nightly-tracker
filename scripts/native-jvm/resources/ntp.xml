@@ -1,0 +1,8 @@
+<resources>
+    <attr name="srcCompat" format="reference" />
+    <attr name="backgroundTint" format="reference" />
+    <color name="qr_button_color">#000000</color>
+    <drawable name="ic_qr_code">@android:color/transparent</drawable>
+    <drawable name="image_credit_rounded_shape">@android:color/transparent</drawable>
+    <string name="new_tab_takeover_disclosure_label">Sponsored</string>
+</resources>

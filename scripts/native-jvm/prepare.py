@@ -64,6 +64,47 @@ def prepare_xml_resources(root, pin):
         table.writestr("resources.arsc", data)
 
 
+def prepare_aapt2(root, pin):
+    """Stage the reviewed Linux resource compiler. Execution is confined to the offline child."""
+    archive = root / "aapt2.jar"
+    download(pin["url"], archive, pin["sha256"])
+    with zipfile.ZipFile(archive) as tools:
+        binary = tools.read("aapt2")
+    archive.unlink()
+    if hashlib.sha256(binary).hexdigest() != pin["binary_sha256"]:
+        raise ValueError("Unexpected Android resource compiler")
+    target = root / "aapt2"
+    with target.open("xb") as output:
+        output.write(binary)
+    target.chmod(0o500)
+
+
+def select(path, *sections):
+    lines = path.read_text().splitlines(keepends=True)
+    return "".join(section if isinstance(section, str) else "".join(lines[section[0]-1:section[1]])
+                   for section in sections)
+
+
+def reduce_ntp(source):
+    """Only slice SHA-256 checked sources, verify the resulting compile inputs separately."""
+    adapter = source / "BraveNtpAdapter.java"
+    height = source / "NTPImageUtil.java"
+    unsupported = 'throw new UnsupportedOperationException("Not part of the disclosure fixture");\n'
+    # Preserve constructor, top sites, image credit binding, notifications, view holders and sizing.
+    adapter.write_text(select(adapter,
+        (1, 35), (38, 42), (46, 46), (49, 49), (51, 55), (57, 57), (59, 59), (63, 63),
+        (75, 192), '        if (holder instanceof TopSitesViewHolder) {\n',
+        (253, 271), (293, 296), '                    && mSponsoredTab != null) {\n',
+        unsupported, (336, 341), unsupported, (357, 420), '        } else {\n', unsupported,
+        (488, 517), (528, 537), (543, 547), '            default:\n', unsupported,
+        (568, 778), (889, 894), (909, 938), '}\n'))
+    height.write_text(select(height, (1, 6), (13, 13), (32, 32), (252, 256)))
+
+    for name, expected in PINS["ntp_reduced"].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != expected:
+            raise ValueError("Disclosure adapter reduction differs from review")
+
+
 def plan(report):
     native = report["native_plan"]
     uid = ("version", "tag_sha", "browser_sha", "run_id", "attempt", "batch_id")
@@ -155,9 +196,19 @@ def prepare(report, root):
                     for source in [pin["path"], *pin.get("dependencies", {})]:
                         (src / Path(source).name).unlink(missing_ok=True)
         if needed:
-            if (src / "DelayedButtonTest.java").exists():
+            popup = (src / "BraveExtensionsMenuCoordinatorTest.java").exists()
+            disclosure = (src / "BraveNtpAdapterNewTabTakeoverDisclosureTest.java").exists()
+            if disclosure:
+                reduce_ntp(src)
+                selection["ntp_reduced"] = PINS["ntp_reduced"]
+                selection["ntp_libraries"] = PINS["ntp_libraries"]
+                list(pool.map(lambda item: fetch_library(item, deps), PINS["ntp_libraries"].items()))
+            if (src / "DelayedButtonTest.java").exists() or popup or disclosure:
                 selection["xml_resources"] = PINS["xml_resources"]
                 prepare_xml_resources(root, selection["xml_resources"])
+            if popup or disclosure:
+                selection["aapt2"] = PINS["aapt2"]
+                prepare_aapt2(root, selection["aapt2"])
             list(pool.map(lambda item: fetch_library(item, deps), PINS["libraries"].items()))
     selection["sources"] = {path: PINS["sources"][path] for path in sorted(needed)}
     (root / "classes.list").write_text("".join(s["class"] + "\n" for s in selection["suites"]))

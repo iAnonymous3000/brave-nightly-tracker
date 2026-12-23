@@ -33,11 +33,21 @@ template<class T> struct optional_ref : std::optional<std::remove_const_t<T>> {
   optional_ref(const Value& value) : Value(value) {}
   Value CopyAsOptional() const { return *this; }
 };
+#if defined(TRACKER_CONVERSIONS)
+inline std::optional<size_t> campaign_limit;
+#endif
 template<class T> struct FeatureParam {
   const int* feature;
   const char* key;
   T initial;
-  T Get() const { return initial; }
+  T Get() const {
+#if defined(TRACKER_CONVERSIONS)
+    if constexpr (std::is_same_v<T, size_t>) {
+      if (std::string_view(key) == "campaign_conversion_cap") return campaign_limit.value_or(initial);
+    }
+#endif
+    return initial;
+  }
 };
 template<class T> struct NoDestructor {
   T value;
@@ -45,6 +55,9 @@ template<class T> struct NoDestructor {
 };
 template<class T> struct span : std::span<T> {
   using std::span<T>::span;
+#if defined(TRACKER_CONVERSIONS)
+  auto cend() const { return this->end(); }
+#endif
   span(std::initializer_list<std::remove_const_t<T>> values)
       : std::span<T>(values.begin(), values.size()) {}
 };
@@ -105,7 +118,14 @@ struct TimeDelta {
 constexpr TimeDelta Days(int n) { return {n}; }
 struct Time {
   int day;
+#if defined(TRACKER_CONVERSIONS)
+  static inline int current_day = 100;
+  static Time Now() { return {current_day}; }
+  bool is_null() const { return day == 0; }
+  double InSecondsFSinceUnixEpoch() const { return day * 86400.0; }
+#else
   static Time Now() { return {100}; }
+#endif
   Time operator+(TimeDelta delta) const { return {day + delta.days}; }
   Time operator-(TimeDelta delta) const { return {day - delta.days}; }
   auto operator<=>(const Time&) const = default;
@@ -115,10 +135,19 @@ class DictValue;
 class ListValue;
 class Value {
   std::variant<std::monostate, int, std::string, std::shared_ptr<const DictValue>,
+#if defined(TRACKER_CONVERSIONS)
+               bool, double,
+#endif
                std::shared_ptr<const ListValue>> data;
  public:
   Value() = default;
   Value(int n) : data(n) {}
+#if defined(TRACKER_CONVERSIONS)
+  Value(bool flag) : data(flag) {}
+  Value(double n) : data(n) {}
+  Value(std::string_view text) : data(std::string(text)) {}
+  Value(const char* text) : data(std::string(text)) {}
+#endif
   Value(const std::string& text) : data(text) {}
   Value(const DictValue& dict);
   Value(const ListValue& list);
@@ -159,7 +188,16 @@ class DictValue : public std::map<std::string, Value, std::less<>> {
     merge(value);
     CHECK(value.empty());
   }
+#if defined(TRACKER_CONVERSIONS)
+  const ListValue* FindList(std::string_view key) const {
+    auto p = Find(key);
+    return p ? p->GetIfList() : nullptr;
+  }
+  DictValue& Set(std::string_view name, Value value) {
+    std::string key(name);
+#else
   DictValue& Set(std::string key, Value value) {
+#endif
     insert_or_assign(std::move(key), std::move(value));
     return *this;
   }
@@ -193,6 +231,9 @@ inline Value::Value(const nlohmann::json& json) {
     for (const auto& value : json) list->emplace_back(value);
     data = list;
   } else if (json.is_string()) data = json.get<std::string>();
+#if defined(TRACKER_CONVERSIONS)
+  else if (json.is_boolean()) data = json.get<bool>();
+#endif
   else if (json.is_number_integer()) {
     const auto value = json.get<int64_t>();
     CHECK(value >= INT_MIN && value <= INT_MAX);

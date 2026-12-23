@@ -81,6 +81,32 @@ class ReplayTests(unittest.TestCase):
             claimed = ["JUNIT " + excluded + " passed", *lines]
             self.assertEqual(collect.collect(self.plan, claimed, 0)["status"], "failed")
 
+    def test_disclosure_reduction_rejects_unreviewed_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in prepare.PINS["ntp_reduced"]:
+                (root / name).write_text("changed\n" * 1000)
+            with self.assertRaisesRegex(ValueError, "Disclosure adapter reduction differs"):
+                prepare.reduce_ntp(root)
+
+    def test_resource_compiler_requires_reviewed_executable_and_extracts_only_that_file(self):
+        binary = b"test fixture"
+        def archive(url, destination, sha256):
+            with zipfile.ZipFile(destination, "w") as files:
+                files.writestr("aapt2", binary)
+                files.writestr("unrelated", b"ignored")
+        with patch.object(prepare, "download", side_effect=archive), tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pin = prepare.PINS["aapt2"]
+            with self.assertRaisesRegex(ValueError, "Unexpected Android resource compiler"):
+                prepare.prepare_aapt2(root, pin)
+            self.assertEqual(list(root.iterdir()), [])
+            prepare.prepare_aapt2(root, dict(pin, binary_sha256=hashlib.sha256(binary).hexdigest()))
+            compiler = root / "aapt2"
+            self.assertEqual(list(root.iterdir()), [compiler])
+            self.assertEqual(compiler.read_bytes(), binary)
+            self.assertEqual(compiler.stat().st_mode & 0o777, 0o500)
+
     def test_maven_fallback_still_requires_exact_reviewed_bytes(self):
         url = "https://repo.maven.apache.org/maven2/example.jar"
         pin = "1" * 64

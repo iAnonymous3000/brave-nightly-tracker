@@ -1,0 +1,6 @@
+{
+  "components/brave_wallet/browser/keyring_service_unittest.cc": "f9ff99f02a8e3a36d083ad542c6ea3e44ebece8ab61401edae84b4097a3597ea",
+  "components/brave_wallet/browser/keyring_service.cc": "140cb932fb942c055d6f7b59c974590fe20fa206a600183532e6f36e4549b99f",
+  "browser/ui/webui/brave_wallet/wallet_panel/wallet_panel_handler.cc": "f3635cda1cb2d08a6d263f077889b4c126d52700e7feba079f0027245ca56718",
+  "components/brave_wallet/browser/polkadot/polkadot_api_impl.cc": "c6c0588788df91e77d049e6fa49cbc8771ce7bf816682168052d20a447b9ea4b"
+}

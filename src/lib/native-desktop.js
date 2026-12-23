@@ -1,7 +1,9 @@
+import { panelCases } from "./native-panels.js";
 import { codeOnlyReason, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 const cases = [
+  ...panelCases,
   {
     id: "horizontal-tab-layout", revision: 1,
     match: /^(?:\[Tabs\] )?(?:Recompute flex allocation when margin property changes|Relayout horizontal tabs when available width changes)\.?$/i,

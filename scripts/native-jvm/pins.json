@@ -172,6 +172,74 @@
           "base/android/java/src/org/chromium/base/process_launcher/ChildServiceConnectionFactory.java": "7973b60a727f5f750edf68672a2d103116ad037f5745d3b0cbf4e76a6bea0eaf"
         }
       }
+    },
+    "browser/ui/android/extensions/junit/src/org/chromium/brave/browser/extensions/BraveExtensionsMenuCoordinatorTest.java": {
+      "sha256": "89b7a82c8448ae1e03cad6b5893f3a7995a55c4064525d8ffa1161568f1551c7",
+      "blob": "3bf2958a83a47d6b65c748ca712033c6c3b90236"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionsMenuCoordinator.java": {
+      "sha256": "b4d1e6031c5fc303af69025f3114190a3d50b79db7a7737d3cb9fc318b32c57b",
+      "blob": "e4c2a9a0e6db1d94a6fae791ae5c6cda9262d1f7"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupSheet.java": {
+      "sha256": "50ecbe9e3512edb2183aecd85790569f5ba06c1d8d7f9b783d8e84442e1bb8fa",
+      "blob": "19aed6961433947192836d576a3b7924d87a7d29"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupBounds.java": {
+      "sha256": "be669531925307dbb30fbb4f3d309058172ca0e319659d8f318a2c2c9319ef83",
+      "blob": "a193bc725da5e3c3b7fe60e48cd6c0b320d13666"
+    },
+    "browser/ui/android/extensions/java/res/layout/brave_extensions_menu_sheet.xml": {
+      "sha256": "1f5e764541ccd079e9946b61396bab3af136b486417943174c1b5aed7f2f1a96",
+      "blob": "28746fb977876e651a38db5dab0492aeacbdf439"
+    },
+    "browser/ui/android/extensions/java/res/layout/brave_extensions_popup_sheet.xml": {
+      "sha256": "c981ad2f4a90ea3e48729179b11f8b5896fa5b48371a41deed8980ed7a2273cd",
+      "blob": "b16d9dabc3c655186c47b4deb32e38b627efbc75"
+    },
+    "browser/ui/android/extensions/java/res/layout/brave_extensions_menu_sheet_item.xml": {
+      "sha256": "826198432f733391469972f4a1349a4ee844e6c546ebc5b0797f0002c6b6dc81",
+      "blob": "6ab8a30db32f2d202767888e3a7ff2dbfed64f47"
+    },
+    "browser/ui/android/extensions/java/res/color/brave_extensions_menu_sheet_item_disabled_text.xml": {
+      "sha256": "3aeb82d2da5a9fa31cbfc5345bb430c30a19c8f71489157564a80202dd8352ad",
+      "blob": "320e9c29e0d8dbb028e065d548bc2a31879fea28"
+    },
+    "browser/ui/android/extensions/java/res/values/styles.xml": {
+      "sha256": "b1de91df3960ec3bdd15d58d3b442e7808f16ecead964e71f8807a3608bd201d",
+      "blob": "f1b4ac653dc5f2acc80812344a1c9c8401b91049"
+    },
+    "browser/ui/android/extensions/java/res/values/dimens.xml": {
+      "sha256": "34b337fd923fcb36798108359584814455c63b08b8756c0c8ecbe1442c269c48",
+      "blob": "67cc52f39656eee3bf76ee6fdcfb72ab64238e49"
+    },
+    "android/junit/src/org/chromium/chrome/browser/ntp/BraveNtpAdapterNewTabTakeoverDisclosureTest.java": {
+      "sha256": "5a04e97def72f05b789d4de8a041978a2ca2112f12c3cd0bef5c73e872b0fa66",
+      "blob": "b30503dafccb064f491f4db2a99103c046001d3f"
+    },
+    "android/java/org/chromium/chrome/browser/ntp/BraveNtpAdapter.java": {
+      "sha256": "f777c10e791284a0cb6ab5a7f2c608bd32b72e8f988bb72a82bf2c65bebfa06d",
+      "blob": "d7aa760c59f0f20fefda5bbb1d5c61925d2c6ff1"
+    },
+    "android/java/org/chromium/chrome/browser/ntp_background_images/util/NTPImageUtil.java": {
+      "sha256": "e695e3fcb8e5ae73d9734a58acdbcff64cb9d8da3a45b436b567190b8f0af3d7",
+      "blob": "3bf91270467426ae361c0f75144cc11df7404245"
+    },
+    "android/java/org/chromium/chrome/browser/util/BraveTouchUtils.java": {
+      "sha256": "f89addba625846eca1af4e0820487fa426a0d9c605e4fe83c932a093f7e2b95f",
+      "blob": "52d17eb99ed7d8a88e81be0a9abd1e8b0784a988"
+    },
+    "android/java/org/chromium/chrome/browser/ntp/OnBraveNtpListener.java": {
+      "sha256": "0503ac8dd80a7e11c5ca1947e0a2f64cff956fda20260a2c9c54fd5b9896d4bf",
+      "blob": "fdb6cd6ec17f8ceacf5d6ee5c1c47449edd81cf9"
+    },
+    "android/java/org/chromium/chrome/browser/util/TouchDelegateComposite.java": {
+      "sha256": "016b95e9291572f55b5fd14c7f0446b3136536436d3714428e1ce27876dd6007",
+      "blob": "4afb4abf425dc5706484d94d2091bef9b711e799"
+    },
+    "android/java/brave-res/layout/ntp_image_credit.xml": {
+      "sha256": "5d192badd323445b2937a4182e2b7197b591db56cd6c429a9ba06a3e2dd40e30",
+      "blob": "3601a80c8d17a7b8400403e3ce19891f49a4c291"
     }
   },
   "suites": [
@@ -400,8 +468,71 @@
         "testBindFailureInBackgroundRetriesWhenForegrounded",
         "testStopDropsPendingRetry"
       ]
+    },
+    {
+      "class": "org.chromium.brave.browser.extensions.BraveExtensionsMenuCoordinatorTest",
+      "paths": [
+        "browser/ui/android/extensions/junit/src/org/chromium/brave/browser/extensions/BraveExtensionsMenuCoordinatorTest.java",
+        "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionsMenuCoordinator.java",
+        "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupSheet.java",
+        "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupBounds.java",
+        "browser/ui/android/extensions/java/res/layout/brave_extensions_menu_sheet.xml",
+        "browser/ui/android/extensions/java/res/layout/brave_extensions_popup_sheet.xml",
+        "browser/ui/android/extensions/java/res/layout/brave_extensions_menu_sheet_item.xml",
+        "browser/ui/android/extensions/java/res/color/brave_extensions_menu_sheet_item_disabled_text.xml",
+        "browser/ui/android/extensions/java/res/values/styles.xml",
+        "browser/ui/android/extensions/java/res/values/dimens.xml"
+      ],
+      "methods": [
+        "testRunnableTap_dismissesSheet",
+        "testSettingsTap_dismissesSheetAndOpensSettings",
+        "testCantRunTap_keepsSheetOpenAndShowsSnackbar",
+        "testCantRunTap_dimsRow",
+        "testCantRunTapTwice_showsSnackbarAgain",
+        "testCantRunDoubleTap_keepsSheetOpen",
+        "testRunnableTapAfterCantRunTap_dismissesSheet",
+        "testTabChange_clearsDimmedRows",
+        "testReopen_clearsDimmedRows",
+        "testFeatureRemoved_releasesBridge",
+        "testExecuteAction_runsAsToolbarButtonWithoutSheet",
+        "testExecuteCantRunAction_showsSnackbar",
+        "testActionUpdated_updatesPopupIcon",
+        "testOtherActionUpdated_keepsPopupIcon",
+        "testGetActionName"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.ntp.BraveNtpAdapterNewTabTakeoverDisclosureTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/ntp/BraveNtpAdapterNewTabTakeoverDisclosureTest.java",
+        "android/java/org/chromium/chrome/browser/ntp/BraveNtpAdapter.java",
+        "android/java/org/chromium/chrome/browser/ntp_background_images/util/NTPImageUtil.java",
+        "android/java/org/chromium/chrome/browser/util/BraveTouchUtils.java",
+        "android/java/org/chromium/chrome/browser/ntp/OnBraveNtpListener.java",
+        "android/java/org/chromium/chrome/browser/util/TouchDelegateComposite.java",
+        "android/java/brave-res/layout/ntp_image_credit.xml"
+      ],
+      "methods": [
+        "testHideDisclosureLabelByDefault",
+        "testShowLabelWhenDisclosureIsVisible",
+        "testHideLabelWhenDisclosureIsNotVisible",
+        "testHideDisclosureLabelWhenRecyclerViewHeightIsUnknown",
+        "testShowDisclosureLabelWhenRecyclerViewHeightIsSet",
+        "testDisableDisclosureLabelWhenImageCreditAlphaIsZero",
+        "testNotifyListenerWhenDisclosureLabelIsClicked",
+        "testNotifyListenerWhenDisclosureLabelIsLongClicked",
+        "testDoNotNotifyListenerWhenDisclosureLabelIsClickedWhileNotVisible",
+        "testHideSponsoredLogoBottomSpaceWhenSponsoredLogoIsNotVisible",
+        "testShowSponsoredLogoBottomSpaceWhenSponsoredLogoIsVisibleAndDisclosureIsNotVisible",
+        "testHideSponsoredLogoBottomSpaceWhenDisclosureIsVisible"
+      ]
     }
   ],
+  "aapt2": {
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.7.3-12006047/aapt2-8.7.3-12006047-linux.jar",
+    "sha256": "028916a040b58f34c9c89984e1bc48f8da6581662014f2b66391860def8b9c36",
+    "binary_sha256": "5c2d1f8c7a78809bddac9be986b28f1d59c5d7bc6d3c28ce58a6dd13ff328bd5"
+  },
   "xml_resources": {
     "url": "https://dl.google.com/android/repository/platform-31_r01.zip",
     "sha256": "1d69fe1d7f9788d82ff3a374faf4f6ccc9d1d372aa84a86b5bcfb517523b0b3f",
@@ -451,5 +582,18 @@
     "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar": "ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb",
     "https://repo.maven.apache.org/maven2/org/robolectric/android-all/16-robolectric-13921718/android-all-16-robolectric-13921718.jar": "8b74a0a137330658d2f33f0dc715d42734f74ba8b2d7014fc2e95aa40d3f682d",
     "https://repo.maven.apache.org/maven2/org/robolectric/nativeruntime-dist-compat/1.0.18/nativeruntime-dist-compat-1.0.18.jar": "a6c34d92c990754e5aee076032a36f8e38fcacb5eb878ebe0a324509f3864eef"
+  },
+  "ntp_libraries": {
+    "https://dl.google.com/dl/android/maven2/androidx/recyclerview/recyclerview/1.3.2/recyclerview-1.3.2.aar": "005cf51510493a24fa48baae1a455a5258515391351a71717dd33cba95211966",
+    "https://dl.google.com/dl/android/maven2/androidx/core/core/1.9.0/core-1.9.0.aar": "8bda3ee3a88887d54f6679fb6b6cd788629f73234ac91c8bbed924e721ec85b8",
+    "https://dl.google.com/dl/android/maven2/androidx/customview/customview/1.1.0/customview-1.1.0.aar": "01f76ab043770a97b054046f9815717b82ce0355c02967d16c61981359dc189a",
+    "https://dl.google.com/dl/android/maven2/androidx/collection/collection/1.1.0/collection-1.1.0.jar": "632a0e5407461de774409352940e292a291037724207a787820c77daf7d33b72",
+    "https://dl.google.com/dl/android/maven2/androidx/customview/customview-poolingcontainer/1.0.0/customview-poolingcontainer-1.0.0.aar": "3584102fc49bf399c56e3b7be4bfe12000c46112320cd8cf85cc0a8f93f3e752",
+    "https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.9.0/core-ktx-1.9.0.aar": "1542a1df7be908c95fee91b8dbc03fd974f53f11d84a85d881f95a52551c4051",
+    "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar": "97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553"
+  },
+  "ntp_reduced": {
+    "BraveNtpAdapter.java": "34d3fc126f3038525d544d1ec73e06be2307e6e25e2dae4af011d74e5632ac90",
+    "NTPImageUtil.java": "bb18203acfef8d34ce8ad4e9b59b12062d5eb514db572c57ef9e36b5835f8a56"
   }
 }

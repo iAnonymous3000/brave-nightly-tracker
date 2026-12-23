@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { now, hour } from "../../tests/e2e/feed.js";
 import { runtimeBatch } from "../../tests/e2e/runtime-feed.js";
-import { indexMethods, matchCandidates, loadReceipts, jobSummary, matchesWallet, selectSwift, permissionTimestamp } from "../../scripts/native/report.mjs";
+import { indexMethods, matchCandidates, loadReceipts, jobSummary, panelCheck, matchesWallet, selectSwift, permissionTimestamp } from "../../scripts/native/report.mjs";
 import { createHash } from "node:crypto";
-import { sourceURL, selectRun, verifyInput } from "../../scripts/native/prepare.mjs";
+import { sourceURL, selectRun, verifyInput, codecDeclaration } from "../../scripts/native/prepare.mjs";
 import { planImport, reviewViews } from "./review-queue.js";
-import { readNativeEvidence } from "./native-evidence.js";
+import { googleTestRunners, readNativeEvidence } from "./native-evidence.js";
 import { readyToShare } from "./sharing.js";
 
 const merge = "a".repeat(40);
@@ -80,7 +80,7 @@ test("the validated receipt links the exact attempt without elevating the PR or 
 
 test.each([
   (r) => { r.rows[0].skipped = 1; }, (r) => { r.rows[0].issues = ["wrong"]; },
-  (r) => { r.unavailable = ["ads", "core", "renderer", "client", "values", "profile", "menu", "cleanup"]; }, (r) => { r.unavailable = ["fake"]; },
+  (r) => { r.unavailable = [...googleTestRunners]; }, (r) => { r.unavailable = ["fake"]; },
   (r) => { r.unavailable = ["swift", "swift"]; }, (r) => { delete r.unavailable; },
   (r) => { r.scan += "0"; }, (r) => { r.version = "v1.104.20"; }, (r) => { r.rows = []; },
   (r) => { r.rows[0].merge = "c".repeat(40); }, (r) => { r.rows[0].candidates = 0; },
@@ -198,4 +198,45 @@ test("the separate Wallet boundary observation requires a matching receipt and a
   expect(rows.get(20).observations).toMatchObject([{ count: 1, match: "file" }]);
   expect(matchCandidates(input, matches, selected(), { ...probe, parsedIndex: 0 })[0].note).not.toContain("retained");
   expect(matchCandidates(input, new Map(), selected(), probe)[0].note).not.toContain("retained");
+});
+
+test("panel probes require both a matching scoped change and the release file", () => {
+  const handler = "browser/ui/webui/brave_wallet/wallet_panel/wallet_panel_handler.cc";
+  const api = "components/brave_wallet/browser/polkadot/polkadot_api_impl.cc";
+  for (const [path, title, evidence] of [
+    [handler, "Track panel occlusion", "initial occlusion"],
+    [handler, "Get pending permission request through mojo", "selected matching accounts"],
+    [handler, "Carry tip over the Polkadot bridge", "tip fields"],
+    [api, "Reject non-null asset ids for Polkadot dapps", "non-null asset IDs"],
+  ]) {
+    const pr = { pr_number: 987654, title, file_paths: [path] };
+    expect(panelCheck(pr)).toContain(evidence);
+    expect(panelCheck({ ...pr, file_paths: [path === handler ? api : handler] })).toBeUndefined();
+    expect(panelCheck({ ...pr, files_truncated: true })).toBeUndefined();
+    expect(panelCheck({ ...pr, title: "Update the panel" })).toBeUndefined();
+  }
+  const hook = "components/brave_wallet_ui/common/hooks/use_sign_polkadot_tx_queue.tsx";
+  expect(matchesWallet({ title: "Improve Polkadot request queue", file_paths: [hook] }, hook)).toBe(true);
+  expect(matchesWallet({ title: "Improve Polkadot provider", file_paths: [hook] }, hook)).toBe(false);
+});
+
+test("only the exact reviewed auxiliary Base58 path can use the external dependency", () => {
+  const release = { tag_sha: merge };
+  expect(sourceURL("bitcoin/src/base58.cpp", release)).toBe(
+    "https://raw.githubusercontent.com/bitcoin/bitcoin/8105bce5b384c72cf08b25b7c5343622754e7337/src/base58.cpp");
+  expect(sourceURL("DEPS", release)).toBe("https://raw.githubusercontent.com/brave/brave-core/" + merge + "/DEPS");
+  for (const other of ["bitcoin/src/base58.h", "bitcoin/src/../src/base58.cpp", "DEPS/other", "ios/Private.mm"]) {
+    expect(() => sourceURL(other, release)).toThrow();
+  }
+});
+
+test("the external codec declaration stays pinned across unrelated dependency edits", () => {
+  const entry = '"third_party/bitcoin-core/src": "https://example.invalid/example@abc",';
+  const data = codecDeclaration(Buffer.from("busy\n  " + entry + "\r\nother"));
+  expect(data.toString()).toBe(entry + "\n");
+  const digest = createHash("sha256").update(data).digest("hex");
+  expect(() => verifyInput("DEPS", codecDeclaration(Buffer.from(entry + "\nroll")), digest)).not.toThrow();
+  expect(() => verifyInput("DEPS", codecDeclaration(Buffer.from(entry + "x")), digest)).toThrow();
+  expect(() => codecDeclaration(Buffer.from(entry + "\n" + entry))).toThrow();
+  expect(() => codecDeclaration(Buffer.from("missing"))).toThrow();
 });

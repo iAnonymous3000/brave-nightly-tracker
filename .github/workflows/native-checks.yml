@@ -86,8 +86,15 @@ jobs:
           if [[ -s /etc/apt/sources.list.d/ubuntu.sources ]]; then
             apt_options+=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           fi
-          sudo apt-get "${apt_options[@]}" update -qq
-          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev
+          # Bound a stalled mirror before the outer step timeout. A retry
+          # downloads package metadata only, never replays test assertions.
+          if ! sudo timeout -k 5s 75s apt-get "${apt_options[@]}" update -qq; then
+            echo "::warning::Retrying the Ubuntu package index refresh."
+            sudo timeout -k 5s 75s apt-get "${apt_options[@]}" update -qq
+          fi
+          # Keep the runner image's existing compiler and system libraries.
+          # Upgrading them here also pulls in the unrelated Fortran toolchain.
+          sudo apt-get "${apt_options[@]}" install -y --no-upgrade --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev libssl-dev xdotool unzip
       - name: Run isolated GoogleTest suites from Brave components
         id: core
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
@@ -112,6 +119,34 @@ jobs:
         id: menu
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
         run: bash scripts/native/run.sh menu
+      - name: Run isolated GoogleTest suites from Ads conversion ordering
+        id: conversions
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh conversions
+      - name: Run isolated GoogleTest suites from Shields and PDF callbacks
+        id: services
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh services
+      - name: Run isolated GoogleTest suites from Wallet data formats
+        id: formats
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh formats
+      - name: Run isolated GoogleTest suites from iOS Recap routing
+        id: recap
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh recap
+      - name: Run isolated GoogleTest suites from Account responses and lifecycle
+        id: account
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh account
+      - name: Run isolated GoogleTest suites from Ads subscriptions
+        id: policy
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh policy
+      - name: Run isolated GoogleTest suites from Wallet panel and lookup
+        id: panel
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh panel
       - name: Run isolated GoogleTest suites from Wallet value conversion
         id: values
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
@@ -140,7 +175,7 @@ jobs:
         id: desktop
         if: ${{ !cancelled() && steps.package.outcome == 'success' }}
         run: |
-          xvfb-run -a env TRACKER_TAB_XVFB=1 node scripts/native-desktop/run.mjs \
+          xvfb-run -a -s '-screen 0 1600x1200x24' env TRACKER_TAB_XVFB=1 node scripts/native-desktop/run.mjs \
             --state-file data/scheduled-scan-state.json --metadata "$RUNNER_TEMP/nightly.json" --output results/desktop.json
       - name: Run pinned Android JUnit cases offline
         id: jvm
@@ -165,6 +200,13 @@ jobs:
           CLIENT_STATUS: ${{ steps.client.outcome }}
           PROFILE_STATUS: ${{ steps.profile.outcome }}
           CLEANUP_STATUS: ${{ steps.cleanup.outcome }}
+          CONVERSIONS_STATUS: ${{ steps.conversions.outcome }}
+          SERVICES_STATUS: ${{ steps.services.outcome }}
+          FORMATS_STATUS: ${{ steps.formats.outcome }}
+          RECAP_STATUS: ${{ steps.recap.outcome }}
+          ACCOUNT_STATUS: ${{ steps.account.outcome }}
+          POLICY_STATUS: ${{ steps.policy.outcome }}
+          PANEL_STATUS: ${{ steps.panel.outcome }}
           MENU_STATUS: ${{ steps.menu.outcome }}
           VALUES_STATUS: ${{ steps.values.outcome }}
           RENDERER_STATUS: ${{ steps.renderer.outcome }}

@@ -11,9 +11,18 @@ export const evidenceLabels = {
   swift: "Adapted Swift checks",
   wallet: "Wallet component",
   date: "Permission timestamp",
+  panel: "Wallet panel component",
   source: "Release source",
 };
 export const runnerNames = {
+  conversions: "Ads conversion ordering",
+  services: "Shields and PDF callbacks",
+  formats: "Wallet data formats",
+  recap: "iOS Recap routing",
+  account: "Account responses and lifecycle",
+  policy: "Ads subscriptions",
+  panel: "Wallet panel and lookup",
+
   menu: "Selection menus", cleanup: "Storage cleanup",
   profile: "Profile migration", client: "VPN client", renderer: "Order extraction", values: "Wallet conversion",
   core: "C++ components", ads: "Brave Ads", jvm: "Android JUnit", swift: "Swift",
@@ -26,9 +35,13 @@ export const concerns = {
   inconclusive: "A browser check was inconclusive.",
   unobserved: "The expected browser behavior was not observed.",
 };
+export const googleTestRunners = [
+  "core", "ads", "renderer", "client", "values", "profile", "menu", "cleanup",
+  "conversions", "services", "formats", "recap", "account", "policy", "panel",
+];
 const suites = {
-  linux: ["desktop"], gtest: ["core", "ads", "renderer", "client", "values", "profile", "menu", "cleanup"], junit: ["jvm"], xctest: ["swift"],
-  date: ["values"], swift: ["swift"], wallet: ["wallet"], source: ["source"],
+  linux: ["desktop"], gtest: googleTestRunners, junit: ["jvm"], xctest: ["swift"],
+  panel: ["panel"], date: ["values"], swift: ["swift"], wallet: ["wallet"], source: ["source"],
 };
 const exact = (value, keys) => value && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 const count = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 5000;

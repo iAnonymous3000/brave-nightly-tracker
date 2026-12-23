@@ -9,6 +9,8 @@ const predicates = {
   "Named upstream tests": named,
   "Test names found in the PR": (row) => row.direct > 0,
   "Upstream tests matched only by file": (row) => row.related > 0 && row.related === row.named,
+  "Only source or related files": (row) => row.observations.length > 0
+    && row.observations.every((obs) => obs.kind === "source" || obs.match === "file"),
   "Source checks only": (row) => row.observations.length > 0 && row.observations.every(({ kind }) => kind === "source"),
   "Native cases outstanding": (row) => row.candidates > row.named,
   "Browser checks": (row) => row.observations.some(({ kind }) => kind === "linux"),

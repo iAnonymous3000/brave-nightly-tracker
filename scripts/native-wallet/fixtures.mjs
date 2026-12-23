@@ -59,3 +59,10 @@ export function styled(base) {
   };
 }
 styled.div = styled("div");
+
+// Synchronous query results. No wallet operation may leave this fixture.
+export const useGetPendingSignPolkadotTransactionRequestsQuery = () => ({ data: state.queue });
+export const useAccountQuery = (id) => ({ account: id ? { id } : undefined });
+export function useProcessSignPolkadotTransactionRequestMutation() {
+  throw new Error("A mutation is outside the queue selection check.");
+}
