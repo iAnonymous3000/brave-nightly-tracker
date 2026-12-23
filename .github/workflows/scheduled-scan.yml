@@ -29,7 +29,7 @@ jobs:
       upstream: ${{ steps.upstream.outcome }}
       components: ${{ steps.components.outcome }}
     runs-on: ubuntu-latest
-    timeout-minutes: 36
+    timeout-minutes: 48
 
     steps:
       - name: Checkout
@@ -74,10 +74,16 @@ jobs:
         run: |
           node scripts/upstream-tests.mjs --state-file data/scheduled-scan-state.json --output data/upstream-tests.json
 
-      - name: Generate a bounded plan from included merges
+      - name: Generate current checks and replay retained regressions in batches
         id: plan
         continue-on-error: true
-        run: node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --output data/test-plan.json
+        run: |
+          if test -f .scheduled-scan-worktree/data/regression-cases.json; then
+            cp .scheduled-scan-worktree/data/regression-cases.json data/
+          fi
+          node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json \
+            --previous .scheduled-scan-worktree/data/queue-snapshot.json \
+            --registry data/regression-cases.json --output data/test-plan.json
 
       - name: Acquire exact public Linux Nightly
         id: package
@@ -122,14 +128,14 @@ jobs:
         id: android
         if: steps.apk.outcome == 'success'
         continue-on-error: true
-        timeout-minutes: 14
+        timeout-minutes: 18
         run: bash scripts/android/run.sh "$RUNNER_TEMP/android"
 
       - name: Exercise fresh Nightly profiles and real flag controls
         id: runtime
         if: steps.package.outcome == 'success' && (github.ref == 'refs/heads/main' || inputs.target != 'android')
         continue-on-error: true
-        timeout-minutes: 9
+        timeout-minutes: 14
         env:
           TARGET: ${{ inputs.target }}
         run: |
@@ -152,7 +158,7 @@ jobs:
         run: |
           test "$OUTCOME" = success
           if [[ "$TARGET" == android ]]; then
-            node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --check-android "$RUNNER_TEMP/android"
+            node scripts/plan-tests.mjs --state-file data/scheduled-scan-state.json --registry data/regression-cases.json --check-android "$RUNNER_TEMP/android"
           else
             test "$COMPONENTS" = success
             test "$UPSTREAM" = success
@@ -171,6 +177,7 @@ jobs:
             data/latest-scheduled-scan.json
             data/queue-snapshot.json
             data/base-sha
+            data/regression-cases.json
             data/test-plan.json
             data/upstream-tests.json
 

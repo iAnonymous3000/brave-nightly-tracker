@@ -18,7 +18,7 @@ const EVIDENCE_GRACE = 72 * HOUR;
 const MIN_ELIGIBLE = 5;
 
 export function upstreamHealth(snapshot, now) {
-  if (snapshot?.runtime_report?.schema !== 2 && !snapshot?.upstream_report && !snapshot?.portable_report) return null;
+  if (![2, 3].includes(snapshot?.runtime_report?.schema) && !snapshot?.upstream_report && !snapshot?.portable_report) return null;
   const forRun = (raw) => sameScanReport(raw, snapshot.runtime_report);
   const source = readUpstreamReport(forRun(snapshot.upstream_report), snapshot, now);
   const components = readPortableReport(forRun(snapshot.portable_report), snapshot, now);

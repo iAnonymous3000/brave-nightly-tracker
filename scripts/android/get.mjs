@@ -1,4 +1,4 @@
-import { buildTestPlan } from "../../src/lib/test-plan.js";
+import { runtimeCases } from "../../src/lib/test-plan.js";
 import { createWriteStream } from "node:fs";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -18,7 +18,7 @@ const directory = resolve(values.directory);
 if (dirname(directory) !== await realpath(env.RUNNER_TEMP)) throw new Error("Expected a fresh runner temp directory.");
 const state = JSON.parse(await readFile(values["state-file"], "utf8"));
 const snapshot = buildQueueSnapshot(state);
-const selected = buildTestPlan(snapshot.prs).filter((spec) => spec.platform === "Android").map((spec) => spec.id);
+const selected = runtimeCases(snapshot.prs, JSON.parse(await readFile("data/regression-cases.json", "utf8"))).filter((spec) => spec.platform === "Android").map((spec) => spec.id);
 if (!selected.length) throw new Error("There are no eligible Android checks.");
 const asset = await androidNightlyAsset(snapshot, { token: env.GITHUB_TOKEN });
 const { version, sha256 } = asset;

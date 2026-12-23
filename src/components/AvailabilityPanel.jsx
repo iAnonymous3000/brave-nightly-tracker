@@ -144,7 +144,7 @@ export default function AvailabilityPanel({ report, upstream, portable, counts, 
                   </select>
                 </label>}
                 <span role="status">{visible.length} of {report.checks.length} checks</span>
-                {report.generatedCount > 0 && <span>{report.generatedCount} generated from merged PRs</span>}
+                {report.generatedCount > 0 && <span>{report.generatedCount} generated from merged PRs{report.retainedCount > 0 && ` · ${report.retainedCount} retained from earlier scans`}</span>}
               </div>
               <ul className="availability__checks">
                 {visible.map((check) => <FeatureCheck key={check.id} check={check} />)}

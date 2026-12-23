@@ -2,12 +2,13 @@ import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { readAndroidReport } from "./android/results.mjs";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
-import { buildTestPlan } from "../src/lib/test-plan.js";
+import { caseBatches, caseIdentity, runtimeCases } from "../src/lib/test-plan.js";
 import { portablePlan } from "../src/lib/portable.js";
 import { PROBES } from "../src/lib/availability.js";
 import { reviewViews } from "../src/lib/review-queue.js";
 
 const { values } = parseArgs({ options: {
+  "previous": { type: "string" }, registry: { type: "string" },
   "check-android": { type: "string" }, "state-file": { type: "string" }, snapshot: { type: "string" }, output: { type: "string" },
 } });
 if (Boolean(values.snapshot) === Boolean(values["state-file"])) {
@@ -15,7 +16,25 @@ if (Boolean(values.snapshot) === Boolean(values["state-file"])) {
 }
 const source = JSON.parse(await readFile(values.snapshot || values["state-file"], "utf8"));
 const snapshot = values.snapshot ? source : buildQueueSnapshot(source);
-const generated = buildTestPlan(snapshot.prs);
+let retained = snapshot.runtime_report?.retained ?? [];
+if (values.previous) {
+  // Bootstrap from the last published queue before the first registry exists.
+  const previous = JSON.parse(await readFile(values.previous, "utf8"));
+  retained = runtimeCases(previous.prs, previous.runtime_report?.retained).map(caseIdentity);
+}
+if (values.registry) {
+  try {
+    retained = JSON.parse(await readFile(values.registry, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+const generated = runtimeCases(snapshot.prs, retained);
+if (values.output) {
+  const registry = generated.map(caseIdentity);
+  runtimeCases([], registry); // validate every future replay before persistence
+  if (values.registry) await writeFile(values.registry, JSON.stringify(registry) + "\n");
+}
 const planned = [...PROBES, ...generated];
 const views = reviewViews(snapshot.prs, {
   ids: snapshot.prs.map((pr) => pr.pr_number), publishedAt: snapshot.generated_at,
@@ -24,7 +43,8 @@ const views = reviewViews(snapshot.prs, {
 });
 const plan = {
   batch_id: snapshot.batch_id, version: views.proof?.version ?? null,
-  generated, components: portablePlan(snapshot.prs), remaining: views.all.filter((pr) => pr.availability?.status === "untested"
+  generated, batches: caseBatches(generated).map((batch) => batch.map((item) => item.id)),
+  components: portablePlan(snapshot.prs), remaining: views.all.filter((pr) => pr.availability?.status === "untested"
     && !planned.some((spec) => spec.merges[pr.pr_number] === pr.merge_commit_sha)).map((pr) => ({
     pr: pr.pr_number, group: pr.availability.group, blocker: pr.availability.blocker, next: pr.availability.blocker.next, changed_tests: pr.availability.testPaths,
   })),
