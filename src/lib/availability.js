@@ -60,7 +60,7 @@ export function classifyObservation(spec, result) {
   if (spec.flag && (result.positive !== "present" || result.negative !== "absent")) return "inconclusive";
   if (result.baseline === "absent" && spec.flag) return "flag";
   if (result.baseline !== "present") return "inconclusive";
-  if (["import", "screen-lock"].includes(spec.fixture)) return "setup";
+  if (["import", "screen-lock", "recap-stats", "news-settings"].includes(spec.fixture)) return "setup";
   if (spec.setting) {
     if (typeof result.enabled !== "boolean") return "inconclusive";
     if (!result.enabled) return "setting";

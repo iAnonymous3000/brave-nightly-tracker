@@ -1,3 +1,5 @@
+import { newsSuggestions, recapSharing } from "./desktop-content.mjs";
+
 const unknown = (detail) => ({ state: "inconclusive", detail });
 const expected = ["Leo AI", "Brave Talk", "Brave Wallet", "Bookmarks", "Reading List"];
 
@@ -163,6 +165,8 @@ async function aliasResources(context) {
 }
 
 export const desktopProbes = {
+  "recap-sharing": recapSharing,
+  "news-suggestions": newsSuggestions,
   "alias-resources": aliasResources,
   "sidebar-defaults": sidebarDefaults,
 };

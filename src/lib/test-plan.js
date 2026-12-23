@@ -51,8 +51,10 @@ const recipes = [
     { ...tabs, independent: true }],
   ["shared-duplicate", /^fix shared pinned tab crashes when duplicating or moving pinned tabs[.!]?$/i, "/tabs/shared_pinned_tab_service.cc",
     "Duplicate and transfer shared pins", "With sharing switched on, duplicating a pinned test tab and activating it in another window preserves both tabs.", { ...tabs, setting: true }],
-  ["tab-cycle", /tabcycling.*(?:cycle passes|most recently used)/i, "/tabs/tab_cycling_controller.cc",
-    "Cycle through tabs by recent use", "With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab.", { fixture: "keyboard", setting: true }],
+  ["tab-cycle", /tabcycling.*(?:cycle passes|most recently used|move MRU cycling state into TabCyclingController$)/i, "/tabs/tab_cycling_controller.cc",
+    "Cycle through tabs by recent use", "With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab. Window deactivation is untested.", { fixture: "keyboard", setting: true }],
+  ["copy-js", /clean up kBraveCopyCleanLinkFromJs and make it default$/i, "browser/url_sanitizer/url_sanitizer_js_helper.cc",
+    "Clean a link copied by a page", "With clipboard access, a synthetic YouTube page copied a link without its tracking query. A control origin retained the original link.", { fixture: "keyboard" }],
   ["copy-selection", /omnibox selection.*Copy Clean Link/i, "/omnibox/brave_omnibox_view_views.cc",
     "Copy Clean Link from selected address", "The address bar action copies the selected URL, even when it differs from the address of the open tab.", { fixture: "keyboard" }],
   ["android-icon", /\badd custom (?:app )?icon/i, "/settings/BraveAppIconPreferences.java",
@@ -169,7 +171,7 @@ export function recipeFor(pr) {
       && pattern.test(title)
       && paths.some((path) => path.endsWith(suffix)));
   if (matches.length > 1) return null;
-  if (/\bremove\b/i.test(title) && !["news-nav", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
+  if (/\bremove\b/i.test(title) && !["news-nav", "news-suggestions", "android-lock-row", "android-lock-no-pin", "android-frequent"].includes(matches[0]?.[0])) return null;
   if (!matches.length) return mobile ? null : newFlag(title, paths) ?? newSwitch(pr, paths) ?? labelChange(pr, paths);
   const [id, , , name, description, options] = matches[0];
   if (options?.platform === "Android" && id !== "android-extension-store-ua" && /\b(?:desktop|linux)\b/i.test(title)) return null;

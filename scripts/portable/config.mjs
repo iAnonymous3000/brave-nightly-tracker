@@ -12,6 +12,39 @@ export default {
     ],
   },
   plugins: [{
+    name: "reviewed-views",
+    enforce: "pre",
+    resolveId(id, importer) {
+      if (!importer || !/\/(ai_chat\/resources\/page\/components\/conversations_list|email_aliases\/resources)\//.test(importer)) return;
+      const view = "/work/harness/presentation.mjs";
+      if (/^\.\.\/\.\.\/state\/(mock_context|ai_chat_context|active_chat_context|conversation_context)$/.test(id)
+        || id === "../../../common/mojom") return "/work/harness/conversations.mjs";
+      if (id === "$web-common/locale" || id === "$web-common/useRoute"
+        || id === "@brave/nala/tokens/css/variables" || id === "./email_alias_limit_reached"
+        || id === "gen/brave/components/email_aliases/email_aliases.mojom-webui.js"
+        || id === "$test-utils/disable_custom_elements" || id === "./strings") return view;
+      const adapters = {
+        "./style.module.scss": "styles",
+        "$web-common/classnames": "classnames",
+        "styled-components": "styled",
+        "./styles/Col": "container",
+        "./styles/Row": "container",
+        "./styles/Description": "container",
+        "@brave/nala/react/button": "Button",
+        "@brave/nala/react/input": "Input",
+        "@brave/nala/react/icon": "Wrapper",
+        "@brave/nala/react/alert": "Wrapper",
+        "@brave/nala/react/buttonMenu": "Wrapper",
+        "@brave/nala/react/dialog": "Wrapper",
+        "@brave/nala/react/tooltip": "Wrapper",
+        "@brave/nala/react/progressRing": "Wrapper",
+      };
+      if (Object.hasOwn(adapters, id)) return "\0view:" + adapters[id];
+    },
+    load(id) {
+      if (id.startsWith("\0view:")) return 'export { ' + id.slice(6) + ' as default } from "/work/harness/presentation.mjs"';
+    },
+  }, {
     name: "wallet-link-fixtures",
     enforce: "pre",
     resolveId(id, importer) {

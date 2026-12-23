@@ -1,3 +1,5 @@
+import { probeJsCopy } from "./probes/copy-js.mjs";
+import { seedDesktopFixture } from "./probes/desktop-fixtures.mjs";
 import { desktopProbes } from "./probes/desktop-extra.mjs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,6 +22,7 @@ import { tabCycleMru, copyCleanSelection } from "./probes/shortcuts.mjs";
 
 const probes = {
   ...desktopProbes,
+  "copy-js": probeJsCopy,
   "conversion-patterns": probeConversionPatterns,
   "conversion-events": probeConversionEvents,
   "extracted-orders": probeExtractedOrders,
@@ -81,6 +84,8 @@ async function openBrowser(folder, options) {
     const text = await page.locator("body").innerText();
     const version = /\bBrave\s+(\d+\.\d+\.\d+)\s+Chromium:.*?\bnightly\b/i.exec(text);
     if (!version || "v" + version[1] !== options.version) throw new Error("Running Brave Nightly version mismatch. " + text.split("\n").find((line) => line.includes("Chromium:"))?.slice(0, 90));
+    const engine = /\bChromium:\s*(\d+\.\d+\.\d+\.\d+)\b/i.exec(text);
+    if (engine) options.onChromium?.(engine[1]);
     await page.close();
     return context;
   } catch (error) {
@@ -104,6 +109,7 @@ async function runGroup(options, specs, field, selection) {
   const results = {};
   try {
     if (options.fixture === "import") await seedImportSource(dir);
+    await seedDesktopFixture(dir, options.fixture);
     context = await openBrowser(dir, options);
     if (selection) {
       // Set one real brave://flags control, then confirm it persisted across

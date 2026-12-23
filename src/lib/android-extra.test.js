@@ -1,3 +1,4 @@
+import { aliasLayout, leoPdf, pdfResult, samplePdf } from "../../scripts/android/extra-probes.mjs";
 import { recipeFor } from "./test-plan.js";
 import { drawerLogo, storeOutcomes, webStore } from "../../scripts/android/extension-probes.mjs";
 
@@ -80,4 +81,53 @@ test("the channel logo needs a decoded light-theme resource displayed inside the
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test.each([
+  ["[AI Chat]: Extract text from uploaded PDFs on Android", "browser/android/ai_chat/PdfTextExtractorImpl.java", "android-leo-pdf"],
+  ['[Android] Title PWA install dialog "Add to Home screen"', "components/webapps/browser/android/android_webapps_strings_override.grd", "android-pwa-shortcut"],
+  ["Email aliases settings UI fixes for Android.", "components/email_aliases/resources/email_aliases_settings.html", "android-alias-layout"],
+])("new Android probes require matched intent and exact files for %s", (title, path, id) => {
+  expect(recipeFor({ title, file_paths: [path] })).toMatchObject({ id, platform: "Android" });
+  for (const mismatch of ["another/path.cc", path + ".old"]) {
+    expect(recipeFor({ title, file_paths: [mismatch] })).toBeNull();
+  }
+  expect(recipeFor({ title: title.replace("Android", "iOS"), file_paths: [path] })).toBeNull();
+  expect(recipeFor({ title: "Revert " + title, file_paths: [path] })).toBeNull();
+});
+
+test("the local PDF has valid object offsets and an exact byte comparison", () => {
+  const pdf = samplePdf();
+  const table = pdf.slice(Number(pdf.split("startxref\n")[1].split("\n")[0]));
+  expect(table.startsWith("xref\n0 6\n")).toBe(true);
+  for (const [i, line] of table.split("\n").slice(3, 8).entries()) {
+    expect(pdf.slice(Number(line.slice(0, 10)))).toMatch(new RegExp("^" + (i + 1) + " 0 obj"));
+  }
+  const file = { filename: "tracker-sample.pdf", data: Array.from(pdf, (c) => c.charCodeAt(0)), extractedText: "NightlyAttachment42" };
+  const probe = (value) => pdfResult({ __reactFiber$fixture: { return: { memoizedProps: { uploadedFiles: [value] } } } }, pdf);
+  expect(probe(file)).toBe("present");
+  expect(probe({ ...file, extractedText: undefined })).toBe("missing text");
+  expect(probe({ ...file, extractedText: pdf })).toBe("text mismatch");
+  expect(probe({ ...file, data: [...file.data.slice(0, -1), 0] })).toBe("byte mismatch");
+  expect(probe({ ...file, filename: "other.pdf" })).toBe("no file");
+  expect(pdfResult({}, pdf)).toBe("no component");
+});
+
+test("the PDF filename appearing alone does not prove extraction", async () => {
+  const chip = { count: async () => 0, waitFor: vi.fn(), evaluate: async () => "missing text" };
+  const input = { evaluate: vi.fn(), innerText: async () => "" };
+  expect(await leoPdf({ getByText: () => chip }, input)).toBe("inconclusive");
+  expect(chip.waitFor).toHaveBeenCalledWith(expect.objectContaining({ state: "visible" }));
+});
+
+test("signed-out alias layout requires a phone-sized viewport, real content and the mobile style", async () => {
+  const metrics = { width: 392, left: 0, right: 392, overflow: 0, heading: 20, padding: "0px", mobile: "20px" };
+  const read = (values) => aliasLayout({ url: () => "chrome://email-aliases/", goto: vi.fn(),
+    locator: () => ({ waitFor: vi.fn(), evaluate: () => ({ ...metrics, ...values }) }) });
+  expect(await read({})).toBe("present");
+  for (const issue of [{ width: 640 }, { overflow: 3 }, { heading: 0 }, { mobile: "" }, { padding: "20px" }]) {
+    expect(await read(issue)).toBe("inconclusive");
+  }
+  expect(await aliasLayout({ goto: async () => { throw new Error("net::ERR_INVALID_URL at chrome://email-aliases/"); } })).toBe("absent");
+  await expect(aliasLayout({ goto: async () => { throw new Error("Timed out"); } })).rejects.toThrow("Timed out");
 });

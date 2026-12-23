@@ -1,4 +1,12 @@
 export const desktopRecipes = [
+  ["recap-sharing", /^\[Brave Recap\] Use attributed download link in share text\.?$/i,
+    "browser/resources/brave_recap/components/share_slide.tsx", "Recap download attribution",
+    "With synthetic stats, both X and Reddit share buttons generated text with the attributed Brave download link. Clipboard writes and outgoing links were intercepted. Nothing was posted.",
+    { fixture: "recap-stats", flagId: "brave-recap", flag: "BraveRecap" }],
+  ["news-suggestions", /^\[Brave News\]:? Remove Suggestions\.?$/i,
+    "components/brave_news/browser/resources/customize/Discover.tsx", "News customization without Suggestions",
+    "With News preconfigured, Discover showed Channels without the Suggestions section or its labels. This checks the desktop Customize panel only, without live feed data.",
+    { fixture: "news-settings" }],
   ["sidebar-defaults", /^\[Sidebar\] Decouple SidebarService from the features it shows\.?$/i,
     "browser/ui/sidebar/profile_built_in_item_provider.cc", "Built-in sidebar order",
     "The fresh sidebar shows Leo AI, Brave Talk, Brave Wallet, Bookmarks and Reading List in order. Brave News is absent before opt-in.",

@@ -34,5 +34,18 @@
     "components/ai_chat/resources/leo_workspace/message_handler.ts": "85951bc37657d2abcb3770a9163d3e674c7d0bd6b7570ddcf85cf868bff5c97a",
     "components/ai_chat/resources/leo_workspace/pdf.test.ts": "9ffc97142c9586b0526faa448409c835f95abab1c4535e20d8bd9522770111d3",
     "components/ai_chat/resources/leo_workspace/pdf.ts": "e7ed2dbfeba64cb3f1d596d0d1d4e8f4b8f52ca0e905b4b237a846100631a09c"
+  },
+  "leo-history": {
+    "components/ai_chat/resources/page/components/conversations_list/index.test.tsx": "7774de1a7d1ef35244ee7507123e72f28370ba5ad5fde018ce3a0108bc551c5e",
+    "components/ai_chat/resources/page/components/conversations_list/index.tsx": "c4638f10b5604dbb6391c5c49fa8b098dcebbc6007fc361deea7de5ed2aff94d",
+    "components/ai_chat/resources/common/conversation_history_utils.ts": "257962921811fe2c32c38cef7c6df3190c9a54f702f0ce36d20d84b6def35684"
+  },
+  "aliases-list": {
+    "components/email_aliases/resources/tests/email_aliases_list.test.tsx": "8f7e4450a60de45ac89292dc46a9b2c737eb89d474583828d2fea41528b4266b",
+    "components/email_aliases/resources/content/email_aliases_list.tsx": "c8ee4f6ed1575bef9dae00688be573a7cc65684e5b09b42744fe37a9f767a76d",
+    "components/email_aliases/resources/content/email_aliases_item.tsx": "438b7a3052d9f0842950fddb5b2ef2a581efbc8320cedbd3558cf51c6e0474f1",
+    "components/email_aliases/resources/content/email_aliases_modal.tsx": "46ae7db94ddf44f891cc55b109849dc2b9b0f66968760bea484226cfdae8463e",
+    "components/email_aliases/resources/tests/test_utils.ts": "454042d0fded790ea9e2c628be87eb70ecbbbcd8b4bee881ecbd0087a38d1820",
+    "components/email_aliases/resources/content/on_enter_key.ts": "7bc89b59be06e4dc032d75f8dc042a4a10d633baf9127080b6e72ed674afe14a"
   }
 }

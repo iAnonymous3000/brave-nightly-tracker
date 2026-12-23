@@ -24,7 +24,8 @@ if (process.env.GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker"
 
 const cases = buildTestPlan(current.prs);
 const desktop = cases.filter((spec) => spec.platform === "Linux");
-const observed = await runProbes({ executable, version: release.version }, [...PROBES, ...desktop]);
+const chromium = new Set();
+const observed = await runProbes({ executable, version: release.version, onChromium: (v) => chromium.add(v) }, [...PROBES, ...desktop]);
 const results = observed.slice(0, PROBES.length);
 let android = null;
 const mobile = cases.filter((spec) => spec.platform === "Android");
@@ -47,6 +48,7 @@ const generated = cases.map((spec) => {
   };
 });
 const runtime = {
+  ...(chromium.size === 1 ? { chromium_version: [...chromium][0] } : {}),
   schema: 2, generated, android, version: release.version, tag_sha: release.tag_sha, browser_sha: release.browser_sha,
   batch_id: current.batch_id, platform: "Linux", arch: "x64", profile: "fresh-en-US",
   run_id: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,

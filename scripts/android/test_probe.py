@@ -185,6 +185,28 @@ class AndroidChecks(unittest.TestCase):
                 probe.inspect_settings(settings, {"android-lock-search"})
             self.assertEqual("android-lock-search" in probe.observed, bool(results))
 
+    def test_install_dialog_uses_its_own_label_and_never_taps_a_choice(self):
+        browser = ui(element("tracker.invalid", resource="url_bar"))
+        menu = ui("New tab", "Add to Home screen")
+        for sheet, expected in (
+            (menu, "inconclusive"),
+            (ui("Add to Home screen"), "inconclusive"),
+            (ui("Add to home screen", "Shortcuts open in Brave"), "inconclusive"),
+            (ui("Add to Home screen", "Shortcuts open in Brave"), "present"),
+        ):
+            self.shell.reset_mock()
+            with patch.object(probe, "open_menu", return_value=menu), patch.object(probe, "screen", return_value=sheet):
+                self.assertEqual(probe.install_sheet(browser), expected)
+            self.assertEqual([call.args for call in self.shell.call_args_list],
+                             [("input", "tap", 347, 495), ("input", "keyevent", "BACK")])
+
+    def test_unrelated_install_page_never_triggers_a_menu(self):
+        with patch.object(probe, "open_menu") as menu:
+            for address in ("tracker.invalid.example", "brave://flags", "tracker.invalid/path"):
+                self.assertEqual(probe.install_sheet(ui(element(address, resource="url_bar"))), "inconclusive")
+            menu.assert_not_called()
+        self.shell.assert_not_called()
+
     def test_menu_must_be_loaded_and_enabled(self):
         menus = [(ui("Settings", element("Extensions", enabled=False)), "absent"),
                  (ui("New tab", "Settings"), "absent"), (ui("Settings"), "inconclusive"),

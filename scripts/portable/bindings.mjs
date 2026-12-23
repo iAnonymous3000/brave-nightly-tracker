@@ -14,3 +14,4 @@ export const kDownloadWorkspaceRequest = "DOWNLOAD_WORKSPACE";
 export const kDownloadWorkspaceResponse = "DOWNLOAD_WORKSPACE_RESPONSE";
 export const readFile = unavailable;
 export const zipWorkspace = unavailable;
+export const ContentType = { Workspace: 1 };

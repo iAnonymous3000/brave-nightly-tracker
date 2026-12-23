@@ -6,6 +6,7 @@ import { isTimestampString } from "./pr-evidence.js";
 // may be pinned dependencies but never select a suite by themselves.
 const rewards = "components/brave_rewards/resources/rewards_page/webui/";
 const leo = "components/ai_chat/resources/";
+const aliases = "components/email_aliases/resources/";
 const wallet = "components/brave_wallet_ui/";
 export const portableSuites = [
   {
@@ -55,6 +56,18 @@ export const portableSuites = [
     implementations: [leo + "leo_workspace/pdf.ts"],
     description: "Tests exercise PDF requests, responses and buffer handling with mocked browser services. No real PDF extraction was performed.",
     tests: { [leo + "leo_workspace/pdf.test.ts"]: 16 },
+  },
+  {
+    suite: "leo-history", title: "Leo conversation history",
+    implementations: [leo + "page/components/conversations_list/index.tsx"],
+    description: "The history list filters conversations and shows status indicators when it covers the open chat. Tests use synthetic conversation data and stand-ins for browser controls. No live chat was used.",
+    tests: { [leo + "page/components/conversations_list/index.test.tsx"]: 30 },
+  },
+  {
+    suite: "aliases-list", title: "Email alias list",
+    implementations: [aliases + "content/email_aliases_list.tsx"],
+    description: "The list places the create button before or after aliases according to a simulated mobile setting and opens dialogs with sample data. Device layout and live account changes are untested.",
+    tests: { [aliases + "tests/email_aliases_list.test.tsx"]: 7 },
   },
 ];
 
