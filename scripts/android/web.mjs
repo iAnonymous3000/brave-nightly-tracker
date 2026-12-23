@@ -237,22 +237,6 @@ try {
     }
   }
   const groups = [recap, extensions, aliases].filter((id) => results.some((item) => item.flag_id === id));
-  if (checks.has("android-pwa-shortcut")) {
-    try {
-      const url = "https://tracker.invalid/";
-      await page.route(url, (route) => route.fulfill({
-        contentType: "text/html", body: "<!doctype html><title>Offline install fixture</title><p>Test</p>",
-      }));
-      await page.goto(url);
-      if (page.url() !== url || await page.title() !== "Offline install fixture") throw new Error("No local install fixture");
-      const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--install-sheet"],
-        { timeout: 45000, encoding: "utf8" });
-      console.log("Install fixture", output.slice(-3600));
-      if (/^INSTALL present$/m.test(output)) record("android-pwa-shortcut", "baseline", "present");
-    } catch (error) {
-      diagnostic(error);
-    }
-  }
   for (const id of groups) {
     try {
       await flag(id, "Default");
@@ -270,6 +254,39 @@ try {
       await exercise(id, arm);
     }
     if (id !== groups.at(-1) || checks.has("android-recent-search")) await switchFlag(id, previous, "Default");
+  }
+  if (checks.has("android-pwa-shortcut")) {
+    try {
+      const url = "https://tracker.invalid/";
+      // Supply an icon and manifest locally. Leave Playwright's event loop
+      // free to answer installability requests during native UI inspection.
+      await page.route(url, (route) => route.fulfill({
+        contentType: "text/html", body: `<!doctype html><title>Offline install fixture</title>
+          <meta name="viewport" content="width=device-width,initial-scale=1">
+          <p>Offline install test</p><script>
+            const icon = document.createElement("canvas");
+            icon.width = icon.height = 512;
+            icon.getContext("2d").fillRect(0, 0, 512, 512);
+            const src = icon.toDataURL("image/png");
+            const manifest = {name: "Offline install fixture", short_name: "Fixture",
+              start_url: location.href, display: "standalone", icons: [{src, sizes:"512x512", type:"image/png"}]};
+            for (const [rel, href] of [["icon",src],["manifest","data:application/manifest+json,"+encodeURIComponent(JSON.stringify(manifest))]]) {
+              const link = document.createElement("link");
+              link.rel = rel;
+              link.href = href;
+              document.head.append(link);
+            }
+          </script>`,
+      }));
+      await page.goto(url);
+      if (page.url() !== url || await page.title() !== "Offline install fixture") throw new Error("No local install fixture");
+      const { stdout: output } = await promisify(execFile)("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--install-sheet"],
+        { timeout: 65000, encoding: "utf8" });
+      console.log("Install fixture", output.slice(-3600));
+      if (/^INSTALL present$/m.test(output)) record("android-pwa-shortcut", "baseline", "present");
+    } catch (error) {
+      diagnostic(error);
+    }
   }
   // Last so the changed default search engine cannot affect other tests.
   if (checks.has("android-recent-search")) {

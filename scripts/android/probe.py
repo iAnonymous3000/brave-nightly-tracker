@@ -368,6 +368,7 @@ def install_sheet(ui):
     if not shows_fixture(ui, r"tracker[.]invalid/?"):
         return "inconclusive"
     menu = open_menu(ui)
+    dismiss = True
     try:
         if menu.find("settings|history|bookmarks|new tab") is None:
             return "inconclusive"
@@ -378,7 +379,14 @@ def install_sheet(ui):
         if (entry is None or not any("Install and create shortcut" in labels(n) for n in entry.iter())
                 or not menu.tap(entry)):
             return "inconclusive"
-        sheet = screen("install sheet")
+        # A transient page frame while the sheet is opening is common.
+        # BACK on the bare page navigates away and can interrupt later tests.
+        for _ in range(4):
+            sheet = screen("install sheet")
+            dismiss = not shows_fixture(sheet, r"tracker[.]invalid/?") or sheet.find(
+                "Add to Home screen|Shortcuts open in Brave|Choose how to add the app to the home screen") is not None
+            if dismiss:
+                break
         # Require sheet-specific supporting copy and the exact
         # capitalization of the shortcut option. Never select it.
         if ("Add to Home screen" in sheet.words
@@ -387,7 +395,8 @@ def install_sheet(ui):
             return "present"
         return "inconclusive"
     finally:
-        shell("input", "keyevent", "BACK")
+        if dismiss:
+            shell("input", "keyevent", "BACK")
 
 
 def extension_menu(flags):

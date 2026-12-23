@@ -220,6 +220,18 @@ class AndroidChecks(unittest.TestCase):
             self.assertEqual([call.args for call in self.shell.call_args_list],
                              [("input", "tap", 347, 495), ("input", "keyevent", "BACK")])
 
+    def test_install_waits_through_an_intermediate_page_without_navigating_back(self):
+        browser = ui(element("tracker.invalid", resource="url_bar"))
+        menu = ui("Settings", element("Install and create shortcut", resource="universal_install"))
+        sheet = ui("Add to Home screen", "Shortcuts open in Brave")
+        with patch.object(probe, "open_menu", return_value=menu):
+            with patch.object(probe, "screen", side_effect=[browser, browser, sheet]):
+                self.assertEqual(probe.install_sheet(browser), "present")
+            self.shell.reset_mock()
+            with patch.object(probe, "screen", return_value=browser):
+                self.assertEqual(probe.install_sheet(browser), "inconclusive")
+            self.shell.assert_called_once_with("input", "tap", 347, 495)
+
     def test_unrelated_install_page_never_triggers_a_menu(self):
         with patch.object(probe, "open_menu") as menu:
             for address in ("tracker.invalid.example", "brave://flags", "tracker.invalid/path"):
