@@ -14,17 +14,39 @@ const targets = {
   Windows: { archive: "win32-x64", executable: "brave.exe" },
 };
 
-// Public API only. No authenticated download and no channel installer.
-// The publisher independently repeats this lookup before accepting reports.
-export async function platformAsset(snapshot, platform, fetchImpl = fetch) {
+// Only the metadata job gets an ephemeral read-only workflow token.
+// Pass fixed public fields to both consumers. No API headers, signed URLs,
+// runner credentials or unreviewed asset paths go into the job output.
+export async function fetchPlatformMetadata(snapshot, token, fetchImpl = fetch) {
+  if (!token) throw new Error("Missing release lookup credential.");
+  const { version } = snapshotRelease(snapshot);
+  const response = await fetchImpl(api + version, {
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
+    redirect: "error", signal: AbortSignal.timeout(30_000),
+  });
+  if (response.status !== 200) throw new Error("Public release metadata unavailable. HTTP " + response.status);
+  const data = await response.json();
+  const assets = Object.keys(targets).map((platform) => {
+    const asset = platformAsset(snapshot, platform, data);
+    return {
+      name: asset.asset_url.split("/").at(-1), browser_download_url: asset.asset_url, state: "uploaded",
+      size: asset.size, digest: "sha256:" + asset.sha256,
+    };
+  });
+  return {
+    batch_id: snapshot.batch_id, draft: false, name: data.name.trim(), tag_name: version,
+    html_url: data.html_url, published_at: data.published_at, assets,
+  };
+}
+
+// Both the test and the publication job independently recheck this metadata
+// against a fresh scan-data checkout, including the exact package URLs.
+export function platformAsset(snapshot, platform, data) {
   const release = snapshotRelease(snapshot);
   const proof = snapshot.prs.map(verifiedBuildEvidence).find((proof) =>
     proof?.status === "included" && proof.release_platforms?.includes(platform));
   if (!Object.hasOwn(targets, platform) || !proof) throw new Error("No included merge on this platform.");
   const { version, release_url, published_at } = release;
-  const response = await fetchImpl(api + version, { redirect: "error", signal: AbortSignal.timeout(30_000) });
-  if (response.status !== 200) throw new Error("Public release metadata unavailable.");
-  const data = await response.json();
   const match = /^Nightly (v\d+\.\d+\.\d+) \(Chromium (\d+\.\d+\.\d+\.\d+)\)$/.exec(data.name?.trim());
   if (data.draft !== false || data.tag_name !== version || data.html_url !== release_url
     || data.published_at !== published_at || match?.[1] !== version || !Array.isArray(data.assets)) {

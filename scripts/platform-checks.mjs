@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
 import { readPlatformReport, PLATFORM_ARCH } from "../src/lib/platform-report.js";
-import { extractPlatformAsset, platformAsset } from "./platform-package.mjs";
+import { extractPlatformAsset, fetchPlatformMetadata, platformAsset } from "./platform-package.mjs";
 
 const { GITHUB_REPOSITORY, RUNNER_ENVIRONMENT, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_REF } = process.env;
 const state = "scan/data/scheduled-scan-state.json";
@@ -16,10 +16,10 @@ function validate(raw, asset, snapshot) {
   return report;
 }
 
-async function check(snapshot) {
+async function check(snapshot, metadata) {
   const platform = { win32: "Windows", darwin: "macOS" }[process.platform];
   if (!platform || process.arch !== PLATFORM_ARCH[platform]) throw new Error("Wrong runner for desktop checks.");
-  const asset = await platformAsset(snapshot, platform);
+  const asset = platformAsset(snapshot, platform, metadata);
   const directory = await mkdtemp(join(await realpath(process.env.RUNNER_TEMP), "desktop-nightly-"));
   try {
     const executable = await extractPlatformAsset(directory, asset);
@@ -40,15 +40,15 @@ async function check(snapshot) {
 }
 
 // The publication job runs the validator from the workflow revision without
-// npm packages. Compare against a fresh scan-data checkout and release lookup.
+// npm packages. Compare against a fresh scan-data checkout and the read-only release lookup.
 // Never execute files or copy arbitrary artifact contents into the data branch.
-async function collect(snapshot) {
+async function collect(snapshot, metadata) {
   if (GITHUB_REF !== "refs/heads/main") throw new Error("Publication is restricted to main.");
   const output = [];
   for (const platform of Object.keys(PLATFORM_ARCH)) {
     const source = join("incoming", "platform-checks-" + platform, "platform-report.json");
     const raw = JSON.parse(await readFile(source, "utf8"));
-    const report = validate(raw, await platformAsset(snapshot, platform), snapshot);
+    const report = validate(raw, platformAsset(snapshot, platform, metadata), snapshot);
     if (report.checks.some((row) => row.status === "inconclusive")) throw new Error("Incomplete platform run.");
     output.push(raw);
   }
@@ -63,6 +63,13 @@ if (GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker" || RUNNER_ENVIR
   throw new Error("Use the project's hosted platform workflow.");
 }
 const snapshot = buildQueueSnapshot(JSON.parse(await readFile(state, "utf8")));
-if (process.argv[2] === "collect") await collect(snapshot);
-else if (process.argv[2] === "check") await check(snapshot);
-else throw new Error("Expected check or collect.");
+if (process.argv[2] === "resolve") {
+  const metadata = await fetchPlatformMetadata(snapshot, process.env.GITHUB_TOKEN);
+  await appendFile(process.env.GITHUB_OUTPUT, "metadata=" + JSON.stringify(metadata) + "\n");
+} else {
+  const metadata = JSON.parse(process.env.PLATFORM_METADATA);
+  if (metadata.batch_id !== snapshot.batch_id) throw new Error("The scan has advanced since release lookup.");
+  if (process.argv[2] === "collect") await collect(snapshot, metadata);
+  else if (process.argv[2] === "check") await check(snapshot, metadata);
+  else throw new Error("Expected resolve, check or collect.");
+}
