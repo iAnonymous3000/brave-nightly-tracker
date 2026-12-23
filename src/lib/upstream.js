@@ -15,6 +15,13 @@ function validNames(list, total) {
     && list.every((name) => typeof name === "string" && /^[a-zA-Z0-9_ .:/()-]{1,110}$/.test(name));
 }
 
+// Both source checks finish before the browser report is signed off.
+export function sameScanReport(raw, runtime) {
+  return raw?.run_id === runtime?.run_id && raw?.attempt === runtime?.attempt
+    && isTimestampString(raw?.checked_at) && isTimestampString(runtime?.checked_at)
+    && Date.parse(raw.checked_at) <= Date.parse(runtime.checked_at) ? raw : null;
+}
+
 export function upstreamTargets(prs) {
   return prs.filter((row) => verifiedBuildEvidence(row)?.status === "included")
     .sort((a, b) => b.pr_number - a.pr_number).slice(0, 400);

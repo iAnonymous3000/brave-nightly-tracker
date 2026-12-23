@@ -120,6 +120,10 @@ test("monitor and UI do not combine receipts from different runs", async () => {
   expect(health().status).toBe("passed");
   expect(views().upstream.matched).toBe(1);
   expect(views().counts.untested).toBe(1);
+  snapshot.runtime_report.checked_at = new Date(now - 1).toISOString();
+  expect(health().status).toBe("invalid");
+  expect(views().upstream).toBeNull();
+  snapshot.runtime_report.checked_at = report.checked_at;
   snapshot.runtime_report.attempt = "3";
   expect(health().status).toBe("invalid");
   expect(views().upstream).toBeNull();

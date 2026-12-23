@@ -226,3 +226,15 @@ test("a check cannot inherit a prior outcome if its conditions change", () => {
     expect(testBinding({ ...spec, ...change })).not.toBe(testBinding(spec));
   }
 });
+
+test("check related Android store behavior without attributing extra results to the matching PR", () => {
+  const row = labelPr({ title: '[Android] Relabel Chrome Web Store buttons as "Brave"',
+    file_paths: ["browser/extensions/android/web_store_desktop_mode_tab_helper.cc"] });
+  row.build_evidence = { ...row.build_evidence, release_platforms: ["Android"] };
+  const plan = buildTestPlan([row]);
+  expect(plan.map((item) => item.id)).toEqual([
+    "android-extension-store-labels", "android-extension-logo", "android-extension-store-ua",
+  ]);
+  expect(plan.map((item) => Object.keys(item.merges))).toEqual([["70891"], [], []]);
+  expect(buildTestPlan([{ ...row, title: "Revert Android extension change" }])).toEqual([]);
+});

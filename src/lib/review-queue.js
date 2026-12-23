@@ -1,4 +1,4 @@
-import { readUpstreamReport } from "./upstream.js";
+import { readUpstreamReport, sameScanReport } from "./upstream.js";
 import { readPortableReport } from "./portable.js";
 import { publishedTestInputs } from "./test-plan.js";
 import {
@@ -133,8 +133,7 @@ export function reviewViews(records, coverage, now = new Date()) {
     ? readRuntimeReport(coverage?.runtime, proof, coverage?.batchId, now, validInputs ? inputs : recent) : null;
   const batch = { prs: recent, batch_id: coverage?.batchId };
   // Never combine independent runs, even if both inspected the same tag.
-  const forRun = (raw) => raw?.run_id === coverage?.runtime?.run_id
-    && raw?.attempt === coverage?.runtime?.attempt && raw?.checked_at <= coverage?.runtime?.checked_at ? raw : null;
+  const forRun = (raw) => sameScanReport(raw, coverage?.runtime);
   const upstream = readUpstreamReport(forRun(coverage?.upstream), batch, now);
   const portable = readPortableReport(forRun(coverage?.portable), batch, now);
   const byNumber = new Map(upstream?.results.map((r) => [r.pr, r]));

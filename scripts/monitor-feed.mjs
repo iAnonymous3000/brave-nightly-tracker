@@ -1,4 +1,4 @@
-import { readUpstreamReport } from "../src/lib/upstream.js";
+import { readUpstreamReport, sameScanReport } from "../src/lib/upstream.js";
 import { readPortableReport } from "../src/lib/portable.js";
 import { isDeepStrictEqual } from "node:util";
 import { buildTestPlan } from "../src/lib/test-plan.js";
@@ -19,10 +19,10 @@ const MIN_ELIGIBLE = 5;
 
 export function upstreamHealth(snapshot, now) {
   if (snapshot?.runtime_report?.schema !== 2 && !snapshot?.upstream_report && !snapshot?.portable_report) return null;
-  const source = readUpstreamReport(snapshot?.upstream_report, snapshot, now);
-  const components = readPortableReport(snapshot?.portable_report, snapshot, now);
-  if (!source || !components || [source, components].some((item) => !item.runUrl.endsWith(
-    "/runs/" + snapshot.runtime_report?.run_id + "/attempts/" + snapshot.runtime_report?.attempt))) {
+  const forRun = (raw) => sameScanReport(raw, snapshot.runtime_report);
+  const source = readUpstreamReport(forRun(snapshot.upstream_report), snapshot, now);
+  const components = readPortableReport(forRun(snapshot.portable_report), snapshot, now);
+  if (!source || !components) {
     return { status: "invalid", reason: "Missing, expired or mismatched upstream reports." };
   }
   const suites = [...new Map(components.results.map((item) => [item.suite, item])).values()];

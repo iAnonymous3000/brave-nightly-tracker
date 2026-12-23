@@ -99,3 +99,16 @@ test("the reviewed catalog pins all test files, their implementation files and d
     }
   }
 });
+
+test("PRs selecting a shared suite must report the same result", () => {
+  const { snapshot, row, raw, read } = sample();
+  const merge = "d".repeat(40);
+  snapshot.prs.push({ ...row, pr_number: 90, merge_commit_sha: merge,
+    build_evidence: { ...row.build_evidence, merge_sha: merge } });
+  raw.results.push({ ...raw.results[0], pr_number: 90, merge_sha: merge });
+  expect(read().results).toHaveLength(2);
+  Object.assign(raw.results[0], { status: "failed", passed: 0 });
+  expect(read()).toBeNull();
+  Object.assign(raw.results[1], { status: "failed", passed: 2 });
+  expect(read()).toBeNull();
+});

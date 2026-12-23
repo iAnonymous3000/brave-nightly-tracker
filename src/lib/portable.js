@@ -93,6 +93,7 @@ export function readPortableReport(raw, snapshot, now = new Date()) {
   const plan = portablePlan(snapshot.prs);
   if (raw.results.length !== plan.length) return null;
   const results = [];
+  const bySuite = new Map();
   for (const [index, spec] of plan.entries()) {
     const item = raw.results[index];
     if (!item || Object.entries(spec).some(([key, value]) => item[key] !== value)
@@ -100,6 +101,10 @@ export function readPortableReport(raw, snapshot, now = new Date()) {
       || !Number.isInteger(item.passed) || item.passed < 0 || item.passed > spec.total
       || (item.status === "passed") !== (item.passed === spec.total)
       || (["changed", "unavailable"].includes(item.status) && item.passed !== 0)) return null;
+    // Each suite is run once per release even if several PRs select it.
+    const existing = bySuite.get(spec.suite);
+    if (existing && (existing.status !== item.status || existing.passed !== item.passed)) return null;
+    bySuite.set(spec.suite, item);
     const { title, description, tests } = portableSuites.find((entry) => entry.suite === spec.suite);
     results.push({ ...spec, status: item.status, passed: item.passed, title, testPaths: Object.keys(tests),
       description: item.status === "passed" ? description : ({

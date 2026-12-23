@@ -199,6 +199,15 @@ export function buildTestPlan(prs) {
     }
     cases.get(id).merges[pr.pr_number] = proof.merge_sha;
   }
+  // The mobile extensions fixture already exercises all three flag states.
+  // Keep checking the coupled store and drawer behavior while this surface
+  // is active, without attributing a companion observation to another PR.
+  if ([...cases.keys()].some((id) => id.startsWith("android-extension-"))) {
+    for (const [id, , , title, description, options] of androidRecipes) {
+      if (!id.startsWith("android-extension-") || cases.has(id) || cases.size >= MAX_GENERATED) continue;
+      cases.set(id, { id, action: id, title, description, ...options, merges: {} });
+    }
+  }
   return [...cases.values()];
 }
 
