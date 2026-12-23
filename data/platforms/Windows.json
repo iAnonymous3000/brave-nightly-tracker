@@ -1,0 +1,106 @@
+{
+  "schema": 2,
+  "platform": "Windows",
+  "arch": "x64",
+  "batch_id": "brave/brave-core:v1:2026-12-10T00:00:00.000Z..2026-12-23T03:44:39.473Z",
+  "version": "v1.104.17",
+  "tag_sha": "0848544c9850a7bf209979cbfba6500ad8b33515",
+  "browser_sha": "867ccbbbcfee883b916772c2297e3089f436d38c",
+  "chromium_version": "160.0.8195.60",
+  "checked_at": "2026-12-23T03:59:17.335Z",
+  "run_id": "51242461854",
+  "attempt": "1",
+  "sha256": "b1b1b240cf529b844da29cade9bedf84a173c3a81e347a2ab81b6a8ec3b5b44b",
+  "results": [
+    {
+      "id": "welcome",
+      "binding": "[3,\"1\",\"welcome\",\"[1,\\\"welcome\\\",\\\"Windows\\\",{\\\"42532\\\":\\\"9b8ea1a07cdb50cdd06693e9f58577743a4eddf2\\\"},null,null,null,null,false,false,false,false]\",\"Redesigned Welcome page\",\"Opening brave://welcome shows the new first screen and its actions. Automatic first-run launch is untested.\",null]",
+      "locale": "en-US",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    },
+    {
+      "id": "shields",
+      "binding": "[3,\"1\",\"shields\",\"[1,\\\"shields\\\",\\\"Windows\\\",{\\\"42557\\\":\\\"6402e1fc161d817f8640263658846df57675fa7d\\\"},null,null,null,null,false,false,false,false]\",\"Cookie exceptions link to Shields\",\"The cookie exceptions link opens Shields status and displays both the Shields Up and Shields Down lists.\",null]",
+      "locale": "en-US",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    },
+    {
+      "id": "site-list",
+      "binding": "[3,\"1\",\"site-list\",\"[1,\\\"site-list\\\",\\\"Windows\\\",{\\\"42556\\\":\\\"9919922e3b0da570b57f084346f2c567ef9ac7a8\\\"},null,null,null,null,false,false,false,false]\",\"Site exception buttons\",\"The four Add buttons in JavaScript and pop-up exceptions align with the right edges of their list headers.\",null]",
+      "locale": "en-US",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    },
+    {
+      "id": "pinned-tabs",
+      "binding": "[3,\"1\",\"pinned-tabs\",\"[1,\\\"pinned-tabs\\\",\\\"Windows\\\",{\\\"42842\\\":\\\"7fee0478a62684f38274de997246759e8ed88365\\\",\\\"42889\\\":\\\"a52aa49736e3e2f1ca5767ed83683fe3fff807c3\\\"},null,null,\\\"brave-shared-pinned-tabs\\\",null,true,false,false,false]\",\"Shared pinned tabs switch\",\"The switch under Appearance → Tabs saves both choices across reloads. PR #42889 changed the initial preference to off after #42842.\",\"BraveSharedPinnedTabs\"]",
+      "locale": "en-US",
+      "flag_id": "brave-shared-pinned-tabs",
+      "baseline": "present",
+      "positive": "present",
+      "negative": "absent",
+      "enabled": false
+    },
+    {
+      "id": "recap-menu",
+      "binding": "[3,\"1\",\"recap-menu\",\"[1,\\\"recap-menu\\\",\\\"Windows\\\",{\\\"42698\\\":\\\"ebe51e0b42afd080cfd166433da9387c5c201687\\\"},null,null,\\\"brave-recap\\\",null,false,false,false,false]\",\"Brave Recap in the new tab menu\",\"On a new tab, choosing “Launch Brave recap” in the Stats menu opens the Recap page. The promotional card is untested.\",\"BraveRecap\"]",
+      "locale": "en-US",
+      "flag_id": "brave-recap",
+      "baseline": "absent",
+      "positive": "present",
+      "negative": "absent",
+      "enabled": null
+    },
+    {
+      "id": "recap-layout",
+      "binding": "[3,\"1\",\"recap-layout\",\"[1,\\\"recap-layout\\\",\\\"Windows\\\",{\\\"42849\\\":\\\"4e4ddfa08d7efd6c067b53f0a46e867d84c8c9d1\\\"},null,null,\\\"brave-recap\\\",null,false,false,false,false]\",\"Wide Recap card in short windows\",\"The desktop Recap card scales to fit a 1200 × 400 viewport.\",\"BraveRecap\"]",
+      "locale": "en-US",
+      "flag_id": "brave-recap",
+      "baseline": "absent",
+      "positive": "present",
+      "negative": "absent",
+      "enabled": null
+    },
+    {
+      "id": "welcome-fr-FR",
+      "binding": "[3,\"1\",\"welcome\",\"[1,\\\"welcome-fr-FR\\\",\\\"Windows\\\",{\\\"42532\\\":\\\"9b8ea1a07cdb50cdd06693e9f58577743a4eddf2\\\"},null,null,null,null,false,false,false,false]\",\"Redesigned Welcome page\",\"Opening brave://welcome shows the new first screen and its actions. Automatic first-run launch is untested.\",null]",
+      "locale": "fr-FR",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    },
+    {
+      "id": "shields-fr-FR",
+      "binding": "[3,\"1\",\"shields\",\"[1,\\\"shields-fr-FR\\\",\\\"Windows\\\",{\\\"42557\\\":\\\"6402e1fc161d817f8640263658846df57675fa7d\\\"},null,null,null,null,false,false,false,false]\",\"Cookie exceptions link to Shields\",\"The cookie exceptions link opens Shields status and displays both the Shields Up and Shields Down lists.\",null]",
+      "locale": "fr-FR",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    },
+    {
+      "id": "site-list-fr-FR",
+      "binding": "[3,\"1\",\"site-list\",\"[1,\\\"site-list-fr-FR\\\",\\\"Windows\\\",{\\\"42556\\\":\\\"9919922e3b0da570b57f084346f2c567ef9ac7a8\\\"},null,null,null,null,false,false,false,false]\",\"Site exception buttons\",\"The four Add buttons in JavaScript and pop-up exceptions align with the right edges of their list headers.\",null]",
+      "locale": "fr-FR",
+      "flag_id": null,
+      "baseline": "present",
+      "positive": null,
+      "negative": null,
+      "enabled": null
+    }
+  ]
+}
