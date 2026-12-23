@@ -6,36 +6,24 @@ import { parseArgs } from "node:util";
 import { groupChanges, hasRevert } from "../../src/lib/editorial.js";
 import { snapshotRelease } from "../../src/lib/nightly-release.js";
 import { readUpstreamReport, upstreamTargets } from "../../src/lib/upstream.js";
+import { download } from "../native/release-input.mjs";
 import { sourceRules } from "./rules.mjs";
 
 const maxFile = 1024 * 1024;
 const sha = (algorithm, bytes) => createHash(algorithm).update(bytes).digest("hex");
 
-async function releaseFile(tag, path, expected, fetchImpl) {
+async function releaseFile(tag, path, expected, read) {
   if (path.length > 300 || !path.split("/").every((part) => /^[\w.+-]+$/.test(part) && part !== "." && part !== "..")) return;
-  const response = await fetchImpl("https://raw.githubusercontent.com/brave/brave-core/" + tag + "/" + path, {
-    redirect: "error", credentials: "omit", signal: AbortSignal.timeout(10000),
-  });
-  if (response.status !== 200 || response.redirected || !response.body || Number(response.headers.get("content-length")) > maxFile) {
-    await response.body?.cancel();
-    return;
-  }
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of response.body) {
-    size += chunk.length;
-    if (size > maxFile) return;
-    chunks.push(chunk);
-  }
-  if (!size) return;
-  const bytes = Buffer.concat(chunks);
+  const url = "https://raw.githubusercontent.com/brave/brave-core/" + tag + "/" + path;
+  const bytes = await read(url, maxFile);
+  const size = bytes.length;
   const blob = sha("sha1", Buffer.concat([Buffer.from("blob " + size + "\0"), bytes]));
   if (expected && expected !== blob) return;
   const text = new TextDecoder("utf8", { fatal: true }).decode(bytes);
   return { text, receipt: { path, blob, sha256: sha("sha256", bytes) } };
 }
 
-export async function inspectSources(snapshot, upstream, fetchImpl = fetch) {
+export async function inspectSources(snapshot, upstream, read = download) {
   const { tag_sha, browser_sha, version } = snapshotRelease(snapshot);
   const receipt = snapshot.upstream_report;
   if (!readUpstreamReport(upstream, snapshot) || !readUpstreamReport(receipt, snapshot) || receipt.run_id !== upstream.run_id
@@ -71,14 +59,14 @@ export async function inspectSources(snapshot, upstream, fetchImpl = fetch) {
   // Share files between merges and cap network use, including on large rolls.
   const paths = [...new Set(tasks.flatMap((task) => task.paths))];
   const pending = paths.slice(0, 300), loaded = new Map();
-  const deadline = Date.now() + 120000;
+  const deadline = Date.now() + 240000;
   let requests = 0;
   async function worker() {
     while (pending.length && Date.now() < deadline) {
       const path = pending.shift();
       requests++;
       try {
-        const file = await releaseFile(tag_sha, path, expected.get(path), fetchImpl);
+        const file = await releaseFile(tag_sha, path, expected.get(path), read);
         if (file) loaded.set(path, file);
       } catch { /* Keep unavailable data separate from a failed assertion. */ }
     }

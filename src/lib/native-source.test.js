@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { batch, now } from "../../tests/e2e/feed.js";
 import { sourceRules } from "../../scripts/native-source/rules.mjs";
+import { releaseReader } from "../../scripts/native/release-input.mjs";
 import { inspectSources } from "../../scripts/native-source/check.mjs";
 import { sourceSample } from "./release-checks.js";
 
@@ -27,7 +28,9 @@ function setup() {
   };
   snapshot.upstream_report = structuredClone(report);
   const fetchImpl = vi.fn(async (url) => new Response(content[url.split("/").slice(6).join("/")]));
-  return { snapshot, pr, report, fetchImpl, run: () => inspectSources(snapshot, report, fetchImpl) };
+  let clock = 0;
+  const read = releaseReader({ request: fetchImpl, now: () => clock, wait: async (ms) => { clock += ms; } });
+  return { snapshot, pr, report, fetchImpl, run: () => inspectSources(snapshot, report, read) };
 }
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now); });
@@ -70,7 +73,7 @@ test("partial records and reverts do not receive source checks", async () => {
 test.each(["missing", "mismatched", "oversize", "bad bytes"])("a %s release file is unavailable, never a positive result", async (kind) => {
   const { fetchImpl, run } = setup();
   fetchImpl.mockImplementationOnce(async () => {
-    if (kind === "missing") throw new Error("diagnostic private detail");
+    if (kind === "missing") return new Response("diagnostic private detail", { status: 404 });
     if (kind === "oversize") return new Response("a".repeat(1024 * 1024 + 1));
     if (kind === "bad bytes") return new Response(new Uint8Array([255]));
     return new Response(content[schema] + "\n");

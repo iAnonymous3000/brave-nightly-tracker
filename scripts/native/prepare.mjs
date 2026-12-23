@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
-import { setTimeout as pause } from "node:timers/promises";
+import { download } from "./release-input.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { googleTestRunners } from "../../src/lib/native-evidence.js";
 import { checkCompatibility } from "../check-compatibility.mjs";
@@ -35,26 +35,6 @@ export function sourceURL(path, release) {
     return "https://raw.githubusercontent.com/chromium/chromium/" + release.chromium_version + "/" + path.slice(9);
   }
   return "https://raw.githubusercontent.com/brave/brave-core/" + release.tag_sha + "/" + path;
-}
-
-async function download(url) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(18000) });
-      if (!response.ok) throw new Error("Public file unavailable, HTTP " + response.status);
-      const parts = [];
-      let length = 0;
-      for await (const part of response.body) {
-        length += part.length;
-        if (length > 4_000_000) throw new Error("Pinned file too large.");
-        parts.push(part);
-      }
-      return Buffer.concat(parts);
-    } catch (error) {
-      if (attempt >= 3) throw error;
-      await pause(1000 * attempt);
-    }
-  }
 }
 
 // DEPS is never evaluated. Only the one external codec declaration is
