@@ -5,10 +5,26 @@ const strings = (list) => Array.isArray(list) ? list.filter((s) => typeof s === 
 
 // File names identify possible regression fixtures only. A changed test
 // may have been removed and its presence cannot establish a passing run.
-export function allTestPaths(pr) {
-  return [...new Set(strings(pr?.file_paths).filter((path) => path.length <= 300
+// Validate archived reports with the exact path selection used at the time.
+const originalTest = /(?:_test|_browsertest|_unittest|_uitest|Tests?|\.test|\.spec)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/;
+const additionalTest = /(?:_(?:browser|unit|ui|interactive_ui_)?tests?(?:_(?:win|mac|linux|android|ios))?|TestCase)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/;
+function testPath(path, schema = 2) {
+  return path.length <= 300
     && path.split("/").every((part) => /^[a-zA-Z0-9_][a-zA-Z0-9._-]*$/.test(part))
-    && /(?:_test|_browsertest|_unittest|_uitest|Tests?|\.test|\.spec)\.(?:cc|java|kt|swift|tsx?|jsx?|mm|py)$/.test(path)))].sort();
+    && (originalTest.test(path) || (schema === 2 && additionalTest.test(path)));
+}
+
+// A normal scan reads up to two pages. Historical repairs can span thousands
+// of files, so reserve space for late test files when sampling those changes.
+export const MAX_STORED_PATHS = 200;
+export function retainedFilePaths(files) {
+  const paths = files.map((file) => file.filename);
+  if (paths.length <= MAX_STORED_PATHS) return paths;
+  return [...paths.slice(0, 40), ...paths.slice(40).filter((path) => testPath(path))].slice(0, MAX_STORED_PATHS);
+}
+
+export function allTestPaths(pr, schema = 2) {
+  return [...new Set(strings(pr?.file_paths).filter((path) => testPath(path, schema)))].sort();
 }
 
 export function changedTestPaths(pr) {

@@ -824,6 +824,17 @@ describe("enrichPRDetails", () => {
     expect(result.failedPRNumbers).toEqual([]);
   });
 
+  test("preserves source and test paths beyond the old 40-file prefix", async () => {
+    const files = Array.from({ length: 101 }, (_, i) => ({ filename: `browser/${i}.cc`, changes: 1 }));
+    files[100].filename = "android/junit/MenuTest.java";
+    const fetchImpl = async (url) => makeResponse(new URL(url).searchParams.get("page") === "1"
+      ? files.slice(0, 100) : files.slice(100), { headers: rateLimitHeaders("core") });
+    const { prs } = await enrichPRDetails({ owner: "brave", repo: "brave-core", prs: [makePR()], fetchImpl });
+    expect(prs[0]).toMatchObject({
+      file_paths: files.map((file) => file.filename), file_evidence_complete: true, changed_files_count: 101,
+    });
+  });
+
   test("marks a full final file page as truncated and does not claim an exact count", async () => {
     const fullPage = Array.from({ length: 100 }, (_, index) => ({
       filename: `components/feature_${index}.cc`,
@@ -842,6 +853,7 @@ describe("enrichPRDetails", () => {
 
     expect(result.prs[0].changed_files_count).toBeNull();
     expect(result.prs[0].observed_files_count).toBe(200);
+    expect(result.prs[0].file_paths).toHaveLength(200);
     expect(result.prs[0].files_truncated).toBe(true);
     expect(result.prs[0].file_evidence_complete).toBe(false);
   });

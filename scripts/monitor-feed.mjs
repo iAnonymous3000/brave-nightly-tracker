@@ -28,10 +28,13 @@ export function upstreamHealth(snapshot, now) {
   const suites = [...new Map(components.results.map((item) => [item.suite, item])).values()];
   const failures = suites.filter((item) => item.status !== "passed").map((item) => item.suite);
   const paths = source.results.filter((item) => item.paths > 0).length;
-  const partial = !source.builds || (paths > 0 && !source.matched);
+  const data = source.results.flatMap((item) => item.dataChecks ?? []);
+  const unavailable = data.filter((item) => item.status !== "passed").length;
+  const partial = unavailable > 0 || !source.builds || (paths > 0 && !source.matched);
   return {
     status: failures.length || partial ? "incomplete" : "passed",
     builds: source.builds, test_files_changed: paths, matching_files_prs: source.matched,
+    ...(data.length ? { data_checks: data.length, unavailable } : {}),
     suites: suites.length, tests_passed: suites.reduce((n, s) => n + s.passed, 0), failures,
   };
 }

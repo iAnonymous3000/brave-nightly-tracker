@@ -19,13 +19,14 @@ const generated = buildTestPlan(snapshot.prs);
 const planned = [...PROBES, ...generated];
 const views = reviewViews(snapshot.prs, {
   ids: snapshot.prs.map((pr) => pr.pr_number), publishedAt: snapshot.generated_at,
+  upstream: snapshot.upstream_report, portable: snapshot.portable_report,
   runtime: snapshot.runtime_report, batchId: snapshot.batch_id,
 });
 const plan = {
   batch_id: snapshot.batch_id, version: views.proof?.version ?? null,
   generated, components: portablePlan(snapshot.prs), remaining: views.all.filter((pr) => pr.availability?.status === "untested"
     && !planned.some((spec) => spec.merges[pr.pr_number] === pr.merge_commit_sha)).map((pr) => ({
-    pr: pr.pr_number, group: pr.availability.group, next: pr.availability.description, changed_tests: pr.availability.testPaths,
+    pr: pr.pr_number, group: pr.availability.group, blocker: pr.availability.blocker, next: pr.availability.blocker.next, changed_tests: pr.availability.testPaths,
   })),
 };
 const json = JSON.stringify(plan, null, 2) + "\n";

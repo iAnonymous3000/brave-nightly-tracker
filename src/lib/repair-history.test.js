@@ -97,8 +97,16 @@ test("keeps the 3,000-file API cap distinct from the reported total and observed
     changed_files_count: null, files_truncated: true, file_evidence_complete: false,
     observed_files_count: 100, reported_files_count: 6487,
   });
-  expect(result.file_paths).toHaveLength(40);
+  expect(result.file_paths).toHaveLength(100);
   expect(result.key_paths.length).toBeLessThanOrEqual(8);
+});
+
+test("historical repairs retain late tests without publishing thousands of generated paths", () => {
+  const names = Array.from({ length: 1100 }, (_, i) => "locale/" + i + ".xtb");
+  const tests = ["ui/PanelTest.kt", "browser/toolbar_interactive_ui_tests.cc"];
+  const result = repairRecord(row, null, page([...names, ...tests]));
+  expect(result.file_paths).toEqual([...names.slice(0, 40), ...tests]);
+  expect(result.changed_files_count).toBe(1102);
 });
 
 test("refuses partial, duplicate, or changed pages and another PR's evidence", () => {

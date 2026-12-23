@@ -1,11 +1,14 @@
 // Public PR sources only. Diff text is data and is never a shell command,
 // browser selector or test to execute. Store identifiers, not source code.
+import { dataPaths, sourceSample, sourceStatus } from "../src/lib/release-checks.js";
+import { checkReleaseData } from "./release-data.mjs";
 import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
+import { hasCompactedPaths, readFilePage, restoreFilePaths } from "../src/lib/repair-history.js";
 import { allTestPaths } from "../src/lib/test-scope.js";
 import { readUpstreamReport, upstreamTargets } from "../src/lib/upstream.js";
 import { snapshotRelease } from "../src/lib/nightly-release.js";
@@ -39,14 +42,38 @@ export function statusOf(pr, data) {
 // Deliberately conservative selection hints. Only recognize added declaration
 // lines. Do not count removed tests or infer that compiler guards let them run.
 export function declaredTests(patch = "") {
-  const blocks = String(patch).slice(0, 500000).split("\n").map((line) =>
-    line.startsWith("+") ? line.slice(1) : "").join("\n");
+  const lines = String(patch).slice(0, 500000).split("\n");
+  const blocks = lines.map((line) => line.startsWith("+") ? line.slice(1) : "").join("\n");
   const names = new Set();
   for (const m of blocks.matchAll(/^[ \t]*(?:IN_PROC_BROWSER_)?TEST(?:_F|_P)?\(\s*(\w+)\s*,\s*(\w+)\s*\)/gm)) {
     if (!/^(?:DISABLED_|MAYBE_)/.test(m[1]) && !/^(?:DISABLED_|MAYBE_)/.test(m[2])) names.add(m[1] + "." + m[2]);
   }
-  for (const m of blocks.matchAll(/^[ \t]*(?:(?:public\s+)?(?:void|func)\s+(test[A-Z_]\w*)\s*\(|(?:test|it)\(\s*["']([a-zA-Z0-9_ .:/()-]{3,110})["']\s*,)/gm)) {
-    names.add(m[1] || m[2]);
+  // JUnit methods need not start with "test". Bind annotations only to the
+  // immediately following declaration, and never count a context line.
+  let annotated = false, disabled = false;
+  for (const line of lines) {
+    let body = /^[+ ]/.test(line) ? line.slice(1).trim() : "";
+    while (body.startsWith("@")) {
+      const annotation = /^@([\w.]+)(?:\([^()]{0,500}\))?(?:\s+|$)/.exec(body);
+      if (!annotation) break;
+      const label = annotation[1].split(".").at(-1);
+      annotated ||= label === "Test";
+      disabled ||= /^(?:Ignore|Disabled\w*|FlakyTest)$/.test(label);
+      body = body.slice(annotation[0].length);
+      if (!body) break;
+    }
+    if (!body && /^[+ ]\s*@/.test(line)) continue;
+    if (line.startsWith("+") && !disabled) {
+      const method = /^(?:public\s+)?(?:final\s+)?(void|fun|func)\s+(\w+|`[\w .:/()-]{1,110}`)\s*\(/.exec(body);
+      if (method && ((annotated && method[1] !== "func") || (method[1] !== "fun" && /^test[A-Z_]/.test(method[2])))) {
+        const name = method[2].replace(/^`|`$/g, "");
+        if (name.trim() && !/^(?:DISABLED_|MAYBE_)/.test(name)) names.add(name);
+      }
+    }
+    annotated = disabled = false;
+  }
+  for (const m of blocks.matchAll(/^[ \t]*(?:test|it)\(\s*["']([a-zA-Z0-9_ .:/()-]{3,110})["']\s*,/gm)) {
+    names.add(m[1]);
   }
   return [...names].filter((name) => name.length <= 110);
 }
@@ -111,6 +138,46 @@ export async function matchEditedTests(audit, diffs, request) {
 const batches = (items, size) => Array.from({ length: Math.ceil(items.length / size) },
   (_, i) => items.slice(i * size, (i + 1) * size));
 
+// At most two 100-file pages per merge, in four batched requests. Keep the
+// previous record intact if either page cannot be tied to that exact merge.
+export async function backfillPaths(prs, request) {
+  const targets = upstreamTargets(prs).filter(hasCompactedPaths).slice(0, 16);
+  const restored = new Map();
+  let errors = 0;
+  for (const batch of batches(targets, 8)) {
+    let pending = batch.map((row) => ({ row }));
+    for (let page = 1; page <= 2 && pending.length; page++) {
+      const fields = pending.map(({ row, previous }) => `p${row.pr_number}:pullRequest(number:${row.pr_number}){
+        number url state mergedAt baseRefName mergeCommit{oid} changedFiles
+        files(first:100,after:${JSON.stringify(previous?.files.pageInfo.endCursor ?? null)}){
+          totalCount pageInfo{hasNextPage endCursor} nodes{path additions deletions}
+        }
+      }`);
+      let result;
+      try {
+        result = await request("graphql", { query: `query{repository(owner:"brave",name:"brave-core"){
+          nameWithOwner isPrivate ${fields.join(" ")}
+        }}` });
+      } catch { /* Discard the entire batch on a transport error. */ }
+      const repo = result?.data?.repository;
+      if (result?.errors?.length || repo?.nameWithOwner !== "brave/brave-core" || repo.isPrivate !== false) {
+        errors += pending.length;
+        break;
+      }
+      const next = [];
+      for (const { row, previous } of pending) {
+        try {
+          const pr = readFilePage(previous, repo["p" + row.pr_number], row.pr_number);
+          if (pr.files.pageInfo.hasNextPage && page === 1) next.push({ row, previous: pr });
+          else restored.set(row.pr_number, restoreFilePaths(row, pr));
+        } catch { errors++; }
+      }
+      pending = next;
+    }
+  }
+  return { restored, errors };
+}
+
 export async function collect(snapshot, request, { id, attempt }) {
   const { version, tag_sha, browser_sha } = snapshotRelease(snapshot);
   const prs = upstreamTargets(snapshot.prs);
@@ -133,12 +200,12 @@ export async function collect(snapshot, request, { id, attempt }) {
   }
   const references = new Map();
   for (const pr of prs) {
-    for (const name of allTestPaths(pr)) {
+    for (const name of [...allTestPaths(pr), ...sourceSample(pr)]) {
       for (const sha of [pr.merge_commit_sha, tag_sha]) references.set(sha + ":" + name, null);
     }
   }
   // The number of requests stays bounded even on huge generated patches.
-  for (const chunk of batches([...references.keys()].slice(0, 2400), 45)) {
+  for (const chunk of batches([...references.keys()].slice(0, 3600), 45)) {
     try {
       const repo = await graph(chunk.map((key, i) => `b${i}:object(expression:${JSON.stringify(key)}){... on Blob{oid}}`));
       chunk.forEach((key, i) => references.set(key, repo["b" + i]?.oid ?? null));
@@ -165,7 +232,7 @@ export async function collect(snapshot, request, { id, attempt }) {
     }
   };
   await Promise.all([worker(), worker()]);
-  const audit = [];
+  const audit = [], samples = [];
   for (const pr of prs) {
     const number = pr.pr_number, merge = pr.merge_commit_sha;
     const files = allTestPaths(pr).map((path) => compareTestFile(path, diffs.get(number)?.get(path),
@@ -176,11 +243,22 @@ export async function collect(snapshot, request, { id, attempt }) {
       compared: files.filter((file) => file.comparable).length,
       matched: files.filter((file) => file.unchanged).length,
       added: names.length, examples: names.slice(0, 2) };
-    audit.push({ ...entry, files });
+    const sources = sourceSample(pr).map((path) => {
+      const mergeBlob = references.get(merge + ":" + path);
+      const tagBlob = references.get(tag_sha + ":" + path);
+      return { path, status: sourceStatus(mergeBlob, tagBlob), mergeBlob, tagBlob };
+    });
+    const dataChecks = [];
+    for (const source of sources.slice(0, dataPaths(pr).length)) {
+      samples.push({ path: source.path, status: source.status, oid: source.tagBlob, dataChecks });
+    }
+    audit.push({ ...entry, files, sources, dataChecks });
   }
   errors += await matchEditedTests(audit, diffs, request);
+  const checked = await checkReleaseData(tag_sha, samples);
+  checked.forEach((result, index) => samples[index].dataChecks.push(result));
   const results = audit.map(({ files: _files, ...entry }) => entry);
-  const report = { schema: 1, batch_id: snapshot.batch_id, version, tag_sha, browser_sha,
+  const report = { schema: 2, batch_id: snapshot.batch_id, version, tag_sha, browser_sha,
     run_id: id, attempt, checked_at: new Date().toISOString(), results };
   return { report, audit, errors };
 }
@@ -192,8 +270,8 @@ async function main() {
   }
   const path = values["state-file"];
   const source = await readFile(path, "utf8");
-  const state = JSON.parse(source), snapshot = buildQueueSnapshot(state);
-  const deadline = Date.now() + 240000;
+  const state = JSON.parse(source);
+  const deadline = Date.now() + 270000;
   let exhausted = false;
   const request = async (endpoint, body) => {
     if (exhausted || Date.now() > deadline) throw new Error("Request budget exhausted");
@@ -207,6 +285,12 @@ async function main() {
     if (!response.ok) throw new Error("GitHub metadata unavailable");
     return response.json();
   };
+  const initial = buildQueueSnapshot(state);
+  const active = new Set(initial.prs.map((pr) => pr.pr_number));
+  const { restored, errors: pathErrors } = await backfillPaths(state.records.filter((row) => active.has(row.pr_number)), request);
+  state.records = state.records.map((row) => restored.get(row.pr_number) ?? row);
+  const snapshot = restored.size ? buildQueueSnapshot(state) : initial;
+  console.log("File lists restored", restored.size, "unresolved", pathErrors);
   const { report, audit, errors } = await collect(snapshot, request, {
     id: process.env.GITHUB_RUN_ID, attempt: process.env.GITHUB_RUN_ATTEMPT,
   });
@@ -215,11 +299,13 @@ async function main() {
   await writeFile(values.output, JSON.stringify({ ...report, results: audit }, null, 2) + "\n", { flag: "wx" });
   console.log("Upstream review", summary.results.length, "merges,", summary.builds, "with PR builds,",
     summary.matched, "with identical test files,", errors, "request failures.");
+  console.log("Release data", summary.results.flatMap((item) => item.dataChecks)
+    .map((c) => [c.path.split("/").at(-1), c.status, c.entries]));
   if (await readFile(path, "utf8") !== source) throw new Error("Checkpoint changed");
   const temp = path + ".upstream-" + process.pid;
   await writeFile(temp, JSON.stringify({ ...state, upstream_report: report }, null, 2) + "\n", { flag: "wx" });
   await rename(temp, path);
-  if (errors || (!summary.builds && !summary.matched)) process.exitCode = 2;
+  if (pathErrors || errors || (!summary.builds && !summary.matched)) process.exitCode = 2;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

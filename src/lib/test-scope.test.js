@@ -1,4 +1,4 @@
-import { changedTestPaths, untestedScope } from "./test-scope.js";
+import { allTestPaths, changedTestPaths, retainedFilePaths, untestedScope } from "./test-scope.js";
 
 test.each([
   ["[iOS] Add dismiss button to new Shields panel when voice over enabled", "iOS", "VoiceOver"],
@@ -38,4 +38,12 @@ test("changed test candidates stay bounded, deduplicated and distinct from execu
   expect(changedTestPaths({ file_paths: [null, "other.cc", "https://example.org/foo_test.cc", "../FooTest.java",
     ...names, ...names, "z/panel.test.tsx"] })).toEqual(names);
   expect(changedTestPaths({ file_paths: ["Tests.js/../foo_test.cc", "no/Tests+BadTest.java"] })).toEqual([]);
+});
+
+test("recognizes platform test suffixes while excluding helpers and patch files", () => {
+  const names = ["PanelTestCase.kt", "profile_image_unittest_win.cc", "tabs_interactive_ui_tests.cc"];
+  expect(allTestPaths({ file_paths: [...names, "existing_unittest.cc"] }, 1)).toEqual(["existing_unittest.cc"]);
+  expect(allTestPaths({ file_paths: [...names, "foo_test_util.cc", "item_unittest_win.cc.patch", "BaseTestHelper.java"] })).toEqual(names);
+  const files = Array.from({ length: 300 }, (_, i) => ({ filename: "Widget" + i + "Test.java" }));
+  expect(retainedFilePaths(files)).toHaveLength(200);
 });

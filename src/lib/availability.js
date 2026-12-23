@@ -1,3 +1,4 @@
+import { verificationBlocker } from "./blockers.js";
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 import { changedTestPaths, untestedScope } from "./test-scope.js";
 import { buildTestPlan, testBinding } from "./test-plan.js";
@@ -44,13 +45,15 @@ const outcomes = new Set(["present", "absent", "inconclusive"]);
 const MAX_AGE = 36 * 3600_000;
 export const runtimeLabels = {
   default: "Available by default", setting: "Setting off by default", flag: "Flag required",
-  setup: "Setup required", skipped: "Not observed in setup", listed: "Flag entry only",
+  unobserved: "Effect not observed", setup: "Setup required", skipped: "Not observed in setup", listed: "Flag entry only",
+  data: "Release data checked", version: "Chromium version checked",
   component: "Component tests passed", inconclusive: "Check inconclusive", code: "Code only", untested: "Runtime untested",
 };
 
 // A flag verdict requires a working positive control and a working negative
 // control, with one changed flag. Absence alone never proves a gate.
 export function classifyObservation(spec, result) {
+  if (spec.id === "copy-js" && result.baseline === "absent") return "unobserved";
   if (spec.conditional && result.baseline === "absent") return "skipped";
   if (spec.listing && result.baseline === "present") return "listed";
   if (spec.independent) {
@@ -78,6 +81,8 @@ export function validObservation(spec, result) {
 export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = []) {
   if (!proof || !Number.isFinite(now.getTime()) || ![1, 2].includes(raw?.schema) || !batchId || raw.batch_id !== batchId
     || raw.version !== proof.version || raw.tag_sha !== proof.tag_sha || raw.browser_sha !== proof.browser_sha
+    || (raw.chromium_version !== undefined && (typeof raw.chromium_version !== "string"
+      || !/^\d{1,4}\.\d{1,4}\.\d{1,6}\.\d{1,6}$/.test(raw.chromium_version)))
     || raw.platform !== "Linux" || raw.arch !== "x64" || raw.profile !== "fresh-en-US"
     || typeof raw.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(raw.sha256) || /^0+$/.test(raw.sha256)
     || typeof raw.run_id !== "string" || !/^[1-9]\d{0,19}$/.test(raw.run_id)
@@ -104,6 +109,7 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     const status = classifyObservation(spec, result);
     let description = spec.description;
     if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";
+    if (status === "unobserved") description = "Both a simulated YouTube page and a control copied the original link unchanged. The offline profile may lack the sanitizer policy. This does not establish a rollout default.";
     if (status === "skipped") description = "This step did not appear in the completed Android onboarding flow. Other experiment groups may see a different flow.";
     checks.push({
       id: spec.id, title: spec.title, generated, platform: spec.platform || "Linux",
@@ -115,6 +121,7 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     });
   }
   return {
+    chromium: raw.chromium_version ?? null,
     generatedCount: plan.length, android: android ? { sha256: android.sha256 } : null,
     version: raw.version, tag: raw.tag_sha, browser: raw.browser_sha, platform: raw.platform,
     sha256: raw.sha256, checkedAt: raw.checked_at, checks,
@@ -132,16 +139,29 @@ export function availabilityFor(pr, report) {
       item.merges[pr.pr_number] === proof.merge_sha && proof.release_platforms?.includes(item.platform));
   if (check) {
     const { merges: _merges, ...evidence } = check;
-    return { ...evidence, prNumbers: [pr.pr_number], version: report.version,
+    const blocker = ["listed", "skipped", "unobserved", "inconclusive"].includes(check.status)
+      ? { blocker: verificationBlocker(pr) } : {};
+    return { ...evidence, ...blocker, prNumbers: [pr.pr_number], version: report.version,
       checkedAt: report.checkedAt, runUrl: report.runUrl };
   }
   const reason = codeOnlyReason(pr);
   if (reason) return { status: "code", description: reason };
   const scope = untestedScope(pr);
-  return { status: "untested", group: scope.group, testPaths: changedTestPaths(pr), description: "No matching browser result. " + scope.description };
+  const blocker = verificationBlocker(pr);
+  const pending = { group: scope.group, blocker, testPaths: changedTestPaths(pr) };
+  const upgrade = /^Upgrade from Chromium \d+\.\d+\.\d+\.\d+ to Chromium (\d+\.\d+\.\d+\.\d+)$/.exec(pr.title);
+  if (upgrade && report?.chromium && report.version === proof.version && report.tag === proof.tag_sha
+    && report.browser === proof.browser_sha && proof.release_platforms?.includes("Linux")
+    && ["package.json", "patches/DEPS.patch"].every((file) => pr.file_paths?.includes(file))) {
+    const comparison = report.chromium === upgrade[1] ? "matches" : "differs from";
+    return { ...pending, status: "version", version: report.version, platform: "Linux", runUrl: report.runUrl,
+      description: `Linux Nightly reported Chromium ${report.chromium}. This ${comparison} the target ${upgrade[1]}. Patch behavior remains untested.` };
+  }
+  return { ...pending, status: "untested", description: "No matching browser result. " + blocker.reason };
 }
 
 export function availabilityGroup(result) {
+  if (result?.status === "data") return "limited";
   if (!result?.runUrl) return result?.status;
   return ["default", "flag", "setting", "setup"].includes(result.status) ? "verified" : "limited";
 }

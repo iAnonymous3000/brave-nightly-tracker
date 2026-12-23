@@ -185,7 +185,7 @@ async function collectWorkflowFindings() {
   const portable = steps.findIndex((step) => step.includes("bash scripts/portable/run.sh"));
   const source = steps.findIndex((step) => step.includes("node scripts/upstream-tests.mjs"));
   const runner = await readFile(join(root, "scripts/portable/run.sh"), "utf8");
-  if (!(order[0] < portable && portable < source && source < order[2])
+  if (!(order[0] < source && source < portable && portable < order[2])
     || /github\.token|GITHUB_TOKEN|secrets\./i.test(steps[portable])
     || !steps[portable].includes("node scripts/portable/prepare.mjs")
     || !steps[portable].includes("node scripts/attach-portable.mjs")
@@ -198,7 +198,7 @@ async function collectWorkflowFindings() {
   const plan = steps.findIndex((step) => step.includes("node scripts/plan-tests.mjs"));
   const apk = steps.findIndex((step) => step.includes("node scripts/android/get.mjs"));
   const device = steps.findIndex((step) => step.includes("bash scripts/android/run.sh"));
-  if (!(order[0] < plan && plan < apk && apk < device && device < order[2])
+  if (!(source < plan && plan < apk && apk < device && device < order[2])
     || !steps[apk].includes("steps.plan.outputs.android == 'true'")
     || !steps[device].includes("if: steps.apk.outcome == 'success'")
     || /github\.token|GITHUB_TOKEN|secrets\./i.test(steps[device])

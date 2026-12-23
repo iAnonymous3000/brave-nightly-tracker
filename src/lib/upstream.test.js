@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Buffer } from "node:buffer";
-import { collect, compareTestFile, declaredTests, statusOf } from "../../scripts/upstream-tests.mjs";
+import { backfillPaths, collect, compareTestFile, declaredTests, statusOf } from "../../scripts/upstream-tests.mjs";
 import { upstreamHealth } from "../../scripts/monitor-feed.mjs";
 import { batch, hour, now } from "../../tests/e2e/feed.js";
 import { reviewViews } from "./review-queue.js";
@@ -75,6 +75,80 @@ test("candidate names require an identical PR postimage, merge file and release 
   }
 });
 
+test("Java and Kotlin declarations require a new method and skip disabled candidates", () => {
+  const names = declaredTests([
+    "+@Test", "+@Config(qualifiers = \"sw320dp\")", "+public void showsMenu() {",
+    "+@org.junit.Test(timeout = 1000) public void restoresSelection() {",
+    "+@kotlin.test.Test", "+fun `loads saved tab`() {", "+@Test fun clearsCache() = Unit",
+    "+@Ignore", "+@Test", "+public void testIgnored() {", "+@Test @DisabledTest public void disabled() {",
+    "+@Test", " public void existing() {", "+public void helper() {", "+// @Test", "+fun invalid() {",
+    "+@Test", "-fun removed() {", "+@Test fun `<unsafe>`() {}", "+@Test fun MAYBE_Skip() {}", "+fun testHelper() {}",
+  ].join("\n"));
+  expect(names).toEqual(["showsMenu", "restoresSelection", "loads saved tab", "clearsCache"]);
+});
+
+function compacted() {
+  const { pr } = fixture();
+  const paths = [...Array.from({ length: 100 }, (_, i) => "components/" + i + ".cc"), filename];
+  Object.assign(pr, { file_paths: paths.slice(0, 40), changed_files_count: paths.length, base_branch: "master" });
+  const page = (more) => ({
+    number: pr.pr_number, state: "MERGED", url: pr.url, baseRefName: "master",
+    mergedAt: pr.merged_at_full, mergeCommit: { oid: pr.merge_commit_sha }, changedFiles: paths.length,
+    files: { totalCount: paths.length, pageInfo: { hasNextPage: more, endCursor: more ? "second" : null },
+      nodes: (more ? paths.slice(0, 100) : paths.slice(100)).map((path) => ({ path, additions: 1, deletions: 0 })) },
+  });
+  const first = page(true), second = page(false);
+  const request = vi.fn(async (endpoint, { query }) => {
+    if (endpoint !== "graphql" || !query.includes("p10:pullRequest(number:10)")) throw new Error("Wrong request");
+    const data = query.includes('after:"second"') ? second : first;
+    return { data: { repository: { nameWithOwner: "brave/brave-core", isPrivate: false, p10: data } } };
+  });
+  return { pr, paths, request, first, second };
+}
+
+test("a compacted merge gains its missing test path before release comparison", async () => {
+  const { pr, paths, request } = compacted();
+  const { restored, errors } = await backfillPaths([pr], request);
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(errors).toBe(0);
+  expect(restored.get(10).file_paths).toEqual(paths);
+  expect(pr.file_paths).toHaveLength(40);
+  const current = fixture();
+  current.snapshot.prs = current.snapshot.prs.map((row) => restored.get(row.pr_number) ?? row);
+  const { report } = await collect(current.snapshot, current.request, run);
+  expect(readUpstreamReport(report, current.snapshot).matched).toBe(1);
+  expect(readUpstreamReport(report, { ...current.snapshot, prs: [pr] })).toBeNull();
+});
+
+test("backfill refuses mismatched or incomplete file evidence and leaves the stored list alone", async () => {
+  for (const alter of [
+    ({ first }) => { first.files.nodes[0].path = "other.cc"; },
+    ({ first, second }) => { second.files.nodes[0].path = first.files.nodes[0].path; },
+    ({ second }) => { second.mergeCommit.oid = blob; },
+    ({ second }) => { second.files.pageInfo.hasNextPage = true; },
+    ({ second }) => { second.files.nodes[0].path = "../bad_test.cc"; },
+    ({ pr }) => { pr.changed_files_count++; },
+    ({ pr }) => { pr.base_branch = "different"; },
+    ({ request }) => { request.mockRejectedValueOnce(new Error("unavailable")); },
+  ]) {
+    const input = compacted();
+    alter(input);
+    const result = await backfillPaths([input.pr], input.request);
+    expect(result.errors).toBe(1);
+    expect(result.restored.size).toBe(0);
+    expect(input.pr.file_paths).toHaveLength(40);
+  }
+});
+
+test("backfill skips failed, unknown, oversized and already complete lists", async () => {
+  const { pr, request, paths } = compacted();
+  for (const fields of [{ file_evidence_complete: false }, { files_truncated: true }, { observed_files_count: 100 },
+    { changed_files_count: 201 }, { changed_files_count: null }, { file_paths: paths }]) {
+    expect((await backfillPaths([{ ...pr, ...fields }], request)).restored.size).toBe(0);
+  }
+  expect(request).not.toHaveBeenCalled();
+});
+
 test("the public collector produces a release-bound report and a separate file manifest", async () => {
   const { snapshot, request, pr } = fixture();
   const { report, audit, errors } = await collect(snapshot, request, run);
@@ -116,7 +190,7 @@ test("monitor and UI do not combine receipts from different runs", async () => {
   const views = () => reviewViews(snapshot.prs, { from: snapshot.merged_since, batchId: snapshot.batch_id, runtime: snapshot.runtime_report,
     upstream: snapshot.upstream_report, portable: snapshot.portable_report });
   expect(health().status).toBe("invalid");
-  snapshot.portable_report = { ...report, results: [] };
+  snapshot.portable_report = { ...report, schema: 1, results: [] };
   expect(health().status).toBe("passed");
   expect(views().upstream.matched).toBe(1);
   expect(views().counts.untested).toBe(1);

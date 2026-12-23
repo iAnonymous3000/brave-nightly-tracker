@@ -1,3 +1,4 @@
+import { releaseDataDescription } from "./release-checks.js";
 import { readUpstreamReport, sameScanReport } from "./upstream.js";
 import { readPortableReport } from "./portable.js";
 import { publishedTestInputs } from "./test-plan.js";
@@ -146,6 +147,7 @@ export function reviewViews(records, coverage, now = new Date()) {
     }
   }
   const candidates = new Set(recent.map((pr) => pr.pr_number));
+  const blockerCounts = {};
   const counts = { code: 0, untested: 0, verified: 0, limited: 0 };
   if (portable?.results.length) counts.component = 0;
   const all = records.map((pr) => {
@@ -157,7 +159,7 @@ export function reviewViews(records, coverage, now = new Date()) {
     if (availability) {
       const upstreamPR = byNumber.get(pr.pr_number);
       if (upstreamPR && upstreamPR.merge === pr.merge_commit_sha) {
-        availability.upstream = { ...upstreamPR, runUrl: upstream.runUrl };
+        availability.upstream = { ...upstreamPR, runUrl: upstream.runUrl, tag: upstream.tag };
       }
       const suites = portable?.results.filter((r) => r.pr_number === pr.pr_number && r.merge_sha === pr.merge_commit_sha);
       if (suites?.length) {
@@ -165,6 +167,16 @@ export function reviewViews(records, coverage, now = new Date()) {
         if (availability.status === "untested" && suites.every((suite) => suite.status === "passed")) {
           availability.status = "component";
           availability.description = "Tests passed against isolated release source. User-facing behavior remains unverified.";
+        }
+      }
+      if (availability.status === "untested") {
+        const description = releaseDataDescription(availability.upstream?.dataChecks);
+        if (description) {
+          availability.status = "data";
+          availability.description = description;
+        } else {
+          const kind = availability.blocker.kind;
+          blockerCounts[kind] = (blockerCounts[kind] ?? 0) + 1;
         }
       }
     }
@@ -185,7 +197,7 @@ export function reviewViews(records, coverage, now = new Date()) {
   const nightly = groups.filter((pr) => hasNightlyIntent(pr) && !hasRevert(pr)
     && editorialFor(pr).type !== "uplift");
   return {
-    proof, runtime, counts, upstream, portable,
+    proof, runtime, counts, blockerCounts, upstream, portable,
     recentCount: recent.length,
     changes: nightly,
     source: groups.filter((pr) => {

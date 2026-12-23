@@ -61,7 +61,7 @@ export async function probeJsCopy(context) {
     const other = await observeCopy(context, control, "NightlyTrackerCopyControl");
     if (other !== "unchanged") return unknown("The unlisted origin did not preserve the original URL.");
     const result = await observeCopy(context, candidate, "NightlyTrackerCopyCandidate");
-    if (result === "unchanged") return unknown("No matching sanitizer policy was observed in the fresh profile.");
+    if (result === "unchanged") return { state: "absent", detail: "Both origins copied the original URL unchanged." };
     if (result !== "clean") return unknown("The candidate clipboard result did not match the upstream expectation.");
     return { state: "present", detail: "The locally served YouTube page copied the clean URL. An unrelated origin preserved the original." };
   } catch {

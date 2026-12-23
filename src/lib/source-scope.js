@@ -1,3 +1,5 @@
+import { reviewedBlocker } from "./blockers.js";
+
 // Reviewed against the public author descriptions and complete file lists.
 // Each explanation applies to this merge alone. Follow-ups can activate a
 // previously unused helper, so never infer the state of a later build here.
@@ -167,6 +169,8 @@ export function sourceOnlyReason(pr) {
     || labels.some((label) => excluded.test(label) || releaseNote.test(label))) {
     return null;
   }
+  const scope = reviewedBlocker(pr);
+  if (scope?.kind === "code") return scope.reason;
   const diff = reviewedDiffs.get(pr.pr_number);
   if (diff) {
     const [sha, paths, reason, authorNote] = diff;

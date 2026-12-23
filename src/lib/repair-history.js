@@ -4,6 +4,32 @@ import {
   refreshHeuristicClassification,
 } from "./tracker-core.js";
 import { isTimestampString, matchesPullRequest } from "./pr-evidence.js";
+import { MAX_STORED_PATHS, retainedFilePaths } from "./test-scope.js";
+
+// Older complete reads saved just the first 40 names. Never fill an unknown
+// total or an explicitly failed read by assuming it was only compacted.
+export function hasCompactedPaths(row) {
+  const count = row.changed_files_count;
+  return Number.isSafeInteger(row.pr_number) && row.pr_number > 0
+    && Number.isSafeInteger(count) && count > 40 && count <= MAX_STORED_PATHS
+    && Array.isArray(row.file_paths) && row.file_paths.length === 40
+    && row.file_evidence_complete !== false && !row.files_truncated
+    && [row.observed_files_count, row.reported_files_count].every((n) => n == null || n === count);
+}
+
+export function restoreFilePaths(row, evidence) {
+  const pr = readFilePage(null, evidence, row.pr_number);
+  const paths = pr.files.nodes.map((node) => node.path);
+  if (!hasCompactedPaths(row) || pr.files.pageInfo.hasNextPage
+    || pr.mergeCommit.oid !== row.merge_commit_sha || pr.url !== row.url
+    || (row.base_branch && row.base_branch !== pr.baseRefName)
+    || Date.parse(pr.mergedAt) !== Date.parse(row.merged_at_full)
+    || paths.length !== row.changed_files_count || row.file_paths.some((path, i) => path !== paths[i])
+    || paths.some((path) => /[\\\r\n]/.test(path) || path.split("/").some((part) => !part || part === ".." || part === "."))) {
+    throw new Error("Compacted file list does not match the original merge.");
+  }
+  return refreshHeuristicClassification({ ...row, file_paths: paths });
+}
 
 export function needsHistoricalFiles(row) {
   return row.changed_files_count === 0 && row.file_evidence_complete !== true;
@@ -102,7 +128,7 @@ export function repairRecord(row, observation, evidence) {
     changed_files_count: truncated ? null : files.length,
     ...(truncated ? { reported_files_count: pr.changedFiles } : {}),
     observed_files_count: files.length,
-    file_paths: files.slice(0, 40).map((file) => file.filename),
+    file_paths: retainedFilePaths(files),
     key_paths: pickKeyPaths(files),
     files_truncated: truncated,
     file_evidence_complete: !truncated,

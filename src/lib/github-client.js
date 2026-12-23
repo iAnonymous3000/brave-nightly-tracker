@@ -6,6 +6,7 @@ import {
   startOfUtcDayDaysAgo,
 } from "./tracker-core.js";
 import { isTimestampString, matchesPullRequest, validRevision } from "./pr-evidence.js";
+import { retainedFilePaths } from "./test-scope.js";
 
 export const GITHUB_API_BASE = "https://api.github.com";
 export const GITHUB_API_VERSION = "2022-11-28";
@@ -557,7 +558,7 @@ export async function enrichPRDetails({
           changed_files_count: fileResult.truncated ? null : files.length,
           observed_files_count: files.length,
           key_paths: pickKeyPaths(files),
-          file_paths: files.map((file) => file.filename).slice(0, 40),
+          file_paths: retainedFilePaths(files),
           files_truncated: fileResult.truncated,
           file_evidence_complete: !fileResult.truncated,
         },

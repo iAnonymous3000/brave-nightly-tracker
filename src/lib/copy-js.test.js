@@ -65,10 +65,16 @@ test("copy uses identical synthetic URLs, fixed origins and no live page loads",
 });
 
 test.each([
-  ["clean", "clean"], ["unknown", "clean"], ["unchanged", "unchanged"], ["unchanged", "unknown"],
+  ["clean", "clean"], ["unknown", "clean"], ["unchanged", "unknown"],
 ])("require both controls when outcomes are %s and %s", async (a, b) => {
   const context = fixture([a, b]);
   expect((await probeJsCopy(context)).state).toBe("inconclusive");
+  expect(context.clearPermissions).toHaveBeenCalledOnce();
+});
+
+test("successful writes of the original from both origins record a negative observation", async () => {
+  const context = fixture(["unchanged", "unchanged"]);
+  expect((await probeJsCopy(context)).state).toBe("absent");
   expect(context.clearPermissions).toHaveBeenCalledOnce();
 });
 

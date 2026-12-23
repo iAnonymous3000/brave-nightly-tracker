@@ -1,3 +1,4 @@
+import { validSamples } from "./release-checks.js";
 import { verifiedBuildEvidence } from "./editorial.js";
 import { allTestPaths } from "./test-scope.js";
 import { isTimestampString } from "./pr-evidence.js";
@@ -30,7 +31,7 @@ export function upstreamTargets(prs) {
 // A platform build status belongs to the PR head. A matching blob belongs
 // to the merged source and release. Neither is a per-test execution receipt.
 export function readUpstreamReport(raw, snapshot, now = new Date()) {
-  if (raw?.schema !== 1 || !snapshot?.batch_id || raw.batch_id !== snapshot.batch_id
+  if (![1, 2].includes(raw?.schema) || !snapshot?.batch_id || raw.batch_id !== snapshot.batch_id
     || !Array.isArray(raw.results) || !Array.isArray(snapshot.prs)
     || !isTimestampString(raw.checked_at) || !Number.isFinite(now.getTime())
     || Date.parse(raw.checked_at) > now.getTime() || now.getTime() - Date.parse(raw.checked_at) > 36 * 3600000
@@ -48,12 +49,13 @@ export function readUpstreamReport(raw, snapshot, now = new Date()) {
       || !(item.head === null || sha(item.head)) || !item.jobs || Array.isArray(item.jobs)
       || typeof item.jobs !== "object" || (!item.head && Object.keys(item.jobs).length)
       || Object.entries(item.jobs).some(([key, value]) => !Object.hasOwn(platforms, key) || !states.includes(value))) return null;
-    const paths = allTestPaths(pr);
+    const paths = allTestPaths(pr, raw.schema);
     if (item.paths !== paths.length || !count(item.compared, item.paths) || !count(item.matched, item.compared)
       || !count(item.added, 100000) || (!item.matched && item.added)
       || !validNames(item.examples, item.added)
       || !count(item.retained ?? 0, 100000) || (item.retained && item.matched === item.compared)
       || !validNames(item.retainedExamples ?? [], item.retained ?? 0)) return null;
+    if (raw.schema === 2 ? !validSamples(pr, item) : ("sources" in item || "dataChecks" in item)) return null;
     results.push(item);
   }
   const withJobs = results.filter((r) => Object.values(r.jobs).some((s) => s === "success" || s === "failed"));

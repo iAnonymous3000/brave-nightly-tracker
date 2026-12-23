@@ -64,6 +64,16 @@ jobs:
           npm run scan:scheduled
           npm run verify:build -- --state-file data/scheduled-scan-state.json
 
+      - name: Restore file lists and check upstream builds, source and data
+        id: upstream
+        if: github.ref == 'refs/heads/main' || inputs.target != 'android'
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/upstream-tests.mjs --state-file data/scheduled-scan-state.json --output data/upstream-tests.json
+
       - name: Generate a bounded plan from included merges
         id: plan
         continue-on-error: true
@@ -96,16 +106,6 @@ jobs:
           bash scripts/portable/run.sh "$RUNNER_TEMP/portable" || rc=$?
           node scripts/attach-portable.mjs data/scheduled-scan-state.json
           exit "$rc"
-
-      - name: Check upstream CI and compare changed tests against release source
-        id: upstream
-        if: github.ref == 'refs/heads/main' || inputs.target != 'android'
-        continue-on-error: true
-        timeout-minutes: 6
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          node scripts/upstream-tests.mjs --state-file data/scheduled-scan-state.json --output data/upstream-tests.json
 
       - name: Acquire the verified public Android Nightly
         id: apk

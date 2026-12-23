@@ -92,6 +92,7 @@ test.each([
 });
 
 test.each([
+  ["[TabCycling] Move MRU cycling state into TabCyclingController", "browser/ui/tabs/tab_cycling_controller.cc", "tab-cycle-reset"],
   ["[Brave Recap] Use attributed download link in share text", "browser/resources/brave_recap/components/share_slide.tsx", "recap-sharing"],
   ["[Brave News]: Remove Suggestions", "components/brave_news/browser/resources/customize/Discover.tsx", "news-suggestions"],
   ["[Sidebar] Decouple SidebarService from the features it shows", "browser/ui/sidebar/profile_built_in_item_provider.cc", "sidebar-defaults"],
@@ -161,4 +162,48 @@ test.each([
   };
   const result = await desktopProbes["recap-sharing"]({ newPage: async () => page });
   expect(result.state).toBe(expected);
+});
+
+test("cycle reset cannot open pages or move focus outside private hosted Xvfb", async () => {
+  vi.stubEnv("TRACKER_TAB_XVFB", "0");
+  try {
+    const context = { newPage: vi.fn(), browser: vi.fn() };
+    expect(await desktopProbes["tab-cycle-reset"](context)).toMatchObject({ state: "inconclusive" });
+    expect(context.newPage).not.toHaveBeenCalled();
+    expect(context.browser).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+test.each([
+  [null, "Channels", "present"],
+  ["BRAVE_NEWS_SUGGESTIONS_TITLE", "Channels", "inconclusive"],
+  ["BRAVE_NEWS_SUGGESTIONS_SUBTITLE", "Channels", "inconclusive"],
+  ["BRAVE_NEWS_SOURCES_RECOMMENDATION", "Channels", "inconclusive"],
+  [null, "Channels Suggestions", "inconclusive"],
+])("require a working News panel and missing suggestion labels %s %s", async (extra, textContent, expected) => {
+  const labels = {
+    BRAVE_NEWS_DISCOVER_TITLE: "Discover",
+    BRAVE_NEWS_BROWSE_CHANNELS_HEADER: "Channels",
+    BRAVE_NEWS_POPULAR_TITLE: "Popular",
+  };
+  const visible = () => ({ waitFor: async () => {} });
+  const panel = { getByRole: visible, getByText: visible, evaluate: (fn) => fn({ textContent }) };
+  vi.stubGlobal("loadTimeData", {
+    getString: (key) => labels[key],
+    valueExists: (key) => key === extra || key in labels,
+  });
+  try {
+    const context = {
+      newPage: async () => ({
+        goto: async () => {}, url: () => "chrome-untrusted://news/",
+        locator: () => ({ click: async () => {} }), close: async () => {},
+      }),
+      waitForEvent: async () => ({ waitForURL: async () => {}, locator: () => panel, close: async () => {} }),
+    };
+    expect((await desktopProbes["news-suggestions"](context)).state).toBe(expected);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
