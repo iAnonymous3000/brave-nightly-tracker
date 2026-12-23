@@ -1,4 +1,8 @@
 export const desktopRecipes = [
+  ["tab-cycle-reset", /^\[TabCycling\] Move MRU cycling state into TabCyclingController\.?$/i,
+    "browser/ui/tabs/tab_cycling_controller.cc", "Restart tab cycling after a click or focus change",
+    "With recent-order cycling on, pressing the mouse or switching windows during a preview restarted the tab order while Ctrl stayed down. Without interruption the same keys continued through the list.",
+    { fixture: "keyboard", setting: true }],
   ["recap-sharing", /^\[Brave Recap\] Use attributed download link in share text\.?$/i,
     "browser/resources/brave_recap/components/share_slide.tsx", "Recap download attribution",
     "With synthetic stats, both X and Reddit share buttons generated text with the attributed Brave download link. Clipboard writes and outgoing links were intercepted. Nothing was posted.",

@@ -1,3 +1,24 @@
+// An ordinary GET search form lets Chromium discover a temporary
+// engine without downloading an OpenSearch descriptor or running a server.
+export async function recentSearch(page, submit) {
+  const origin = "https://search-fixture.invalid";
+  const seed = origin + "/find?q=synthetic";
+  const result = origin + "/find?q=trackercheck";
+  await page.route(/^https?:/, (route) => {
+    const url = route.request().url();
+    if (![origin + "/", seed, result].includes(url)) return route.abort();
+    return route.fulfill({ contentType: "text/html", body: url === result
+      ? "<!doctype html><title>Offline search complete</title>"
+      : '<!doctype html><title>Test Search</title><form method="get" action="/find"><input type="search" name="q"><button>Search</button></form>' });
+  });
+  await page.goto(origin + "/");
+  await page.getByRole("searchbox").fill("synthetic");
+  await Promise.all([page.waitForURL(seed), page.getByRole("button", { name: "Search" }).click()]);
+  if (page.url() !== seed || !await submit()) return "inconclusive";
+  await page.waitForURL(result);
+  return page.url() === result && await page.title() === "Offline search complete" ? "present" : "inconclusive";
+}
+
 // Android 15, offline emulator only. One fixed one-page PDF with a
 // standard built-in font. ASCII keeps stream length and offsets in bytes.
 export function samplePdf() {

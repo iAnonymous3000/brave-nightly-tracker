@@ -1,3 +1,4 @@
+import { tabCycleReset } from "./desktop-cycle.mjs";
 import { newsSuggestions, recapSharing } from "./desktop-content.mjs";
 
 const unknown = (detail) => ({ state: "inconclusive", detail });
@@ -165,6 +166,7 @@ async function aliasResources(context) {
 }
 
 export const desktopProbes = {
+  "tab-cycle-reset": tabCycleReset,
   "recap-sharing": recapSharing,
   "news-suggestions": newsSuggestions,
   "alias-resources": aliasResources,

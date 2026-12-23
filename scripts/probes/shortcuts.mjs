@@ -6,14 +6,14 @@ import { assertProbeDisplay, cycleTwice, sendProbeKeys } from "./tabs/xvfb.mjs";
 const ORIGIN = "http://127.0.0.1:43179";
 const COPY_TITLE = "NightlyTrackerCopyFixture";
 
-function hostedRunner() {
+export function hostedRunner() {
   return process.platform === "linux" && process.env.GITHUB_ACTIONS === "true"
     && process.env.RUNNER_ENVIRONMENT === "github-hosted" && process.env.TRACKER_TAB_XVFB === "1";
 }
 
 // Only use synthetic pages. The loopback origin allows the clipboard API in
 // a secure context without contacting a server or injecting a sanitizer rule.
-async function fixture(context, pages, title) {
+export async function fixture(context, pages, title) {
   const page = await context.newPage();
   pages.push(page);
   await page.route(ORIGIN + "/**", (route) => route.request().url() === ORIGIN + "/" + title
@@ -28,7 +28,7 @@ async function fixture(context, pages, title) {
   return page;
 }
 
-async function mruPreference(page, value = null) {
+export async function mruPreference(page, value = null) {
   if (page.url() !== "chrome://settings/appearance") throw new Error();
   const result = await page.evaluate((next) => new Promise((resolve) => {
     const key = "browser.ctrl_tab_mru";

@@ -1,3 +1,8 @@
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { attributedShares } from "../../scripts/probes/desktop-content.mjs";
+import { seedDesktopFixture } from "../../scripts/probes/desktop-fixtures.mjs";
 import { desktopProbes, sidebarMatches, sidebarDiagnostic } from "../../scripts/probes/desktop-extra.mjs";
 import { recipeFor } from "./test-plan.js";
 
@@ -87,10 +92,73 @@ test.each([
 });
 
 test.each([
+  ["[Brave Recap] Use attributed download link in share text", "browser/resources/brave_recap/components/share_slide.tsx", "recap-sharing"],
+  ["[Brave News]: Remove Suggestions", "components/brave_news/browser/resources/customize/Discover.tsx", "news-suggestions"],
   ["[Sidebar] Decouple SidebarService from the features it shows", "browser/ui/sidebar/profile_built_in_item_provider.cc", "sidebar-defaults"],
   ["Moved Email aliases popup resource from settings.", "browser/ui/webui/email_aliases/email_aliases_panel_ui.cc", "alias-resources"],
 ])("desktop probe needs an explicit matching path and intent for %s", (title, path, id) => {
   expect(recipeFor({ title, file_paths: [path] })?.id).toBe(id);
   expect(recipeFor({ title, file_paths: ["browser/other.cc"] })).toBeNull();
   expect(recipeFor({ title: "Revert " + title, file_paths: [path] })).toBeNull();
+});
+
+test.each([
+  ["recap-stats", { stats: { ads_blocked: "320", trackers_blocked: "40", bandwidth_saved_bytes: "5242880" } }],
+  ["news-settings", { today: { opted_in: true, intro_dismissed: true }, new_tab_page: { show_brave_news: true } }],
+])("seed %s only into a brand new profile", async (fixture, brave) => {
+  const dir = await mkdtemp(join(tmpdir(), "nightly-fixture-"));
+  try {
+    const path = join(dir, "profile", "Default", "Preferences");
+    await seedDesktopFixture(dir, "keyboard");
+    await expect(readFile(path)).rejects.toMatchObject({ code: "ENOENT" });
+    await seedDesktopFixture(dir, fixture);
+    await expect(seedDesktopFixture(dir, fixture)).rejects.toMatchObject({ code: "EEXIST" });
+    expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ brave });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+function shareResult() {
+  const text = encodeURIComponent("360 ads and trackers. Try it: https://brave.com/download/?mtm_campaign=recap-26&ref=REC026");
+  return {
+    links: ["https://x.com/intent/post?text=" + text, "https://www.reddit.com/r/brave_browser/submit?selftext=true&text=" + text],
+    copies: [["image/png"], ["image/png"]],
+  };
+}
+
+test("each intercepted button must generate the same attributed text and one image", () => {
+  expect(attributedShares(shareResult())).toBe(true);
+  for (const replacement of [
+    (link) => link.replace("360", "1360"),
+    (link) => link.replace("REC026", "REC027"),
+    (link) => link.replace("recap-26", "recap-25"),
+    (link) => link.replace("reddit.com", "example.org"),
+    (link) => link + "&text=second",
+    () => "invalid",
+  ]) {
+    const result = shareResult();
+    result.links[1] = replacement(result.links[1]);
+    expect(attributedShares(result)).toBe(false);
+  }
+  for (const copies of [[], [["image/png"]], [["image/png"], ["text/plain"]]]) {
+    expect(attributedShares({ ...shareResult(), copies })).toBe(false);
+  }
+});
+
+test.each([
+  [false, "net::ERR_INVALID_URL at chrome://recap/", "absent"],
+  [true, "net::ERR_INVALID_URL at chrome://recap/", "inconclusive"],
+  [false, "Timeout", "inconclusive"],
+])("share page disabled requires both negative signals %s %s", async (enabled, reason, expected) => {
+  const page = {
+    goto: async (url) => { if (url === "chrome://recap/") throw new Error(reason); },
+    url: () => "chrome://newtab/",
+    locator: () => ({ waitFor: async () => {} }),
+    evaluate: async () => enabled,
+    addInitScript: async () => {},
+    close: async () => {},
+  };
+  const result = await desktopProbes["recap-sharing"]({ newPage: async () => page });
+  expect(result.state).toBe(expected);
 });

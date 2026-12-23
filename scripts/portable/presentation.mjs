@@ -41,3 +41,11 @@ export function Input({ value, placeholder, onInput, children }) {
 export function Wrapper({ children, className }) {
   return createElement("div", { className }, children);
 }
+
+export const style = { scope: "", passthrough: { css() {} } };
+export const scoped = { css: () => style };
+
+export function Tooltip({ children, onVisibilityChange }) {
+  const ref = (node) => { if (node) node.onVisibilityChange = onVisibilityChange; };
+  return createElement("leo-tooltip", { ref }, children);
+}

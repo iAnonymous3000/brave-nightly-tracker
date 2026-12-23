@@ -1,4 +1,4 @@
-import { aliasLayout, leoPdf, pdfResult, samplePdf } from "../../scripts/android/extra-probes.mjs";
+import { aliasLayout, leoPdf, pdfResult, recentSearch, samplePdf } from "../../scripts/android/extra-probes.mjs";
 import { recipeFor } from "./test-plan.js";
 import { drawerLogo, storeOutcomes, webStore } from "../../scripts/android/extension-probes.mjs";
 
@@ -87,6 +87,7 @@ test.each([
   ["[AI Chat]: Extract text from uploaded PDFs on Android", "browser/android/ai_chat/PdfTextExtractorImpl.java", "android-leo-pdf"],
   ['[Android] Title PWA install dialog "Add to Home screen"', "components/webapps/browser/android/android_webapps_strings_override.grd", "android-pwa-shortcut"],
   ["Email aliases settings UI fixes for Android.", "components/email_aliases/resources/email_aliases_settings.html", "android-alias-layout"],
+  ["[Android] Fix crash selecting a recently visited search engine", "android/java/org/chromium/chrome/browser/search_engines/settings/BraveSearchEngineAdapter.java", "android-recent-search"],
 ])("new Android probes require matched intent and exact files for %s", (title, path, id) => {
   expect(recipeFor({ title, file_paths: [path] })).toMatchObject({ id, platform: "Android" });
   for (const mismatch of ["another/path.cc", path + ".old"]) {
@@ -94,6 +95,22 @@ test.each([
   }
   expect(recipeFor({ title: title.replace("Android", "iOS"), file_paths: [path] })).toBeNull();
   expect(recipeFor({ title: "Revert " + title, file_paths: [path] })).toBeNull();
+});
+
+test("recent search requires a separate query from the UI and exact offline destination", async () => {
+  let url, route;
+  const page = { goto: vi.fn(), route: (_, handler) => { route = handler; },
+    getByRole: () => ({ fill: vi.fn(), click: vi.fn() }),
+    waitForURL: (target) => { url = target; }, url: () => url, title: () => "Offline search complete" };
+  expect(await recentSearch(page, async () => false)).toBe("inconclusive");
+  expect(url).toBe("https://search-fixture.invalid/find?q=synthetic");
+  expect(await recentSearch(page, async () => true)).toBe("present");
+  expect(url).toBe("https://search-fixture.invalid/find?q=trackercheck");
+  const request = (value) => route({ request: () => ({ url: () => value }), abort: () => null, fulfill: (data) => data });
+  expect(request(url).body).toContain("Offline search complete");
+  expect(request(url + "2")).toBeNull();
+  expect(request("https://somewhere.invalid/")).toBeNull();
+  expect(await recentSearch({ ...page, title: () => "Test Search" }, async () => true)).toBe("inconclusive");
 });
 
 test("the local PDF has valid object offsets and an exact byte comparison", () => {

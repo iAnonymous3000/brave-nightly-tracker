@@ -1,10 +1,11 @@
 // Only for the disposable AVD. Android's native accessibility tree exposes
 // a single Web View, so use the browser's page controls for internal pages.
 import { checkLeoAttachments } from "../probes/leo.mjs";
-import { aliasLayout, leoPdf } from "./extra-probes.mjs";
+import { aliasLayout, leoPdf, recentSearch } from "./extra-probes.mjs";
 import { drawerLogo, webStore } from "./extension-probes.mjs";
 import { chromium } from "@playwright/test";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 import { networkInterfaces } from "node:os";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -27,7 +28,8 @@ const checks = new Map();
 for (const id of selected) {
   const flag_id = id.startsWith("android-extension-") ? extensions : id === "android-recap" ? recap
     : id === "android-alias-layout" ? aliases : null;
-  if (!flag_id && !["android-sync-flag", "android-leo-files", "android-leo-pdf", "android-pwa-shortcut"].includes(id)) continue;
+  if (!flag_id && !["android-sync-flag", "android-leo-files", "android-leo-pdf", "android-pwa-shortcut",
+    "android-recent-search"].includes(id)) continue;
   const state = flag_id ? "inconclusive" : null;
   const item = { id, flag_id, baseline: "inconclusive", positive: state, negative: state, enabled: null };
   results.push(item);
@@ -267,7 +269,18 @@ try {
       previous = choice;
       await exercise(id, arm);
     }
-    if (id !== groups.at(-1)) await switchFlag(id, previous, "Default");
+    if (id !== groups.at(-1) || checks.has("android-recent-search")) await switchFlag(id, previous, "Default");
+  }
+  // Last so the changed default search engine cannot affect other tests.
+  if (checks.has("android-recent-search")) {
+    const pid = emulator("pidof", pkg);
+    const state = await recentSearch(page, async () => {
+      const { stdout } = await promisify(execFile)("/usr/bin/python3",
+        ["-B", join(import.meta.dirname, "probe.py"), "--recent-search"], { timeout: 80000, encoding: "utf8" });
+      console.log("Search fixture", stdout.slice(-4800));
+      return /^SEARCH submitted$/m.test(stdout);
+    });
+    if (/^\d+$/.test(pid) && emulator("pidof", pkg) === pid) record("android-recent-search", "baseline", state);
   }
 } catch (error) {
   diagnostic(error);

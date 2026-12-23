@@ -2,6 +2,10 @@ const extensions = { platform: "Android", flag: "BraveAndroidExtensions", flagId
 const store = "/extensions/android/web_store_desktop_mode_tab_helper.cc";
 
 export const androidRecipes = [
+  ["android-recent-search", /Android.*fix crash selecting a recently visited search engine/i,
+    "/search_engines/settings/BraveSearchEngineAdapter.java", "Select a recently visited search engine",
+    "After choosing a synthetic recently visited engine, the same Android browser process routed an address bar search to its offline page.",
+    { platform: "Android" }],
   ["android-leo-pdf", /(?:AI Chat|Leo).*extract text from uploaded PDFs on Android/i,
     "/ai_chat/PdfTextExtractorImpl.java", "Android PDF text extraction in Leo",
     "Leo displayed an unsent synthetic PDF and the processed attachment contained its original bytes and exact text. Model responses and the system picker are untested.",

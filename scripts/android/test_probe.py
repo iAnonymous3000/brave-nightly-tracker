@@ -185,6 +185,24 @@ class AndroidChecks(unittest.TestCase):
                 probe.inspect_settings(settings, {"android-lock-search"})
             self.assertEqual("android-lock-search" in probe.observed, bool(results))
 
+    def test_only_recent_offline_search_can_be_selected(self):
+        browser = ui(element("search-fixture.invalid/find?q=synthetic", resource="url_bar"))
+        recent = element("Recently visited", rect="[5,270][455,350]")
+        engine = "search-fixture.invalid"
+        for choices, expected in ((ui(engine), False), (ui(engine, "Recently visited"), False),
+                                  (ui(recent, engine), True)):
+            self.shell.reset_mock()
+            with patch.object(probe, "main_settings", return_value=ui("Search engines")), \
+                    patch.object(probe, "return_to_browser", return_value=True), \
+                    patch.object(probe.time, "sleep"), \
+                    patch.object(probe, "screen", side_effect=[ui("Standard tab"), choices, browser]):
+                self.assertEqual(probe.recent_search(browser), expected)
+            self.assertEqual(("input", "text", "trackercheck") in [call.args for call in self.shell.call_args_list],
+                             expected)
+        self.shell.reset_mock()
+        self.assertFalse(probe.recent_search(ui(element(engine + ".other", resource="url_bar"))))
+        self.shell.assert_not_called()
+
     def test_install_dialog_uses_its_own_label_and_never_taps_a_choice(self):
         browser = ui(element("tracker.invalid", resource="url_bar"))
         menu = ui("New tab", "Add to Home screen")

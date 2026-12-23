@@ -69,6 +69,12 @@ export const portableSuites = [
     description: "The list places the create button before or after aliases according to a simulated mobile setting and opens dialogs with sample data. Device layout and live account changes are untested.",
     tests: { [aliases + "tests/email_aliases_list.test.tsx"]: 7 },
   },
+  {
+    suite: "recap-app", title: "Recap slides and sharing",
+    implementations: ["browser/resources/brave_recap/components/app.tsx", "browser/resources/brave_recap/components/share_slide.tsx"],
+    description: "The app navigates slides and builds X and Reddit share text with the attributed download link. Tests use simulated stats and mock the artwork, clipboard and outbound actions. Nothing was shared.",
+    tests: { "browser/resources/brave_recap/components/app.test.tsx": 57 },
+  },
 ];
 
 export function portablePlan(prs) {

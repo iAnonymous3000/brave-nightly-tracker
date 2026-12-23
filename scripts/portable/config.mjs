@@ -15,8 +15,14 @@ export default {
     name: "reviewed-views",
     enforce: "pre",
     resolveId(id, importer) {
-      if (!importer || !/\/(ai_chat\/resources\/page\/components\/conversations_list|email_aliases\/resources)\//.test(importer)) return;
+      if (!importer || !/\/(ai_chat\/resources\/page\/components\/conversations_list|email_aliases\/resources|brave_recap)\//.test(importer)) return;
       const view = "/work/harness/presentation.mjs";
+      if (/\/brave_recap\//.test(importer)) {
+        if (id === "../open_tab" || id === "../share_card") return "\0recap:" + id;
+        if (id === "../strings" || id === "$web-common/scoped_css"
+          || /^\.\/(intro_slide|panels|stat_slide|dot_matrix|share_slide)\.style$/.test(id)) return view;
+        if (id.startsWith("../images/") && id.endsWith(".webp")) return "\0recap:asset";
+      }
       if (/^\.\.\/\.\.\/state\/(mock_context|ai_chat_context|active_chat_context|conversation_context)$/.test(id)
         || id === "../../../common/mojom") return "/work/harness/conversations.mjs";
       if (id === "$web-common/locale" || id === "$web-common/useRoute"
@@ -36,12 +42,16 @@ export default {
         "@brave/nala/react/alert": "Wrapper",
         "@brave/nala/react/buttonMenu": "Wrapper",
         "@brave/nala/react/dialog": "Wrapper",
-        "@brave/nala/react/tooltip": "Wrapper",
+        "@brave/nala/react/tooltip": "Tooltip",
         "@brave/nala/react/progressRing": "Wrapper",
       };
       if (Object.hasOwn(adapters, id)) return "\0view:" + adapters[id];
     },
     load(id) {
+      // These are dependencies that the upstream suite mocks before use.
+      if (id === "\0recap:../open_tab") return 'export function openTab() { throw new Error("Unexpected navigation"); }';
+      if (id === "\0recap:../share_card") return 'export function renderShareCard() { throw new Error("Unexpected drawing"); }';
+      if (id === "\0recap:asset") return 'export default "test-file-stub"';
       if (id.startsWith("\0view:")) return 'export { ' + id.slice(6) + ' as default } from "/work/harness/presentation.mjs"';
     },
   }, {
@@ -62,13 +72,13 @@ export default {
     name: "upstream-jest-mocks",
     enforce: "pre",
     transform(code, id) {
-      if (id.endsWith(".test.ts") && code.includes("jest.mock(")) {
+      if (/\.test\.tsx?$/.test(id) && code.includes("jest.mock(")) {
         return code.replaceAll("jest.mock(", "vi.mock(");
       }
     },
   }],
   test: {
     globals: true, environment: "jsdom", setupFiles: ["./harness/setup.mjs"],
-    cache: false, maxWorkers: 1, include: ["components/**/*.test.ts", "components/**/*.test.tsx", "browser/**/*.test.ts"],
+    cache: false, maxWorkers: 1, include: ["components/**/*.test.ts", "components/**/*.test.tsx", "browser/**/*.test.ts", "browser/**/*.test.tsx"],
   },
 };

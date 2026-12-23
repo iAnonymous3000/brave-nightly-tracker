@@ -47,5 +47,21 @@
     "components/email_aliases/resources/content/email_aliases_modal.tsx": "46ae7db94ddf44f891cc55b109849dc2b9b0f66968760bea484226cfdae8463e",
     "components/email_aliases/resources/tests/test_utils.ts": "454042d0fded790ea9e2c628be87eb70ecbbbcd8b4bee881ecbd0087a38d1820",
     "components/email_aliases/resources/content/on_enter_key.ts": "7bc89b59be06e4dc032d75f8dc042a4a10d633baf9127080b6e72ed674afe14a"
+  },
+  "recap-app": {
+    "browser/resources/brave_recap/components/app.test.tsx": "69b57c483a291afd7d266fec4c9ce5419822588aebf09bab35f89b7e69d08361",
+    "browser/resources/brave_recap/components/share_slide.tsx": "5e58e7e735e2a215e5030cc35f966cbee5444639ed41e214c15d030f1b7a8434",
+    "browser/resources/brave_recap/components/app.tsx": "3367cc6d0231aecd43872606a4984ebda058d32b4215e66abcb2270f45b2af57",
+    "browser/resources/brave_recap/components/slide_layout.tsx": "763520a6e90f80352c8b9484913c43a835daa8fcd436786c149344a45465663a",
+    "browser/resources/brave_recap/components/hooks.ts": "07b331b7927a2643e878a6bcc1329bad0f6cf2f4406b35c81a083f6889137aa5",
+    "browser/resources/brave_recap/stats.ts": "8510f8216441cbcbd6c1c7e7e6a96c29f91bb6c0af9db9f9f4769bea7ccf5233",
+    "browser/resources/brave_recap/format.ts": "ef23cae05102aa89e648923f6a998e3d30af73f13c5f166c4a35047a4a45373e",
+    "browser/resources/brave_recap/share_content.ts": "693b1eae0ad8d84c08f200540b99ec3ab76dfd0e1b3b21a933b475144efaaa22",
+    "browser/resources/brave_recap/components/app.style.ts": "6e86f5b4bbb9b9329872a27a7edcd38788d3901592bdb5e7b8815e101eaf2876",
+    "browser/resources/brave_recap/components/intro_slide.tsx": "fd7ece8d43001fe89f339a1023361096de1b088a9148bdb98ebe1217c0559522",
+    "browser/resources/brave_recap/components/stat_slide.tsx": "c824135a27aeac5971ecd2abc08f7074b717b24c5494e60ec0a37b2917002700",
+    "browser/resources/brave_recap/components/dot_matrix.tsx": "94f61c484d63f51e1d188c7d091e1c53b774b9880f6dc9495b239c64732865df",
+    "browser/resources/brave_recap/comparisons.ts": "b93e048beca3eea68bfd1cf48cbc56f3aef78382714b6bf9bb1304a9cbcb1e4a",
+    "browser/resources/brave_recap/components/panels.tsx": "4e5b753e829d1d99f704b7451d7723ac83e0d1e772326dd3dd185bf556b34d4c"
   }
 }

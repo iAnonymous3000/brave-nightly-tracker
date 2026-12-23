@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = "com.brave.browser_nightly"
 IDS = (
     "android-icon", "android-onboard-menu", "android-onboard-toolbar",
-    "android-leo-pdf", "android-pwa-shortcut", "android-alias-layout",
+    "android-leo-pdf", "android-pwa-shortcut", "android-alias-layout", "android-recent-search",
     "android-sync-flag", "android-leo-files", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
     "android-extension-viewport", "android-extension-background", "android-recap",
@@ -21,6 +21,7 @@ IDS = (
 SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
             "android-url-bar", "android-frequent"}
 WEB_FLAGS = {
+    "android-recent-search": None,
     "android-leo-pdf": None,
     "android-pwa-shortcut": None,
     "android-alias-layout": "brave-email-aliases",
@@ -325,6 +326,36 @@ def navigate(path):
     return screen(path)
 
 
+def recent_search(ui):
+    # Native settings only. No provider is contacted. The WebUI driver
+    # checks that Nightly actually directs the subsequent query to our form.
+    address = ui.find(resource="url_bar")
+    if address is None or not any(re.fullmatch(r"(?:https://)?search-fixture[.]invalid(?:/find[?]q=synthetic)?", value)
+                                  for value in labels(address)):
+        return False
+    settings = scroll_to(main_settings(ui), "search engines", 2)
+    if not settings.tap(settings.find("search engines")):
+        return False
+    engines = screen("search engines")
+    if not engines.tap(engines.find("standard tab|normal tab|regular tab")):
+        return False
+    provider = "search-fixture[.]invalid"
+    choices = scroll_to(screen("standard engines"), provider, 3)
+    recent = choices.find("recently visited")
+    option = choices.find(provider)
+    if recent is None or option is None or bounds(recent)[3] > bounds(option)[1]:
+        return False
+    if not choices.tap(option) or not return_to_browser():
+        return False
+    browser = screen("search toolbar")
+    if not browser.tap(browser.find(resource="url_bar")):
+        return False
+    time.sleep(0.8)
+    shell("input", "text", "trackercheck")
+    shell("input", "keyevent", "ENTER")
+    return True
+
+
 def install_sheet(ui):
     # Only open the app menu entry on the intercepted local page.
     # Never select an install or shortcut action from the resulting sheet.
@@ -412,7 +443,7 @@ def web_checks(directory, selected):
     subprocess.run(["adb", "-s", "emulator-5554", "forward", "--no-rebind", "tcp:9222",
                     "localabstract:chrome_devtools_remote"], check=True, timeout=10)
     subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory)],
-                   check=True, timeout=320)
+                   check=True, timeout=400)
     data = json.loads((directory / "web.json").read_text())
     return web_results(data, selected)
 
@@ -491,6 +522,10 @@ def main():
         raise RuntimeError("Expected a private loopback-only namespace")
     if shell("getprop", "ro.boot.qemu") != "1":
         raise RuntimeError("Expected emulator")
+    if sys.argv[1:] == ["--recent-search"]:
+        if recent_search(screen("search page")):
+            print("SEARCH submitted")
+        return
     if sys.argv[1:] == ["--install-sheet"]:
         print("INSTALL", install_sheet(screen("offline page")))
         return
