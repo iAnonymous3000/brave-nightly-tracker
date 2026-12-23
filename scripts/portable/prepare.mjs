@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { portablePlan } from "../../src/lib/portable.js";
+import { portablePlan, portableSuites } from "../../src/lib/portable.js";
 import { snapshotRelease } from "../../src/lib/nightly-release.js";
 import { buildQueueSnapshot } from "../../src/lib/scheduled-scan.js";
 import pins from "./pins.json" with { type: "json" };
@@ -43,7 +43,10 @@ async function load(path, hash) {
 }
 
 const skipped = {};
-for (const suite of new Set(plan.map((item) => item.suite))) {
+const written = new Map();
+// Run the reviewed catalog on every release. Only direct matches in the
+// rolling plan may appear as PR results in the published queue.
+for (const { suite } of portableSuites) {
   const files = await Promise.all(Object.entries(pins[suite]).map(([path, hash]) => load(path, hash)));
   const issue = files.find((file) => file.status);
   if (issue) {
@@ -52,13 +55,19 @@ for (const suite of new Set(plan.map((item) => item.suite))) {
     continue;
   }
   for (const { path, data } of files) {
+    const digest = pins[suite][path];
+    if (written.has(path)) {
+      if (written.get(path) !== digest) throw new Error("Conflicting shared dependency pins");
+      continue;
+    }
     const dest = join(source, path);
     await mkdir(dirname(dest), { recursive: true });
     await writeFile(dest, data, { flag: "wx" });
+    written.set(path, digest);
   }
 }
 await writeFile(join(dir, "plan.json"), JSON.stringify({
-  schema: 1, batch_id: snapshot.batch_id, version, tag_sha, browser_sha, run_id: process.env.GITHUB_RUN_ID,
+  schema: 2, batch_id: snapshot.batch_id, version, tag_sha, browser_sha, run_id: process.env.GITHUB_RUN_ID,
   attempt: process.env.GITHUB_RUN_ATTEMPT, plan, skipped,
 }), { flag: "wx" });
 console.log("Prepared upstream suite plan", plan.length, "matches", Object.keys(skipped).length, "skipped");

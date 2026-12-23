@@ -37,6 +37,18 @@ test("an empty rolling window of eligible suites is a valid empty report", () =>
   expect(read().results).toEqual([]);
 });
 
+test("only the new catalog can attribute editor tests while existing reports retain their original scope", () => {
+  const { snapshot, row, raw, read } = sample();
+  row.file_paths.push("components/ai_chat/resources/page/components/input_box/editable_content.ts");
+  expect(read().results).toHaveLength(1);
+  raw.schema = 2;
+  expect(read()).toBeNull();
+  raw.results = portablePlan(snapshot.prs).map((spec) => ({ ...spec, status: "passed", passed: spec.total }));
+  expect(read().results).toHaveLength(2);
+  raw.schema = 1;
+  expect(read()).toBeNull();
+});
+
 test.each(portableSuites)("selects $suite for each direct implementation or test file exactly once", (suite) => {
   const { snapshot, row } = sample();
   const paths = [...suite.implementations, ...Object.keys(suite.tests)];
@@ -86,6 +98,7 @@ test("failure, unavailable and changed results are explicit and carry no positiv
 });
 
 test("the reviewed catalog pins all test files, their implementation files and dependencies", () => {
+  const seen = new Map();
   expect(Object.keys(pins).sort()).toEqual(portableSuites.map((spec) => spec.suite).sort());
   for (const spec of portableSuites) {
     const files = Object.keys(pins[spec.suite]);
@@ -96,6 +109,8 @@ test("the reviewed catalog pins all test files, their implementation files and d
       expect(path).toMatch(/^(browser|components)\/[a-zA-Z0-9_./-]+\.tsx?$/);
       expect(path).not.toContain("..");
       expect(pins[spec.suite][path]).toMatch(/^[a-f0-9]{64}$/);
+      if (seen.has(path)) expect(pins[spec.suite][path]).toBe(seen.get(path));
+      seen.set(path, pins[spec.suite][path]);
     }
   }
 });

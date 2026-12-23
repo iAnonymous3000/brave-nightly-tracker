@@ -63,5 +63,27 @@
     "browser/resources/brave_recap/components/dot_matrix.tsx": "94f61c484d63f51e1d188c7d091e1c53b774b9880f6dc9495b239c64732865df",
     "browser/resources/brave_recap/comparisons.ts": "b93e048beca3eea68bfd1cf48cbc56f3aef78382714b6bf9bb1304a9cbcb1e4a",
     "browser/resources/brave_recap/components/panels.tsx": "4e5b753e829d1d99f704b7451d7723ac83e0d1e772326dd3dd185bf556b34d4c"
+  },
+  "leo-query": {
+    "components/ai_chat/resources/page/components/filter_menu/query.ts": "bcdf13c15bd832a036fb82678036f6f7a2f5061f3566ee484c591f2fa0747ac0",
+    "components/ai_chat/resources/page/components/filter_menu/query.test.ts": "2f3767cfef9346252f1b87cf49c92c464f0eaa1820c4216cc364dafb17ad042a",
+    "components/ai_chat/resources/page/components/filter_menu/fuzzy_finder.ts": "d1814aa5dc21c38de796cf1345327d7aec1491c98609e7af34e4677fc74aa20a",
+    "components/ai_chat/resources/page/components/input_box/editable_content.ts": "5c381eb58118b9cb00a80466e7e2879870d7b8108960231fb9c41e419893bf0a"
+  },
+  "leo-editor": {
+    "components/ai_chat/resources/page/components/input_box/editable_content.ts": "5c381eb58118b9cb00a80466e7e2879870d7b8108960231fb9c41e419893bf0a",
+    "components/ai_chat/resources/page/components/input_box/editable_content.test.ts": "da4a3a2942eb4f9b583268b94b1facc4bbb4042cb31e30300389e1a84f2f48e0"
+  },
+  "ntp-backgrounds": {
+    "browser/resources/brave_new_tab_page_refresh/state/browser_background_store.ts": "af04edcf8d32d2b42f7d14e739f4a0d0e992288c7b05b984e7004a7ed0016fd7",
+    "browser/resources/brave_new_tab_page_refresh/state/browser_background_store.test.ts": "83531ea308c1e3cabb3b5ccd8468e96741d70808c032495eeabc5e8c809cea28",
+    "browser/resources/brave_new_tab_page_refresh/state/background_store.ts": "d50386f2d16697e9c4e462e307661b7789a5f8b4fb403fcb07dabbca602c8b0a",
+    "components/common/debounce.ts": "100a2cf73001fabcb55eab2d29c1b1889a39937c437febe8bd2eb44037644627",
+    "components/common/state_store.ts": "1460dc4458ead134d86c3c9d8daf6f43848f5a7c910158bbffff3911fe2a8f9c"
+  },
+  "leo-attachments": {
+    "components/ai_chat/resources/page/components/attachment_button_menu/attachment_button_menu.test.tsx": "b0977cdb7af26149d194d438e71bb8d57889a4abe9029454704dc1e150712358",
+    "components/ai_chat/resources/page/components/attachment_button_menu/index.tsx": "fb5717a1f53c3fd38cb1b27edb076af529cdf569ee97190f4304235d3af6e244",
+    "components/ai_chat/resources/common/conversation_history_utils.ts": "257962921811fe2c32c38cef7c6df3190c9a54f702f0ce36d20d84b6def35684"
   }
 }

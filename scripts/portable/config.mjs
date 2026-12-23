@@ -7,6 +7,8 @@ export default {
     alias: [
       { find: /^(\$web-common\/api|\.\.\/state\/(mock_context|ai_chat_context))$/, replacement: "/work/harness/events.mjs" },
       { find: "$web-common/mojomUtils", replacement: "/work/components/common/mojomUtils.ts" },
+      { find: "$web-common/state_store", replacement: "/work/components/common/state_store.ts" },
+      { find: "$web-common/debounce", replacement: "/work/components/common/debounce.ts" },
       { find: /^(\.\/page_handler|gen\/brave\/components\/ai_chat\/core\/common\/mojom\/leo_workspace\.mojom\.m\.js)$/, replacement: "/work/harness/remote.mjs" },
       { find: /^(\$web-common\/loadTimeData|\.\.\/\.\.\/shared\/lib\/external_wallet|\.\/(mojom|download|file_ops))$/, replacement: "/work/harness/bindings.mjs" },
     ],
@@ -15,7 +17,15 @@ export default {
     name: "reviewed-views",
     enforce: "pre",
     resolveId(id, importer) {
-      if (!importer || !/\/(ai_chat\/resources\/page\/components\/conversations_list|email_aliases\/resources|brave_recap)\//.test(importer)) return;
+      if (!importer) return;
+      if (importer.includes("/brave_new_tab_page_refresh/state/")) {
+        if (id === "./new_tab_page_proxy") return "\0backgrounds:proxy";
+        if (id.endsWith("/ntp_background_images.mojom.m.js")) return "\0backgrounds:events";
+        if (id === "./background_images/preloaded" || id.endsWith("/brave_new_tab_page.mojom.m.js")
+          || id.endsWith("/brave_ads.mojom.m.js")) return "/work/harness/backgrounds.mjs";
+      }
+      if (!/\/(ai_chat\/resources\/page\/components\/(conversations_list|attachment_button_menu)|email_aliases\/resources|brave_recap)\//.test(importer)) return;
+      if (id === "$web-common/uploadFile") return "\0attachments:picker";
       const view = "/work/harness/presentation.mjs";
       if (/\/brave_recap\//.test(importer)) {
         if (id === "../open_tab" || id === "../share_card") return "\0recap:" + id;
@@ -49,6 +59,9 @@ export default {
     },
     load(id) {
       // These are dependencies that the upstream suite mocks before use.
+      if (id === "\0attachments:picker") return 'export function pickFiles() { throw new Error("Unexpected file picker"); }';
+      if (id === "\0backgrounds:proxy") return 'export const NewTabPageProxy = { getInstance() { throw new Error("Unexpected new tab proxy"); } }';
+      if (id === "\0backgrounds:events") return 'export const SponsoredContentAdEventHandler = { getRemote() { throw new Error("Unexpected ad event"); } }';
       if (id === "\0recap:../open_tab") return 'export function openTab() { throw new Error("Unexpected navigation"); }';
       if (id === "\0recap:../share_card") return 'export function renderShareCard() { throw new Error("Unexpected drawing"); }';
       if (id === "\0recap:asset") return 'export default "test-file-stub"';
