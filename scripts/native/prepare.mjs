@@ -21,7 +21,7 @@ export function checkInputs(queue, snapshot, audit) {
 const json = async (path) => JSON.parse(await readFile(path, "utf8"));
 const tag = /^[a-f0-9]{40}$/;
 export function sourceURL(path, release) {
-  if (!tag.test(release?.tag_sha) || !/^(components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
+  if (!tag.test(release?.tag_sha) || !/^(net\/base|test\/data\/brave_ads\/conversions\/order|components|browser|chromium|chromium_src|patches|base|common|third_party)\/[\w./-]+$/.test(path)
     || path.split("/").some((part) => !part || part.startsWith("."))) throw new Error("Invalid pinned source path.");
   if (path.startsWith("chromium/")) {
     if (!/^\d{2,4}\.\d{1,5}\.\d{1,6}\.\d{1,5}$/.test(release.chromium_version)) throw new Error("Chromium dependency requires review.");
@@ -50,8 +50,19 @@ async function download(url) {
   }
 }
 
-export async function prepare(suite, root, queue, read = download) {
-  if (!["ads", "core", "wallet"].includes(suite)) throw new Error("Unknown test harness.");
+export function verifyInput(path, data, pin, plan) {
+  if (createHash("sha256").update(data).digest("hex") !== pin) {
+    throw new Error("Review changed dependency " + path);
+  }
+  const test = plan?.files.find((file) => file.path === path);
+  if (test) {
+    const id = createHash("sha1").update("blob " + data.length + "\0").update(data).digest("hex");
+    if (id !== test.release_blob) throw new Error("Test bytes do not match the scan " + path);
+  }
+}
+
+export async function prepare(suite, root, queue, read = download, plan) {
+  if (!["ads", "core", "wallet", "renderer", "values", "client", "profile", "menu", "cleanup"].includes(suite)) throw new Error("Unknown test harness.");
   const pins = await json("scripts/native-" + suite + "/pins.json");
   const paths = Object.keys(pins);
   if (!paths.length || paths.length > 160) throw new Error("Review the source manifest.");
@@ -60,9 +71,7 @@ export async function prepare(suite, root, queue, read = download) {
     while (paths.length) {
       const path = paths.shift();
       const data = await read(sourceURL(path, queue.runtime_report));
-      if (createHash("sha256").update(data).digest("hex") !== pins[path]) {
-        throw new Error("Review changed " + suite + " dependency " + path);
-      }
+      verifyInput(path, data, pins[path], plan);
       const file = join(directory, path);
       await mkdir(dirname(file), { recursive: true });
       await writeFile(file, data, { flag: "wx" });
@@ -93,6 +102,7 @@ if (import.meta.main) {
   } else if (action === "validate") {
     checkInputs(queue, await json("data/queue-snapshot.json"), await json("data/upstream-tests.json"));
   } else {
-    await prepare(action, process.env.RUNNER_TEMP, queue);
+    const { native_plan } = await json("data/upstream-tests.json");
+    await prepare(action, process.env.RUNNER_TEMP, queue, download, native_plan);
   }
 }

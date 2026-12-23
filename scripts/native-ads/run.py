@@ -20,6 +20,9 @@ RESOURCE = ORDER + "resource/"
 CONVERSIONS = CORE + "user_engagement/conversions/"
 RENDERER = PREFIX + "content/renderer/"
 FIXED = CORE + "account/user_data/fixed/"
+LANGUAGE = "browser/brave_ads/tabs/language_detection"
+SEARCH = PREFIX + "content/browser/creatives/search_result_ad/"
+EXTRACTOR = SEARCH + "creative_search_result_ad_mojom_web_page_entities_extractor"
 TESTS = {
     RENDERER + "order_id_extractor_util_unittest.cc": 6,
     RENDERER + "order_value_extractor_util_unittest.cc": 25,
@@ -32,6 +35,12 @@ TESTS = {
     FIXED + "conversion_user_data_util_unittest.cc": 4,
     URL + "url_util_internal_unittest.cc": 4,
     URL + "url_util_unittest.cc": 3,
+    ORDER + "order_extraction_patterns_util_unittest.cc": 23,
+    ORDER + "order_extraction_patterns_matcher_unittest.cc": 13,
+    FIXED + "conversion_user_data_unittest.cc": 2,
+    LANGUAGE + "_unittest.cc": 5,
+    CORE + "tabs/tab_manager_unittest.cc": 39,
+    EXTRACTOR + "_unittest.cc": 27,
 }
 
 # Only the Recap cases exercise the simple chrome:// URL subset supported
@@ -47,16 +56,16 @@ SLICES = {
     RENDERER + "order_id_extractor_util.cc": [(151, 165)],
     RENDERER + "order_value_extractor_util.cc": [(161, 188), (235, 250)],
     RENDERER + "order_extractor_selector_util.cc": [(103, 137)],
-    URL + "url_util.cc": [(36, 60), (62, 71), (87, 90)],
+    URL + "url_util.cc": [(29, 34), (36, 60), (62, 71), (87, 90)],
     CORE + "creatives/conversions/test/campaign_conversion_test_util.cc": [(14, 27)],
     CONVERSIONS + "conversions_util.cc": [(19, 58)],
 }
 
 LIMITS = (
     "Isolated C++ component tests against pinned Brave functions and RE2. "
-    "Chromium containers, URL handling, JSON values, Ads settings, notifications, "
-    "preferences, Recap feature state and time use local adapters. "
-    "No feature defaults, Blink, live ads, browser or network."
+    "Chromium containers, URL handling, JSON, Mojo records, language state, "
+    "Ads settings, notifications, preferences, Recap feature state and time use "
+    "local adapters. No browser, Blink, IPC, feature defaults, live ads or network."
 )
 
 
@@ -66,6 +75,14 @@ def require(condition, why):
 
 
 def select_tests(name, text):
+    if name == EXTRACTOR + "_unittest.cc":
+        # The escaping-only assertion would check a Chromium adapter. Leave
+        # this complete method out, retaining the upstream fixture helpers.
+        lines = text.splitlines(keepends=True)
+        require(len(lines) > 260 and lines[243].startswith("TEST(") and lines[259] == "}\n"
+                and "ExtractWhenDataPlacementIdIncludeUnreservedCharacters" in lines[244],
+                "Unexpected escaping case boundary")
+        return "".join(lines[:243] + ["\n"] * 17 + lines[260:])
     if name not in SELECTED_TESTS:
         return text
     first, last, namespace = SELECTED_TESTS[name]
@@ -79,7 +96,9 @@ def stage(source, work):
     files = {}
     names = {}
     for name, expected in PINS.items():
-        require((name.startswith(PREFIX) or name == RECAP_HOST) and all(re.fullmatch(r"[a-z0-9_][a-z0-9_.-]*", p)
+        allowed = name.startswith(PREFIX) or name == RECAP_HOST or name in {
+            LANGUAGE + suffix for suffix in (".h", ".cc", "_unittest.cc")}
+        require(allowed and all(re.fullmatch(r"[a-z0-9_][a-z0-9_.-]*", p)
                 for p in name.split("/")), "Unexpected source path")
         path = source / name
         require(path.resolve() == path and path.stat().st_size <= 1000000, "Unexpected release file")
@@ -123,6 +142,8 @@ def stage(source, work):
     helper = ORDER + "order_extraction_patterns_json_reader_util.cc"
     (work / "reader_util.cc").write_text('#include "base.h"\n' + include(helper))
     unit = '#include "fixtures.h"\n'
+    unit += '#include "language.h"\n'
+    unit += '#include "ads_search.h"\n'
     unit += include(RENDERER + "order_value_extractor_util_constants.h")
     unit += include(FIXED + "conversion_user_data_constants.h")
     unit += include(CONVERSIONS + "actions/conversion_action_types.h")
@@ -140,12 +161,21 @@ def stage(source, work):
     for name in [
         CORE + "creatives/conversions/campaign_conversion_info.cc",
         CORE + "tabs/tab_info.cc", CORE + "tabs/tab_util.cc",
+        CORE + "tabs/tab_manager.cc",
+        CORE + "tabs/test/tab_manager_observer_mock.cc",
         CONVERSIONS + "actions/conversion_action_types_util.cc",
         CONVERSIONS + "conversion/conversion_info.cc",
         CONVERSIONS + "conversion/conversion_builder.cc",
         FIXED + "conversion_user_data_util.cc",
+        FIXED + "conversion_user_data.cc",
+        LANGUAGE + ".cc",
+        SEARCH + "test/creative_search_result_ad_mojom_test_util.cc",
+        SEARCH + "test/creative_search_result_ad_mojom_web_page_entities_test_util.cc",
+        EXTRACTOR + ".cc",
         ORDER + "test/order_extraction_patterns_ad_event_test_util.cc",
         ORDER + "order_extraction_patterns_matcher_util.cc",
+        ORDER + "order_extraction_patterns_matcher.cc",
+        ORDER + "order_extraction_patterns_util.cc",
         RESOURCE + "component_order_id_extraction_patterns_info.cc",
         RESOURCE + "component_order_value_extraction_patterns_info.cc",
         RESOURCE + "order_extraction_patterns_info.cc",

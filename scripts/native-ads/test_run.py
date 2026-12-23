@@ -12,9 +12,12 @@ import run
 class AdsHarnessTest(unittest.TestCase):
     def test_inventory_is_explicit(self):
         self.assertEqual({p for p in run.PINS if p.endswith("_unittest.cc")}, set(run.TESTS))
-        self.assertEqual(sum(run.TESTS.values()), 131)
+        self.assertEqual(sum(run.TESTS.values()), 240)
         self.assertEqual(sum(run.TESTS[p] for p in run.SELECTED_TESTS), 7)
         self.assertIn(run.RECAP_HOST, run.PINS)
+        self.assertIn(run.PREFIX + "core/mojom/brave_ads.mojom", run.PINS)
+        self.assertIn(run.CORE + "tabs/test/tab_manager_observer_mock.cc", run.PINS)
+        self.assertIn(run.SEARCH + "test/creative_search_result_ad_mojom_web_page_entities_test_util.cc", run.PINS)
         self.assertIn(run.URL + "url_util_internal.cc", run.PINS)
         self.assertTrue(set(run.SLICES).issubset(run.PINS))
         for pin in run.PINS.values():
@@ -31,6 +34,16 @@ class AdsHarnessTest(unittest.TestCase):
             for broken in [text.replace("TEST(One, Included)", "// removed"), text.replace("}\n", "\n"), ""]:
                 with self.assertRaisesRegex(ValueError, "Unexpected case boundary"):
                     run.select_tests(name, broken)
+
+    def test_escaping_adapter_cannot_receive_case_credit(self):
+        name = run.EXTRACTOR + "_unittest.cc"
+        before = "TEST(One, Before) {}\n" + "\n" * 242
+        excluded = "TEST(One,\n ExtractWhenDataPlacementIdIncludeUnreservedCharacters) {\n" + "\n" * 14 + "}\n"
+        after = "TEST(One, After) {}\n"
+        self.assertEqual(run.select_tests(name, before + excluded + after), before + "\n" * 17 + after)
+        for broken in ("", "\n" + before + excluded + after, before + excluded.replace("Placement", "") + after):
+            with self.assertRaisesRegex(ValueError, "Unexpected escaping case boundary"):
+                run.select_tests(name, broken)
 
     def test_changed_file_rejected_before_compiler(self):
         name = next(iter(run.PINS))

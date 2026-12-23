@@ -15,6 +15,7 @@ while read -r source; do
     */BraveAndroidExtensionsJni.java) [[ -f "$root/src/BraveAndroidExtensions.java" ]] || continue ;;
     */SearchEngineServiceJni.java) [[ -f "$root/src/SearchEngineService.java" ]] || continue ;;
     */tab/Tab.java) [[ -f "$root/src/TabFavicon.java" ]] || continue ;;
+    */process_launcher/ChildProcessBindings.java) [[ -f "$root/src/ChildProcessConnection.java" ]] || continue ;;
   esac
   sources+=("$source")
 done < "$work/sources.list"

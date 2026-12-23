@@ -3,6 +3,20 @@ import { isTimestampString } from "./pr-evidence.js";
 
 const cases = [
   {
+    id: "horizontal-tab-layout", revision: 1,
+    match: /^(?:\[Tabs\] )?(?:Recompute flex allocation when margin property changes|Relayout horizontal tabs when available width changes)\.?$/i,
+    path: "browser/ui/views/tabs/brave_tab_container.cc",
+    title: "Horizontal tabs adjust to a group header",
+    description: "With horizontal scrolling and scroll buttons enabled, all eight tabs shrank to fit a group header. Removing the group restored their widths. The container stayed the same size and the scroll buttons stayed hidden.",
+  },
+  {
+    id: "vertical-group-restore", revision: 1,
+    match: /^(?:\[Tabs\] )?(?:Don't scroll to active tab while layout is locked|Restore vertical tabs after a leading tab group)\.?$/i,
+    path: "browser/ui/views/tabs/brave_tab_container.cc",
+    title: "Restore a vertical tab group",
+    description: "After restarting Nightly with vertical tabs enabled, a pinned tab, two grouped tabs and the previously active trailing tab returned in order. Closing the extra startup tab selected that trailing tab.",
+  },
+  {
     id: "editcontext-ime", revision: 1,
     match: /^(?:\[Blink\] )?(?:Disable EditContextBeforeInputForIme|Suppress beforeinput for EditContext IME composition)\.?$/i,
     path: "patches/third_party-blink-renderer-platform-runtime_enabled_features.json5.patch",

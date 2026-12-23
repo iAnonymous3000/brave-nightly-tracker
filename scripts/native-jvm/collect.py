@@ -12,7 +12,8 @@ MISSING_LAYOUTS = {
 LIMITS = ("Original release classes and JUnit methods on Robolectric Android 35, including exact Brave-patched Chromium. "
           "Reduced Chromium environment with SDK 31 XML attribute metadata, substitute resources, "
           "Android Button for AppCompatButton, "
-          "one-activity lifecycle adapter, PDF interfaces, feature annotations, flat menu models, "
+          "one-activity lifecycle adapter, test-supplied fake child services, PDF interfaces, "
+          "feature annotations, flat menu models, "
           "mock window, tab, notification, URL and JNI boundaries. "
           "Search icon checks cover resource selection only. The test checks a different favicon overload. "
           "APK, device, native service, navigation and modal XML integration remain unverified.")

@@ -2,7 +2,13 @@
 // not run the source, the schema compiler, GN or the rewrite engine.
 import { mobileRules } from "./mobile.mjs";
 import { iosRules } from "./ios.mjs";
+import { privacyRules } from "./privacy.mjs";
 import { nativeRules } from "./native.mjs";
+
+import { servicesExtra } from "./services-extra.mjs";
+import { uiExtra } from "./ui-extra.mjs";
+import { valuesRules } from "./values.mjs";
+import { androidExtra } from "./android-extra.mjs";
 
 const unique = (text, pattern) => {
   const matches = [...text.matchAll(pattern)];
@@ -195,7 +201,8 @@ function testSources(paths) {
 
 export function sourceRules(pr, hasCandidates = false) {
   const paths = pr.file_paths;
-  const jobs = [...mobileRules(pr), ...iosRules(pr), ...nativeRules(pr)];
+  const jobs = [...mobileRules(pr), ...iosRules(pr), ...nativeRules(pr), ...privacyRules(pr),
+    ...servicesExtra(pr), ...uiExtra(pr), ...valuesRules(pr), ...androidExtra(pr)];
   const idls = paths.filter((path) => /^components\/(?:[\w-]+\/)+[\w-]+\.webidl$/.test(path));
   if (idls.length && idls.length <= 40) jobs.push(webidl(idls, paths.includes(".gitattributes")));
   for (const item of [packageVersion, protobuf, blink, keys, border, oldExtra, hooks]) {

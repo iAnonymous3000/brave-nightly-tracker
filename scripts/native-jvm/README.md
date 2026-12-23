@@ -21,7 +21,7 @@ Production classes built by patching Chromium also require the exact Chromium ta
 | --- | --- |
 | Tooltip show and dismissal, delayed button state and clicks | Real Robolectric views and scheduling. Framework theme and resource substitutes. The button uses Android Button instead of AppCompat styling. |
 | Launcher aliases | Robolectric package manager with substitute resource identifiers. The separate emulator check covers a real launcher change. |
-| Foreground retry | An adapter feeds one Activity's lifecycle into the release retry logic. No OEM service is started. |
+| Foreground retry | One Activity's lifecycle drives the release retry code and the patched Chromium connection. The upstream fixture supplies fake connections to Chromium's real legacy controller. No system binding or OEM service is started. |
 | PDF text assembly, cancellation, service cleanup, Kotlin suspension | The test's proxy PDF document and a main-looper task adapter. No actual document rendering. |
 | Extension window registration and notification labels | Mock window interfaces, JNI bridges and notification container. No extension installation or notification delivery. |
 | Brave News link parameters | Simplified URL, origin and navigation parameter interfaces. No request reaches a site. |
@@ -31,6 +31,8 @@ Production classes built by patching Chromium also require the exact Chromium ta
 | Search icon selection | Checks that the selected icon carries the Brave resource identifier. The test verifies the five-argument favicon overload while the production fallback calls the four-argument overload. This cannot demonstrate that no lookup occurred. |
 
 The delayed button XML case uses Google's SDK 31 compiled resource table for Android's `enabled` attribute. Robolectric's binary attribute builder fails to resolve that attribute with the newer compact tables. Preparation checks the archive and table hashes and extracts only `resources.arsc`. The Android runtime remains SDK 35.
+
+The child connection tests disable Chromium's newer controller through their class-level feature annotation. The test runner honors class settings before method settings. The reviewed legacy implementation, interfaces and connection state are retrieved with SHA-256 pins from the release's Chromium version. The alternative controller and system service bindings throw if reached.
 
 The three `testModalDialogView_*` integration tests remain explicitly skipped because the Chromium modal layout and resource bundle are missing.
 

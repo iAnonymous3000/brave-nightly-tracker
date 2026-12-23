@@ -99,8 +99,10 @@ def apply_chromium_patch(path, pin, version):
     """Only the reviewed release diff on its exact Chromium base can produce the Java input."""
     target = path.parent / Path(pin["path"]).name
     base = target.with_suffix(".java.base")
-    download("https://raw.githubusercontent.com/chromium/chromium/" + version + "/" + pin["path"],
-             base, pin["base_sha256"])
+    chromium = "https://raw.githubusercontent.com/chromium/chromium/" + version + "/"
+    download(chromium + pin["path"], base, pin["base_sha256"])
+    for source, digest in pin.get("dependencies", {}).items():
+        download(chromium + source, path.parent / Path(source).name, digest)
     subprocess.run(["/usr/bin/patch", "-s", "-F", "0", "-o", str(target), str(base)],
                    input=path.read_bytes(), check=True, env={"PATH": "/usr/bin:/bin"}, timeout=15)
     if hashlib.sha256(target.read_bytes()).hexdigest() != pin["patched_sha256"]:
@@ -149,7 +151,9 @@ def prepare(report, root):
             if path not in needed:
                 (src / Path(path).name).unlink(missing_ok=True)
                 if "chromium" in PINS["sources"][path]:
-                    (src / Path(PINS["sources"][path]["chromium"]["path"]).name).unlink(missing_ok=True)
+                    pin = PINS["sources"][path]["chromium"]
+                    for source in [pin["path"], *pin.get("dependencies", {})]:
+                        (src / Path(source).name).unlink(missing_ok=True)
         if needed:
             if (src / "DelayedButtonTest.java").exists():
                 selection["xml_resources"] = PINS["xml_resources"]

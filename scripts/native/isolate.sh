@@ -5,7 +5,7 @@ set -euo pipefail
 [[ $GITHUB_REPOSITORY == iAnonymous3000/brave-nightly-tracker && $RUNNER_ENVIRONMENT == github-hosted ]]
 [[ $RUNNER_OS == Linux && -z ${GITHUB_TOKEN:-} && -z ${GH_TOKEN:-} ]]
 case "$1" in
-  ads|core|swift|wallet) suite=$1 ;;
+  ads|core|swift|wallet|renderer|client|values|profile|menu|cleanup) suite=$1 ;;
   *) exit 2 ;;
 esac
 dir="$RUNNER_TEMP/native-$suite"
@@ -44,12 +44,19 @@ sudo -n /usr/bin/env -i PATH=/usr/bin:/bin /usr/bin/unshare --net --mount --pid 
     touch "$root/work/upstream.json"
     readonly_mount "$3/data/upstream-tests.json" work/upstream.json
     args=(/usr/bin/python3 -I -B scripts/native-swift/check.py --report /work/upstream.json --source /work/data --run)
-  elif [[ $1 == wallet ]]; then
+  elif [[ $1 == wallet || $1 == renderer ]]; then
     mkdir "$root/work/node_modules"
     touch "$root/node"
     readonly_mount "$3/node_modules" work/node_modules
     readonly_mount "$7" node
-    args=(/node scripts/native-wallet/run.mjs)
+    if [[ $1 == renderer ]]; then
+      mkdir "$root/work/scripts/native-ads"
+      touch "$root/work/scripts/native-ads/base.h"
+      readonly_mount "$3/scripts/native-ads/base.h" work/scripts/native-ads/base.h
+      args=(/usr/bin/python3 -I -B scripts/native-renderer/run.py /work/data /output)
+    else
+      args=(/node scripts/native-wallet/run.mjs)
+    fi
   else
     args=(/usr/bin/python3 -I -B "/work/scripts/native-$1/run.py" /work/data /output)
   fi

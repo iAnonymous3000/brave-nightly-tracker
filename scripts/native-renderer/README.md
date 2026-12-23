@@ -1,0 +1,9 @@
+# Isolated order extraction
+
+The [native workflow](../../.github/workflows/native-checks.yml) verifies every release file, fixture, schema and test in [pins.json](pins.json) before compiling anything. A changed hash requires review. The runner mounts only reviewed inputs and the locked Node toolchain alongside the compiler and system libraries. The unprivileged process has an isolated network namespace and no checkout, tokens or user data.
+
+The worker compiles the C++ `ExtractOrder` method, Brave’s three selector and extraction utilities, currency and ID patterns, and unchanged GoogleTest bodies from the [reviewed release](https://github.com/brave/brave-core/tree/0848544c9850a7bf209979cbfba6500ad8b33515/components/brave_ads/content/renderer). The 15 HTML files come from the [release fixtures](https://github.com/brave/brave-core/tree/0848544c9850a7bf209979cbfba6500ad8b33515/test/data/brave_ads/conversions/order). The bridge gives C++ access to jsdom’s tree, attributes, text and selector queries. JavaScript in the fixtures never executes. The adapter uses system RE2, a UTF-8 truncation helper, local value structs and synchronous delivery. It shares the container and RE2 adapters with [Ads](../native-ads).
+
+The expected inventory comes from declarations in the pinned test sections. Parameterized cases receive one method result only when every named example passes. The JSON receipt records the examples separately. Missing results, unknown variants, assertion failures, skips and nonzero exits cannot produce a passing suite. Use `python3 -B -m unittest discover -s scripts/native-renderer` to exercise the receipt controls.
+
+These results cover extraction from fixture HTML under jsdom. Browser parsing, rendering, live pages, service wiring, navigation and the Mojo connection lifecycle remain outside the suite. The upstream disconnect-on-navigation case requires a real renderer and is excluded.

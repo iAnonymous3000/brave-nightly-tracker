@@ -10,7 +10,7 @@ test("the extra test report stays separate from browser and social claims, and a
     scan: "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/1234567/attempts/1",
     run: "2001", attempt: "1", at: new Date(now).toISOString(),
     unavailable: ["swift"], rows: [{ pr: 10, merge: "a".repeat(40), candidates: 2, skipped: 1, issues: ["inconclusive"],
-      observations: [{ kind: "junit", count: 1, detail: "Mocked Android resources." }] }],
+      observations: [{ kind: "junit", match: "file", count: 1, detail: "Mocked Android resources." }] }],
   };
   let reads = 0;
   await serve(page, feed);
@@ -31,6 +31,10 @@ test("the extra test report stays separate from browser and social claims, and a
   await panel.getByLabel("PR number or title").fill("999");
   await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
   await panel.getByLabel("PR number or title").fill("#10");
+  await panel.getByLabel("Evidence").selectOption("Test names found in the PR");
+  await expect(panel.getByText("0 of 0 matching PRs")).toBeVisible();
+  await panel.getByLabel("Evidence").selectOption("Upstream tests matched only by file");
+  await expect(panel.getByText(/1 matched only by file/)).toBeVisible();
   await panel.getByLabel("Evidence").selectOption("Named upstream tests");
   await expect(panel.getByText("Mocked Android resources.", { exact: false })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 800 });

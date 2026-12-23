@@ -70,8 +70,8 @@ export async function inspectSources(snapshot, upstream, fetchImpl = fetch) {
 
   // Share files between merges and cap network use, including on large rolls.
   const paths = [...new Set(tasks.flatMap((task) => task.paths))];
-  const pending = paths.slice(0, 120), loaded = new Map();
-  const deadline = Date.now() + 75000;
+  const pending = paths.slice(0, 300), loaded = new Map();
+  const deadline = Date.now() + 120000;
   let requests = 0;
   async function worker() {
     while (pending.length && Date.now() < deadline) {

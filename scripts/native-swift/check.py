@@ -25,6 +25,40 @@ def require(condition):
         raise ValueError("Unverified Swift input or result")
 
 
+def valid_oid(value):
+    return isinstance(value, str) and bool(re.fullmatch(r"[0-9a-f]{40}", value)) and value != "0" * 40
+
+
+def suite_rows(suite, upstream):
+    """Prefer the reviewed merge. Reuse only original methods linked in the current plan."""
+    rows = upstream["results"]
+    pinned = [row for row in rows if row["pr"] == suite["pr"] and row["merge"] == suite["merge"]]
+    if pinned or suite["basis"] != "upstream-methods":
+        return pinned
+
+    path = suite["files"][0]["path"]
+    methods = {case.split(".")[-1] for case in suite["tests"]}
+    links = set()
+    for file in (upstream.get("native_plan") or {}).get("files", []):
+        if file.get("path") != path or file.get("framework") != "xctest":
+            continue
+        for candidate in file["candidates"]:
+            if candidate["name"] in methods:
+                links.update((match["pr"], match["merge_sha"], file["release_blob"])
+                             for match in candidate["matches"])
+        break
+
+    for row in rows:
+        if type(row["pr"]) is not int or not 0 < row["pr"] < 2**53 or not valid_oid(row["merge"]):
+            continue
+        for file in row.get("files", []):
+            blob = file.get("tagBlob")
+            if (file.get("filename") == path and file.get("hasDiff") is True and valid_oid(blob)
+                    and file.get("mergeBlob") == blob and (row["pr"], row["merge"], blob) in links):
+                return [row]
+    return []
+
+
 def download(commit, path):
     conn = HTTPSConnection("raw.githubusercontent.com", timeout=15)
     try:
@@ -42,7 +76,8 @@ def verified_files(suite, row, source, commit, acquire):
     contents = []
     for item in suite["files"]:
         path = source / item["path"]
-        if acquire:
+        fetch = acquire and not path.exists()
+        if fetch:
             blob = download(commit, item["path"])
         else:
             require(path.resolve() == path and path.is_file())
@@ -52,7 +87,7 @@ def verified_files(suite, row, source, commit, acquire):
         if not contents:
             oid = hashlib.sha1(f"blob {len(blob)}\0".encode() + blob).hexdigest()
             require(tests[0]["tagBlob"] == oid == tests[0]["mergeBlob"])
-        if acquire:
+        if fetch:
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as stream:
                 stream.write(blob)
@@ -73,12 +108,28 @@ def generate(suite, files, linux):
                              (313, 329), (615, 674), (869, 872)]),
             "upstreamTests": (0, [(114, 324)]),
         },
+        "TabManager": {
+            "profile": (6, [(9, 36)]),
+            "protocol": (4, [(83, 99), (103, 105), (112, 112), (152, 156), (162, 164),
+                             (176, 176), (183, 191), (278, 280), (286, 301)]),
+            "metadata": (4, [(402, 421)]),
+            "fakeTab": (5, [(16, 29), (31, 32), (37, 37), (57, 72), (75, 76), (81, 81), (86, 87)]),
+            "ordering": (3, [(8, 30)]),
+            "group": (2, [(8, 21)]),
+            "urls": (7, [(117, 132), (159, 188), (286, 291)]),
+            "delegates": (1, [(19, 53)]),
+            "manager": (1, [(57, 98), (169, 207), (218, 249), (366, 474), (500, 509),
+                            (543, 746), (769, 784), (1199, 1302), (1328, 1345), (1429, 1494)]),
+            "groupMethods": (1, [(1799, 1903), (1928, 1944)]),
+            "testHelpers": (0, [(14, 134)]),
+            "tabTests": (0, [(178, 768), (846, 1095), (1182, 1302)]),
+        },
     }
     for name, (index, ranges) in templates[template].items():
         lines = files[index].splitlines(keepends=True)
         require(len(lines) >= ranges[-1][1])
         snippet = "".join("".join(lines[first-1:last]) for first, last in ranges)
-        marker = "    // INSERT " + name
+        marker = "    // INSERT " + name + "\n"
         require(code.count(marker) == 1)
         code = code.replace(marker, snippet)
     if linux:
@@ -89,6 +140,8 @@ def generate(suite, files, linux):
             if template == "Recovery":
                 # Cross to the @MainActor method inside the async closure.
                 function = f"asyncTest {{ (instance: {owner}) in {{ await instance.{method}() }} }}"
+            if template == "TabManager":
+                function = f"onMain {{ $0.{method}() }}"
             entries.append(f'("{method}", {function})')
         code += "\nXCTMain([testCase([\n" + ",\n".join(entries) + "\n])])\n"
     return code
@@ -147,15 +200,15 @@ def execute(suite, files):
 def report(upstream, source, acquire):
     result = {key: upstream[key] for key in META}
     for key in ("tag_sha", "browser_sha"):
-        require(re.fullmatch(r"[0-9a-f]{40}", result[key]) and int(result[key], 16))
+        require(valid_oid(result[key]))
     require(re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", result["version"]))
     require(upstream["schema"] == 2)
     result.update(schema=1, scope="swift-plan" if acquire else "swift-component", results=[])
     for suite in PINS:
-        rows = [r for r in upstream["results"] if r["pr"] == suite["pr"] and r["merge"] == suite["merge"]]
+        rows = suite_rows(suite, upstream)
         if not rows:
             continue
-        receipt = {"pr": suite["pr"], "merge": suite["merge"], "basis": suite["basis"],
+        receipt = {"pr": rows[0]["pr"], "merge": rows[0]["merge"], "basis": suite["basis"],
                    "status": "unavailable", "tests": [], "files": []}
         result["results"].append(receipt)
         try:
@@ -169,7 +222,7 @@ def report(upstream, source, acquire):
             stage = type(exc).__name__
             if isinstance(exc, subprocess.CalledProcessError):
                 stage = "compiler" if "-module-name" in exc.cmd else "XCTest"
-            print(f"Swift suite {suite['pr']} unavailable ({stage}).", file=sys.stderr)
+            print(f"Swift suite {receipt['pr']} unavailable ({stage}).", file=sys.stderr)
     return result
 
 

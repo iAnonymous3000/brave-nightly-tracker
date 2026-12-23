@@ -1,3 +1,4 @@
+import { androidExtra } from "../../scripts/native-source/android-extra.mjs";
 import { aliasLayout, leoPdf, pdfResult, recentSearch, samplePdf } from "../../scripts/android/extra-probes.mjs";
 import { recipeFor } from "./test-plan.js";
 import { drawerLogo, storeOutcomes, webStore } from "../../scripts/android/extension-probes.mjs";
@@ -159,4 +160,115 @@ test("signed-out alias layout requires a phone-sized viewport, real content and 
   }
   expect(await aliasLayout({ goto: async () => { throw new Error("net::ERR_INVALID_URL at chrome://email-aliases/"); } })).toBe("absent");
   await expect(aliasLayout({ goto: async () => { throw new Error("Timed out"); } })).rejects.toThrow("Timed out");
+});
+
+const javaRoot = "android/java/org/chromium/chrome/browser/";
+const extensionsRoot = "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/";
+
+function releaseRule(title, files) {
+  const file_paths = Object.keys(files);
+  const rules = androidExtra({ title, file_paths });
+  expect(rules).toHaveLength(1);
+  expect(androidExtra({ title, file_paths: file_paths.slice(1) })).toEqual([]);
+  expect(androidExtra({ title: "Revert " + title, file_paths })).toEqual([]);
+  expect(androidExtra({ title: "Other Android change", file_paths })).toEqual([]);
+  const [rule] = rules;
+  expect(rule.evaluate(files)).toEqual(expect.any(String));
+  for (const path of file_paths) {
+    for (const replacement of ["", "/* " + files[path] + " */", files[path] + files[path]]) {
+      expect(rule.evaluate({ ...files, [path]: replacement })).toBeUndefined();
+    }
+  }
+  return rule;
+}
+
+test("Android Wallet source links the live profile policy to both shortcut reset and option visibility", () => {
+  const prefs = javaRoot + "settings/AppearancePreferences.java";
+  const buttons = "browser/ui/android/toolbar/java/src/org/chromium/chrome/browser/toolbar/adaptive/settings/"
+    + "BraveRadioButtonGroupAdaptiveToolbarPreference.java";
+  const files = {
+    [prefs]: [
+      "public void onStart() { checkLeoPolicyForToolbarShortcut(); checkWalletPolicyForToolbarShortcut(); }",
+      "private void checkWalletPolicyForToolbarShortcut() {",
+      "boolean isDisabled = BraveWalletPolicy.isDisabledByPolicy(getProfile());",
+      "BraveRadioButtonGroupAdaptiveToolbarPreference.setWalletDisabledByPolicy(isDisabled);",
+      "if (isDisabled) { resetToolbarShortcutIfSelected(AdaptiveToolbarButtonVariant.WALLET); } }",
+      "private static void resetToolbarShortcutIfSelected(@AdaptiveToolbarButtonVariant int disabledVariant) {",
+      "if (BraveAdaptiveToolbarPrefs.getCustomizationSetting() != disabledVariant) { return; }",
+      "int defaultVariant = tablet ? AdaptiveToolbarButtonVariant.SHARE : AdaptiveToolbarButtonVariant.NEW_TAB;",
+      "AdaptiveToolbarPrefs.saveToolbarButtonManualOverride(defaultVariant); }",
+    ].join("\n"),
+    [buttons]: [
+      "public static void setWalletDisabledByPolicy(boolean disabled) { sWalletDisabledByPolicy = disabled; }",
+      "public void onBindViewHolder(PreferenceViewHolder holder) {",
+      "mBraveWalletButton = (RadioButtonWithDescription) holder.findViewById(R.id.adaptive_option_brave_wallet);",
+      "if (mBraveWalletButton != null && sWalletDisabledByPolicy) { mBraveWalletButton.setVisibility(View.GONE); }",
+      "super.onBindViewHolder(holder); }",
+    ].join("\n"),
+  };
+  const rule = releaseRule("Hide the Wallet toolbar shortcut when disabled by policy", files);
+  expect(rule.evaluate({ ...files, [prefs]: files[prefs].replace("!= disabledVariant", "== disabledVariant") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [buttons]: files[buttons].replace("View.GONE", "View.VISIBLE") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [buttons]: files[buttons].replace("super.", "mBraveWalletButton.setVisibility(View.VISIBLE); super.") })).toBeUndefined();
+});
+
+test("Android Stats source follows the supplied profile through the adapter and three preference reads", () => {
+  const layout = javaRoot + "ntp/BraveNewTabPageLayout.java";
+  const adapter = javaRoot + "ntp/BraveNtpAdapter.java";
+  const stats = javaRoot + "brave_stats/BraveStatsUtil.java";
+  const files = {
+    [layout]: [
+      "public void initialize(NewTabPageManager manager, Activity activity, Profile profile, WindowAndroid windowAndroid) { mProfile = profile; }",
+      "private void setNtpRecyclerView(LinearLayoutManager linearLayoutManager) {",
+      "Profile profile = assertNonNull(mProfile); mNtpAdapter = new BraveNtpAdapter(mActivity, profile, UserPrefs.get(profile), this); }",
+    ].join("\n"),
+    [adapter]: [
+      "private final Profile mProfile;",
+      "public BraveNtpAdapter(Activity activity, Profile profile, PrefService prefService, Object o) {",
+      "mActivity = activity; mProfile = profile; mPrefService = prefService; }",
+      "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {",
+      "if (holder instanceof StatsViewHolder) { List<Pair<String, String>> statsPairs = BraveStatsUtil.getStatsPairs(mProfile); } }",
+    ].join("\n"),
+    [stats]: [
+      "public static List<Pair<String, String>> getStatsPairs(Profile profile) {",
+      "List<Pair<String, String>> statsPair = new ArrayList<>();",
+      "long trackersBlockedCount = BravePrefServiceBridge.getInstance().getTrackersBlockedCount(profile);",
+      "long adsBlockedCount = BravePrefServiceBridge.getInstance().getAdsBlockedCount(profile);",
+      "long adsTrackersBlockedCount = trackersBlockedCount + adsBlockedCount;",
+      "long dataSaved = BravePrefServiceBridge.getInstance().getDataSaved(profile); return statsPair; }",
+    ].join("\n"),
+  };
+  const rule = releaseRule("[Android] Pass the profile into the Brave Stats helpers", files);
+  expect(rule.evaluate({ ...files, [layout]: files[layout].replace("UserPrefs.get(profile)", "UserPrefs.get(other)") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [stats]: files[stats].replace("getDataSaved(profile)", "getDataSaved(other)") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [adapter]: files[adapter].replace("getStatsPairs(mProfile)", "getStatsPairs(null)") })).toBeUndefined();
+});
+
+test("Android popup source requires active action identity, sheet cleanup and the bitmap setter", () => {
+  const menu = extensionsRoot + "BraveExtensionsMenuCoordinator.java";
+  const sheet = extensionsRoot + "BraveExtensionPopupSheet.java";
+  const files = {
+    [menu]: [
+      "BraveExtensionsMenuCoordinator(Activity activity, ActivityWindowAndroid windowAndroid, ExtensionsToolbarBridge bridge) {",
+      "mBridge = bridge; mBridge.addObserver(mBridgeObserver); }",
+      "private final ExtensionsToolbarBridge.Observer mBridgeObserver = new ExtensionsToolbarBridge.Observer() {",
+      "public void onActionUpdated(String actionId) { updateList();",
+      "if (mPopupSheet != null && actionId.equals(mPopupActionId)) { mPopupSheet.setIcon(getIcon(actionId, getCurrentWebContents())); }",
+      "if (mActionUpdatedListener != null) { mActionUpdatedListener.onResult(actionId); } } };",
+      "private void showPopup(String actionId, ExtensionActionPopupContents popupContents) {",
+      "new BraveExtensionPopupSheet(getIcon(actionId, webContents), () -> {",
+      "if (mPopupSheet != popupSheet[0]) return; mPopupSheet = null; mPopupActionId = null; });",
+      "mPopupSheet = popupSheet[0]; mPopupActionId = actionId; mPopupSheet.load(); }",
+    ].join("\n"),
+    [sheet]: [
+      "BraveExtensionPopupSheet(Activity activity, Context context, WindowAndroid windowAndroid, Object o) {",
+      "mIconView = mSheetView.findViewById(R.id.extensions_popup_icon); setIcon(icon); }",
+      "void setIcon(@Nullable Bitmap icon) { if (icon != null) mIconView.setImageBitmap(icon); }",
+    ].join("\n"),
+  };
+  const rule = releaseRule("Update extension popup icon when the action changes", files);
+  expect(rule.evaluate({ ...files, [menu]: files[menu].replace("mBridge.addObserver(mBridgeObserver)", "mBridge.addObserver(other)") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [menu]: files[menu].replace("actionId.equals", "!actionId.equals") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [menu]: files[menu].replace("mPopupActionId = null;", "") })).toBeUndefined();
+  expect(rule.evaluate({ ...files, [sheet]: files[sheet].replace("setImageBitmap(icon)", "setImageBitmap(null)") })).toBeUndefined();
 });

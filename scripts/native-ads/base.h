@@ -9,6 +9,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -26,7 +27,12 @@
 #define BASE_DECLARE_FEATURE(name) inline constexpr int name = 0
 
 namespace base {
-template<class T> using optional_ref = std::optional<std::remove_const_t<T>>;
+template<class T> struct optional_ref : std::optional<std::remove_const_t<T>> {
+  using Value = std::optional<std::remove_const_t<T>>;
+  using Value::Value;
+  optional_ref(const Value& value) : Value(value) {}
+  Value CopyAsOptional() const { return *this; }
+};
 template<class T> struct FeatureParam {
   const int* feature;
   const char* key;
@@ -42,6 +48,19 @@ template<class T> struct span : std::span<T> {
   span(std::initializer_list<std::remove_const_t<T>> values)
       : std::span<T>(values.begin(), values.size()) {}
 };
+template<class T> span(const std::vector<T>&) -> span<const T>;
+template<class T> using flat_set = std::set<T>;
+template<class Map, class Key> auto* FindOrNull(Map& map, const Key& key) {
+  auto it = map.find(key);
+  return it == map.end() ? nullptr : &it->second;
+}
+template<class T> void Extend(std::vector<T>& dst, span<const T> src) {
+  dst.insert(dst.end(), src.begin(), src.end());
+}
+template<class T> T saturated_cast(int value) {
+  static_assert(std::is_same_v<T, uint32_t>);
+  return static_cast<uint32_t>(std::max(value, 0));
+}
 template<class K, class V> struct flat_map : std::map<K, V> {
   using std::map<K, V>::map;
   template<class Key> V& operator[](Key&& key) {
@@ -79,10 +98,11 @@ inline bool MatchPattern(const std::string& text, const std::string& pattern) {
 
 struct TimeDelta {
   int days = 0;
+  constexpr int InDays() const { return days; }
   bool is_negative() const { return days < 0; }
   bool operator==(const TimeDelta&) const = default;
 };
-inline TimeDelta Days(int n) { return {n}; }
+constexpr TimeDelta Days(int n) { return {n}; }
 struct Time {
   int day;
   static Time Now() { return {100}; }
@@ -101,6 +121,7 @@ class Value {
   Value(int n) : data(n) {}
   Value(const std::string& text) : data(text) {}
   Value(const DictValue& dict);
+  Value(const ListValue& list);
   explicit Value(const nlohmann::json& json);
   const DictValue* GetIfDict() const {
     auto p = std::get_if<std::shared_ptr<const DictValue>>(&data);
@@ -123,10 +144,21 @@ class Value {
   bool operator==(const Value& other) const;
 };
 
-class ListValue : public std::vector<Value> {};
+class ListValue : public std::vector<Value> {
+ public:
+  ListValue& Append(Value value) {
+    push_back(std::move(value));
+    return *this;
+  }
+};
 class DictValue : public std::map<std::string, Value, std::less<>> {
  public:
   DictValue Clone() const { return *this; }
+  void Merge(DictValue value) {
+    // Pinned payloads merge disjoint keys only.
+    merge(value);
+    CHECK(value.empty());
+  }
   DictValue& Set(std::string key, Value value) {
     insert_or_assign(std::move(key), std::move(value));
     return *this;
@@ -150,6 +182,7 @@ class DictValue : public std::map<std::string, Value, std::less<>> {
 };
 
 inline Value::Value(const DictValue& dict) : data(std::make_shared<DictValue>(dict)) {}
+inline Value::Value(const ListValue& list) : data(std::make_shared<ListValue>(list)) {}
 inline Value::Value(const nlohmann::json& json) {
   if (json.is_object()) {
     auto dict = std::make_shared<DictValue>();

@@ -12,16 +12,20 @@ namespace url { constexpr char kHttpsScheme[] = "https"; }
 class GURL {
   std::string url_;
   std::string_view tail() const {
+    if (url_.empty()) return {};
     return std::string_view(url_).substr(url_.find("://") + 3);
   }
  public:
+  GURL() = default;
   explicit GURL(std::string url) : url_(std::move(url)) {
     // Only simple ASCII names, with no credentials, ports or IP literals.
-    CHECK(url_.starts_with("https://") || url_.starts_with("chrome://"));
+    CHECK(url_.starts_with("https://") || url_.starts_with("http://") || url_.starts_with("chrome://"));
     CHECK(!host().empty() && host().find_first_not_of("abcdefghijklmnopqrstuvwxyz.-") == host().npos);
     CHECK(tail().find_first_of("@#: ") == tail().npos);
   }
   bool is_valid() const { return !host().empty(); }
+  bool has_host() const { return !host().empty(); }
+  bool SchemeIsCryptographic() const { return SchemeIs(url::kHttpsScheme); }
   bool SchemeIs(std::string_view scheme) const {
     return std::string_view(url_).substr(0, url_.find(':')) == scheme;
   }
@@ -87,6 +91,8 @@ class ScopedFeatureList {
 }  // namespace test
 template<class T, size_t N> struct FixedSet {
   std::array<T, N> values;
+  constexpr auto cbegin() const { return values.cbegin(); }
+  constexpr auto cend() const { return values.cend(); }
   constexpr bool contains(const T& item) const {
     return std::find(values.begin(), values.end(), item) != values.end();
   }
@@ -100,19 +106,46 @@ template<typename Source, typename Listener> class ScopedObservation {
  public:
   explicit ScopedObservation(Listener* listener) : listener_(listener) {}
   void Observe(Source* source) {
+    CHECK(!source_);
     source_ = source;
-    source->observers.push_back(listener_);
+    source->AddObserver(listener_);
   }
   ~ScopedObservation() {
-    if (source_) std::erase(source_->observers, listener_);
+    if (source_) source_->RemoveObserver(listener_);
   }
 };
 }  // namespace base
+
+#include "tabs.h"
 
 namespace brave_ads {
 namespace mojom {
 enum class AdType { kUndefined, kNewTabPageAd, kNotificationAd, kSearchResultAd };
 enum class ConfirmationType { kClicked, kViewedImpression, kServedImpression };
+// Value containers only. The actual conversion and ordering logic runs in
+// order_extraction_patterns_util.cc, without Mojo serialization or transport.
+struct OrderExtractionSelectorInfo {
+  std::string selector;
+  std::optional<std::string> attribute_name, pattern, validation_pattern;
+  static auto New() { return std::make_unique<OrderExtractionSelectorInfo>(); }
+};
+using OrderExtractionSelectorInfoPtr = std::unique_ptr<OrderExtractionSelectorInfo>;
+struct OrderIdExtractionPatternsInfo {
+  std::vector<OrderExtractionSelectorInfoPtr> selectors;
+  std::vector<std::string> regexes;
+  uint32_t max_combined_text_length_to_search = 0, number_of_descendant_levels_to_search = 0;
+  std::optional<std::string> validation_pattern;
+  static auto New() { return std::make_unique<OrderIdExtractionPatternsInfo>(); }
+};
+using OrderIdExtractionPatternsInfoPtr = std::unique_ptr<OrderIdExtractionPatternsInfo>;
+struct OrderValueExtractionPatternsInfo {
+  std::vector<OrderExtractionSelectorInfoPtr> selectors;
+  base::flat_map<std::string, std::string> currency_regexes;
+  std::vector<std::string> keyword_regexes;
+  uint32_t number_of_ancestor_levels_to_search = 0;
+  static auto New() { return std::make_unique<OrderValueExtractionPatternsInfo>(); }
+};
+using OrderValueExtractionPatternsInfoPtr = std::unique_ptr<OrderValueExtractionPatternsInfo>;
 }
 struct AdInfo { mojom::AdType type; };
 struct AdEventInfo {
@@ -131,15 +164,9 @@ bool IsSponsoredAdsEnabled() { return false; }
 bool UserHasJoinedBraveRewards() { return true; }
 
 namespace prefs { constexpr char kOrderExtractionPatternsConfig[] = "fixture.order"; }
-struct AdsClientNotifierObserver {
-  virtual ~AdsClientNotifierObserver() = default;
-  virtual void OnNotifySponsoredContentComponentDidChange(base::optional_ref<const base::DictValue>) = 0;
-  virtual void OnNotifyDidUnregisterSponsoredContentComponent() = 0;
-};
-class AdsClient {
+class AdsClient : public TabNotifications {
   std::map<std::string, base::Value> prefs_;
  public:
-  std::vector<AdsClientNotifierObserver*> observers;
   std::optional<base::Value> GetProfilePref(const std::string& key) const {
     if (prefs_.contains(key)) return prefs_.at(key);
     return std::nullopt;
@@ -147,10 +174,10 @@ class AdsClient {
   void SetProfilePref(const std::string& key, base::Value value) { prefs_[key] = std::move(value); }
   void ClearProfilePref(const std::string& key) { prefs_.erase(key); }
   void NotifySponsoredContentComponentDidChange(base::optional_ref<const base::DictValue> value) {
-    for (auto* observer : observers) observer->OnNotifySponsoredContentComponentDidChange(value);
+    Notify(&AdsClientNotifierObserver::OnNotifySponsoredContentComponentDidChange, value);
   }
   void NotifyDidUnregisterSponsoredContentComponent() {
-    for (auto* observer : observers) observer->OnNotifyDidUnregisterSponsoredContentComponent();
+    Notify(&AdsClientNotifierObserver::OnNotifyDidUnregisterSponsoredContentComponent);
   }
 };
 AdsClient& GetAdsClient() {
@@ -166,9 +193,10 @@ class TestBase : public testing::Test {
  protected:
   AdsClient& ads_client_notifier_ = GetAdsClient();
   void SetUp() override {
-    ASSERT_TRUE(ads_client_notifier_.observers.empty());
+    ASSERT_TRUE(ads_client_notifier_.empty());
     ads_client_notifier_ = {};
   }
+  ~TestBase() override { GlobalState::GetInstance()->Reset(); }
 };
 void SetProfileDictPrefValue(const std::string& key, const base::DictValue& value) {
   GetAdsClient().SetProfilePref(key, value);

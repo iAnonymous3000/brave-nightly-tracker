@@ -140,3 +140,25 @@ class ReplayTests(unittest.TestCase):
                 self.assertTrue(fetch.call_args.args[0].endswith("/160.0.8195.61/path/Class.java"))
                 self.assertEqual(fetch.call_args.args[2], pin["base_sha256"])
                 self.assertFalse(output.exists())
+
+    def test_changed_legacy_controller_withholds_only_child_connections(self):
+        suite = next(s for s in prepare.PINS["suites"] if s["class"].endswith(".BraveChildProcessConnectionTest"))
+        test_path = suite["paths"][0]
+        self.report["native_plan"]["files"].append(dict(self.file, path=test_path,
+            release_blob=prepare.PINS["sources"][test_path]["blob"],
+            candidates=[dict(name=suite["methods"][0], matches=[dict(pr=42692)])]))
+        def fixture(url, dest, expected):
+            if dest.name == "package.json":
+                dest.write_text('{"name":"brave-core","version":"1.104.17","config":{"projects":{"chrome":{"tag":"160.0.8195.60"}}}}')
+            elif dest.name == "ChildServiceConnectionFactory.java":
+                raise ValueError("Changed controller dependency")
+            else:
+                dest.write_bytes(b"reviewed fixture")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(prepare, "download", side_effect=fixture), \
+                patch.object(prepare, "fetch_library"), patch.object(prepare.subprocess, "run") as apply:
+            root = Path(tmp) / "jvm"
+            prepare.prepare(self.report, root)
+            apply.assert_not_called()
+            self.assertEqual((root / "classes.list").read_text().splitlines(), [self.suite["class"]])
+            self.assertEqual({p.name for p in (root / "src").glob("*.java")},
+                             {Path(path).name for path in self.suite["paths"]})

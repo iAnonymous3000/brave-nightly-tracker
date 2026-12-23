@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { readNativeDesktopReport } from "../../src/lib/native-desktop.js";
-import { exportCsv } from "./export.mjs";
+import { exportCases, exportCsv } from "./export.mjs";
 import { checkInputs } from "./prepare.mjs";
 import { runnerNames } from "../../src/lib/native-evidence.js";
 import { context, validate } from "./publish.mjs";
@@ -34,7 +34,7 @@ export function indexMethods(receipts) {
 
 // Preserve the historical plan's denominator while recording a discovery
 // error fixed for future scans. This Swift helper takes a parameter.
-function caseNote(blob, name, status) {
+function caseNote(blob, name, status, probe) {
   if (blob === "a09f8aac90e8edc92d3bad86f65d191628a61e6a" && name === "testDelegateMethodWithName") {
     assert.equal(status, "not_run");
     return "Excluded parameterized Swift helper in the original scan.";
@@ -42,12 +42,22 @@ function caseNote(blob, name, status) {
   if (blob === "0321e1c4cb4da9a057cb00ee2418fee5557359ec" && name === "braveSearchUsesBundledIconWithoutFaviconLookup") {
     return "The check confirms the icon resource only. It checks a different favicon overload and cannot rule out a lookup.";
   }
+  if (blob === "a87989d7216370d023fe48d9ab941c39506dc720"
+    && name === "ValueConversionUtilsUnitTest.ValueToNetworkInfoTest_ActiveRpcEndpointIndexOutOfRange") {
+    const limit = "The original test omits the boundary where the index equals the endpoint count.";
+    if (status === "passed" && probe?.function === "ValueToNetworkInfo"
+      && probe.path === "components/brave_wallet/common/value_conversion_utils.cc"
+      && probe.endpointCount === 7 && probe.requestedIndex === 7 && probe.parsedIndex === 7 && probe.inRange === false) {
+      return limit + " A separate fixture retained index 7 for seven endpoints. Downstream behavior was not tested.";
+    }
+    return limit;
+  }
   return "";
 }
 
 // File-wide or sibling matches are context, never attributed as PR-specific
 // test additions. Count once per (file, method) even with several related PRs.
-export function matchCandidates(plan, methods, selected) {
+export function matchCandidates(plan, methods, selected, probe) {
   const seen = new Set(), cases = [];
   for (const { framework, path, release_blob, candidates } of plan.files) {
     assert(/^[a-f0-9]{40}$/.test(release_blob));
@@ -59,7 +69,20 @@ export function matchCandidates(plan, methods, selected) {
       if (!links.length) continue;
       assert.equal(new Set(links.map((m) => m.pr)).size, links.length, "Ambiguous PR attribution");
       const status = methods.get(key) ?? "not_run";
-      const note = caseNote(release_blob, name, status);
+      let note = caseNote(release_blob, name, status, probe);
+      if (status === "passed") {
+        if (path.includes("/content/renderer/") && path.endsWith("_renderer_test.cc")) {
+          note = "Brave extraction logic used a jsdom document. Blink and Mojo were not exercised.";
+        } else if (path.startsWith("components/brave_vpn/")) {
+          note = "Simulated time, service calls and observer notifications. No VPN connection or live IPC.";
+        } else if (path.endsWith("brave_selection_popup_extra_items_unittest.cc")) {
+          note = "Synthetic extension command and menu storage. No Android UI, installed extensions or command execution.";
+        } else if (path.endsWith("ephemeral_storage_service_unittest.cc") || path.endsWith("brave_shields_settings_service_unittest.cc")) {
+          note = "Manual startup callback and mock cleanup requests. No browser scheduling or data deletion.";
+        } else if (path.includes("password_manager/")) {
+          note = "Synthetic records and mock requests. No user profile, sync service or data deletion.";
+        }
+      }
       for (const { pr, merge_sha, basis } of links) {
         const row = selected.get(pr);
         assert.equal(row.merge, merge_sha, "Wrong PR merge");
@@ -67,11 +90,12 @@ export function matchCandidates(plan, methods, selected) {
         row.candidates++;
         if (status === "skipped") row.skipped++;
         if (status !== "passed") continue;
-        const detail = labels[framework] + (note ? " " + note : "") + (["added", "retained-name"].includes(basis)
-          ? " Matched by a name in the PR." : " Related file only. The precise PR behavior remains unverified.");
+        const match = ["added", "retained-name"].includes(basis) ? "name" : "file";
+        const detail = labels[framework] + (note ? " " + note : "") + (match === "name"
+          ? " Matched by a name in the PR." : " Related file only. This test alone cannot verify the PR.");
         const found = row.observations.find((item) => item.kind === framework && item.detail === detail);
         if (found) found.count++;
-        else row.observations.push({ kind: framework, count: 1, detail });
+        else row.observations.push({ kind: framework, count: 1, detail, match });
       }
       cases.push({ framework, path, name, release_blob, links, status, ...(note && { note }) });
     }
@@ -92,6 +116,33 @@ const walletTopics = new Map([
 ]);
 export function matchesWallet(pr, path) {
   return pr.file_paths?.includes(path) && Boolean(walletTopics.get(path.split("/").at(-1))?.test(pr.title));
+}
+
+// Adapted Swift assertions belong only to their reviewed merge. Original
+// methods can also run for a new PR that touched this identical test blob.
+export function selectSwift(spec, upstream) {
+  if (upstream.results.some((r) => r.pr === spec.pr && r.merge === spec.merge)) return spec;
+  if (spec.basis !== "upstream-methods") return;
+  const path = spec.files[0].path;
+  const file = upstream.native_plan.files.find((f) => f.framework === "xctest" && f.path === path);
+  const oid = (value) => typeof value === "string" && /^(?!0{40}$)[0-9a-f]{40}$/.test(value);
+  if (!file || !oid(file.release_blob)) return;
+  const methods = new Set(spec.tests.map((name) => name.split(".").at(-1)));
+  const row = upstream.results.find((r) => Number.isSafeInteger(r.pr) && r.pr > 0 && oid(r.merge)
+    && r.files.some((f) => f.filename === path && f.hasDiff === true
+    && f.tagBlob === file.release_blob && f.mergeBlob === f.tagBlob)
+    && file.candidates.some((test) => methods.has(test.name)
+      && test.matches.some((m) => m.pr === r.pr && m.merge_sha === r.merge)));
+  return row && { ...spec, pr: row.pr, merge: row.merge };
+}
+
+export function permissionTimestamp(pr, probe) {
+  const path = "components/brave_wallet/common/value_conversion_utils.cc";
+  if (!pr.file_paths?.includes(path) || !/whole milliseconds.*wallet_getPermissions/i.test(pr.title)) return;
+  assert(probe?.path === path && probe.function === "PermissionRequestResponseToValue"
+    && probe.inputMicros === 1700000000123750 && probe.outputMillis === Math.floor(probe.inputMicros / 1000)
+    && probe.wholeMillis === true, "Unexpected Wallet permission date result");
+  return "The release conversion returned whole milliseconds for a synthetic clock with fractional milliseconds. No live wallet.";
 }
 
 // Failed or skipped jobs may leave partial JSON on disk. Never read it.
@@ -128,19 +179,20 @@ export async function collect(queue, upstream, env, read = json) {
   };
 
   const { receipts, unavailable } = await loadReceipts(env, read);
-  const { core, ads, jvm, swift, wallet, source, desktop } = receipts;
+  const { core, ads, client, renderer, values, profile, menu, cleanup, jvm, swift, wallet, source, desktop } = receipts;
   if (jvm) {
     checkIdentity(jvm, upstream);
     assert.equal(jvm.status, "passed");
     assert(jvm.results.length || jvm.executed === 0, "Missing JUnit methods");
   }
-  const methods = indexMethods([["gtest", core], ["gtest", ads], ["junit", jvm?.results.length ? jvm : null]]
-    .filter(([, receipt]) => receipt));
+  const suites = [core, ads, client, renderer, values, profile, menu, cleanup].filter(Boolean).map((suite) => ["gtest", suite]);
+  if (jvm?.results.length) suites.push(["junit", jvm]);
+  const methods = indexMethods(suites);
   if (swift) {
     checkIdentity(swift, upstream);
     assert.equal(swift.scope, "swift-component");
     const catalog = await read("scripts/native-swift/pins");
-    const selected = catalog.filter((spec) => upstream.results.some((row) => row.pr === spec.pr && row.merge === spec.merge));
+    const selected = catalog.map((spec) => selectSwift(spec, upstream)).filter(Boolean);
     assert.deepEqual(swift.results.map((r) => r.pr), selected.map((spec) => spec.pr));
     for (const [i, item] of swift.results.entries()) {
       const spec = selected[i];
@@ -160,7 +212,11 @@ export async function collect(queue, upstream, env, read = json) {
       }
     }
   }
-  const cases = matchCandidates(upstream.native_plan, methods, byId);
+  const cases = matchCandidates(upstream.native_plan, methods, byId, values?.endpointProbe);
+  if (values) for (const pr of pending) {
+    const detail = permissionTimestamp(pr, values.permissionDateProbe);
+    if (detail) add(pr.pr_number, pr.merge_commit_sha, "date", detail);
+  }
   if (wallet) {
     assert.equal(wallet.status, "passed");
     const pins = await read("scripts/native-wallet/pins");
@@ -207,6 +263,9 @@ export async function collect(queue, upstream, env, read = json) {
     notRun: cases.filter((test) => test.status === "not_run").length,
     matched: cases.filter((test) => test.status === "passed").length,
     executedMethods: [...methods.values()].filter((status) => status === "passed").length,
+    withNameMatch: rows.filter((row) => row.observations.some((obs) => obs.match === "name")).length,
+    sourceOnly: rows.filter((row) => row.observations.length && row.observations.every((obs) => obs.kind === "source")).length,
+    browser: rows.filter((row) => row.observations.some((obs) => obs.kind === "linux")).length,
     withNamedResult: rows.filter((row) => row.observations.some((obs) => Object.hasOwn(labels, obs.kind))).length,
     withAdditionalEvidence: rows.filter((row) => row.observations.length).length,
     withoutCandidateButChecked: rows.filter((row) => !row.candidates && row.observations.length).length,
@@ -225,6 +284,8 @@ export function jobSummary({ totals: t, unavailable }) {
     "### Supplemental verification",
     "",
     "Of " + t.candidatePRs + " PRs with native candidates, " + t.withNamedResult + " have a matching isolated test result.",
+    t.withNameMatch + " matched a name in the PR. The other " + (t.withNamedResult - t.withNameMatch) + " matched by file only.",
+    "",
     "Distinct candidates across these PRs (shared methods counted once)",
     "",
     "| Passed | Skipped | Not run | Total |",
@@ -232,11 +293,12 @@ export function jobSummary({ totals: t, unavailable }) {
     "| " + [t.matched, t.skipped, t.notRun, t.candidates].join(" | ") + " |",
     "",
     t.withoutCandidateButChecked + " of " + (t.reviewed - t.candidatePRs) + " PRs without a candidate have other evidence.",
+    t.browser + " PRs have an additional Linux browser observation. " + t.sourceOnly + " have source checks only.",
     (t.reviewed - t.withAdditionalEvidence) + " PRs have no additional passing result.",
     ...(t.flagged ? [t.flagged + " PRs need review of incomplete or unexpected results."] : []),
     ...(unavailable.length ? ["", "**Unavailable runners** · " + unavailable.map((key) => runnerNames[key]).join(", ")] : []),
     "",
-    "Download `native-checks` for `verification.csv` and `coverage.json`. Isolated tests and source checks do not establish feature availability.",
+    "Download `native-checks` for `verification.csv`, `cases.csv` and `coverage.json`. Isolated tests and source checks do not establish feature availability.",
     "",
   ].join("\n");
 }
@@ -246,6 +308,7 @@ if (import.meta.main) {
   const { raw, details, needsReview } = await collect(queue, await json("data/upstream-tests"), process.env);
   console.log("Supplemental evidence", JSON.stringify(details.totals));
   await writeFile("results/verification.csv", exportCsv(queue, details));
+  await writeFile("results/cases.csv", exportCases(details));
   await writeFile("results/coverage.json", JSON.stringify(details, null, 2) + "\n");
   await writeFile("results/native-evidence.json", JSON.stringify(raw) + "\n");
   if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, jobSummary(details));

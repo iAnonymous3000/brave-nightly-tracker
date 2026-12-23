@@ -65,5 +65,92 @@
         "sha256": "024ca46e0abe7eb2593667ee99ee406ccd764c72a6b38881bbd979aaa47f0b16"
       }
     ]
+  },
+  {
+    "pr": 42614,
+    "merge": "5a729592c9d5da8b3ad50a67a7f8a3fecb0263c9",
+    "basis": "upstream-methods",
+    "template": "TabManager",
+    "tests": [
+      "TabManagerTests.testTabManagerDoesNotCallTabManagerStateDelegateOnStoreChangesWithPrivateTabs",
+      "TabManagerTests.testAddTab",
+      "TabManagerTests.testDidDeleteLastTab",
+      "TabManagerTests.testDidDeleteLastPrivateTab",
+      "TabManagerTests.testDeletePrivateTabsPersistenceOnExit",
+      "TabManagerTests.testDeletePrivateTabsOnNonPersistenceExit",
+      "TabManagerTests.testTogglePBMDeletePersistent",
+      "TabManagerTests.testTogglePBMDeleteNonPersistent",
+      "TabManagerTests.testDeleteNonSelectedTab",
+      "TabManagerTests.testDeleteSelectedTab",
+      "TabManagerTests.testDeleteLastTab",
+      "TabManagerTests.testDelegatesCalledWhenRemovingPrivateTabsPersistence",
+      "TabManagerTests.testDelegatesCalledWhenRemovingPrivateTabsNonPersistence",
+      "TabManagerTests.testDeleteFirstTab",
+      "TabManagerTests.testTabsIndex",
+      "TabManagerTests.testTabsIndexClosingFirst",
+      "TabManagerTests.testRemoveOnlyTab",
+      "TabManagerTests.testRemoveAllTabs",
+      "TabManagerTests.testRemoveAllFromCurrentMode",
+      "TabManagerTests.testRemoveAllWithFilter",
+      "TabManagerTests.testMoveTabToEnd",
+      "TabManagerTests.testMoveTabToStart",
+      "TabManagerTests.testMoveTabToMiddle",
+      "TabManagerTests.testGetTabForURL",
+      "TabManagerTests.testMoveMultipleTabsToEnd",
+      "TabManagerTests.testMoveMultipleTabsToBeginning",
+      "TabManagerTests.testMoveMultipleTabsToMiddle",
+      "TabManagerTests.testMoveTabsWithPrivateMixed",
+      "TabManagerTests.testMoveTabsOffByOneScenario",
+      "TabManagerTests.testMoveTabsEmptyArray",
+      "TabManagerTests.testMoveTabsInvalidIndex",
+      "TabManagerTests.testCreateTabGroup",
+      "TabManagerTests.testPrivateTabsCannotBeGrouped",
+      "TabManagerTests.testAddTabsToExistingGroup",
+      "TabManagerTests.testMovingAllTabsToAnotherGroupRemovesEmptiedGroup",
+      "TabManagerTests.testClosingLastTabRemovesGroup",
+      "TabManagerTests.testUngroupKeepsTabs",
+      "TabManagerTests.testTabGroupsAreNotAvailableWhenFeatureIsDisabled",
+      "TabManagerTests.testTabGroupsAreNotAvailableInPrivateBrowsing",
+      "TabManagerTests.testRenameTabGroup",
+      "TabManagerTests.testInsertingTabBeforeSelectedTabKeepsSelection",
+      "TabManagerTests.testAddTabToGroupAtSelectedIndexSelectsNewTab",
+      "TabManagerTests.testAddTabToGroupAheadOfSelectedTabSelectsNewTab",
+      "TabManagerTests.testAddTabToGroupCreatesAndSelectsTabInGroup",
+      "TabManagerTests.testCannotAddTabToUnknownGroup"
+    ],
+    "files": [
+      {
+        "path": "ios/brave-ios/Tests/ClientTests/TabManagerTests.swift",
+        "sha256": "6b14ecd6f47f0b31b07e0b9ac0f7950249508e25687453d822bbfd66d26ae970"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Brave/Frontend/Browser/TabManager.swift",
+        "sha256": "1079d025d4ff8b0fd358df23b8252674175c9b41e8904183c657242ee643c798"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Brave/Frontend/Browser/Tabs/TabGroup.swift",
+        "sha256": "3399575ee02878a811789cf9ec7efc10126b79346f1c01a130c2638cf5502448"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Brave/Frontend/Browser/Helpers/TabDescendentHelper.swift",
+        "sha256": "a7f49d6a754dfeabeeec5b3b8934c3e71a0cddc7399cf17f74ba3bf4b5723ddb"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Web/TabState.swift",
+        "sha256": "98816d5068e4c7e0d1ca4e5c3573720ec330e04d84f6829444350f8b29c15dd9"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Web/Test/FakeTabState.swift",
+        "sha256": "ae187003244123c5aa12558a7e51fdf7ff9783f91fb5550b9b5084ed96904003"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Web/Test/FakeProfile.swift",
+        "sha256": "9463d539a67941ff456a50548577c161598769d0a726292ac532736b9bad8079"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Shared/Extensions/URLExtensions.swift",
+        "sha256": "5c1ab6a4584a883f89ce7cd0f0532ca936a6a982196ccba9d4d3bf86fd46ba96"
+      }
+    ]
   }
 ]

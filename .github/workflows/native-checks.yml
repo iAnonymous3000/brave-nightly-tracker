@@ -77,41 +77,57 @@ jobs:
           bash scripts/native/isolate.sh swift > results/swift.json
       - name: Prepare Linux toolchain
         id: toolchain
+        timeout-minutes: 4
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev
+          # The required packages come from Ubuntu. Unrelated hosted image
+          # package feeds must not delay the isolated toolchain.
+          apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15)
+          if [[ -s /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            apt_options+=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          fi
+          sudo apt-get "${apt_options[@]}" update -qq
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev
       - name: Run isolated GoogleTest suites from Brave components
         id: core
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
-        run: |
-          node scripts/native/prepare.mjs core
-          rc=0
-          bash scripts/native/isolate.sh core || rc=$?
-          cp "$RUNNER_TEMP/native-core/output/core-results.json" results/core.json
-          exit "$rc"
+        run: bash scripts/native/run.sh core
       - name: Run isolated GoogleTest suites from Brave Ads
         id: ads
         if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
-        run: |
-          node scripts/native/prepare.mjs ads
-          rc=0
-          bash scripts/native/isolate.sh ads || rc=$?
-          cp "$RUNNER_TEMP/native-ads/output/ads-results.json" results/ads.json
-          exit "$rc"
+        run: bash scripts/native/run.sh ads
+      - name: Run isolated GoogleTest suites from VPN state transitions with simulated services
+        id: client
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh client
+      - name: Run isolated GoogleTest suites from in-memory profile migration
+        id: profile
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh profile
+      - name: Run isolated GoogleTest suites from startup cleanup with in-memory data
+        id: cleanup
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh cleanup
+      - name: Run isolated GoogleTest suites from Android selection menus
+        id: menu
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh menu
+      - name: Run isolated GoogleTest suites from Wallet value conversion
+        id: values
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: bash scripts/native/run.sh values
       - name: Install the locked JavaScript toolchain
         id: node
         if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run isolated GoogleTest suites from order extraction with inert HTML fixtures
+        id: renderer
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' && steps.node.outcome == 'success' }}
+        run: bash scripts/native/run.sh renderer
       - name: Run wallet components with inert data
         id: wallet
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
-        run: |
-          node scripts/native/prepare.mjs wallet
-          rc=0
-          bash scripts/native/isolate.sh wallet || rc=$?
-          cp "$RUNNER_TEMP/native-wallet/output/wallet-results.json" results/wallet.json
-          exit "$rc"
+        run: bash scripts/native/run.sh wallet
       - name: Acquire the exact Linux Nightly archive
         id: package
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
@@ -146,6 +162,12 @@ jobs:
           SWIFT_STATUS: ${{ steps.swift.outcome }}
           CORE_STATUS: ${{ steps.core.outcome }}
           ADS_STATUS: ${{ steps.ads.outcome }}
+          CLIENT_STATUS: ${{ steps.client.outcome }}
+          PROFILE_STATUS: ${{ steps.profile.outcome }}
+          CLEANUP_STATUS: ${{ steps.cleanup.outcome }}
+          MENU_STATUS: ${{ steps.menu.outcome }}
+          VALUES_STATUS: ${{ steps.values.outcome }}
+          RENDERER_STATUS: ${{ steps.renderer.outcome }}
           WALLET_STATUS: ${{ steps.wallet.outcome }}
           DESKTOP_STATUS: ${{ steps.desktop.outcome }}
           JVM_STATUS: ${{ steps.jvm.outcome }}
@@ -160,6 +182,7 @@ jobs:
           path: |
             results/*.json
             results/verification.csv
+            results/cases.csv
           if-no-files-found: error
 
   publish:

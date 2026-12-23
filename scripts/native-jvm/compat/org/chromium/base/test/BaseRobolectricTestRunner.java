@@ -16,6 +16,11 @@ public final class BaseRobolectricTestRunner extends RobolectricTestRunner {
         System.getProperties().keySet().removeIf(k -> k.toString().startsWith("tracker.feature."));
         var enable = method.getAnnotation(Features.EnableFeatures.class);
         var disable = method.getAnnotation(Features.DisableFeatures.class);
+        Class<?> declaring = method.getMethod().getDeclaringClass();
+        var globalEnable = declaring.getAnnotation(Features.EnableFeatures.class);
+        var globalDisable = declaring.getAnnotation(Features.DisableFeatures.class);
+        if (globalEnable != null) for (String key : globalEnable.value()) System.setProperty("tracker.feature." + key, "true");
+        if (globalDisable != null) for (String key : globalDisable.value()) System.setProperty("tracker.feature." + key, "false");
         if (enable != null) for (String key : enable.value()) System.setProperty("tracker.feature." + key, "true");
         if (disable != null) for (String key : disable.value()) System.setProperty("tracker.feature." + key, "false");
         super.beforeTest(sandbox, method, loaded);

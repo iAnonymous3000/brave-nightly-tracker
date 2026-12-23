@@ -71,7 +71,7 @@ async function openBrowser(folder, options) {
     ignoreDefaultArgs: tabFixture?.ignoreDefaultArgs,
     args: [
       ...(tabFixture?.args || []),
-      ...(options.fixture === "native-ui" ? ["--force-renderer-accessibility=complete"] : []),
+      ...(options.fixture === "native-ui" || options.nativeTabTree === true ? ["--force-renderer-accessibility=complete"] : []),
       "--no-first-run", "--no-default-browser-check", "--lang=en-US", "--disable-sync",
       "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability",
       "--disable-breakpad", "--use-mock-keychain", "--password-store=basic", "--host-resolver-rules=MAP * ~NOTFOUND",
@@ -183,7 +183,8 @@ export async function withDisposableNightly(options, journey) {
   const directory = await mkdtemp(join(await realpath(options.tempRoot ?? tmpdir()), "nightly-journey-"));
   const profile = join(directory, "profile", "Default");
   async function session(task) {
-    const context = await openBrowser(directory, { ...options, fixture: null });
+    const fixture = options.fixture === "tabs" ? "tabs" : null;
+    const context = await openBrowser(directory, { ...options, fixture, nativeTabTree: fixture === "tabs" });
     try {
       const version = await context.newPage();
       await version.goto("chrome://version/");
@@ -191,6 +192,8 @@ export async function withDisposableNightly(options, journey) {
         || await realpath(profile) !== profile) throw new Error("Unexpected browser profile.");
       await version.close();
       const result = await task(context);
+      // Only the isolated tab fixture can restore its synthetic tab strip.
+      if (fixture === "tabs" && options.restoreTabs === true) return result;
       // Prevent session restore from reopening a fixture tab on the next
       // launch. In particular, opening Leo would eagerly load its history.
       const previous = context.pages();

@@ -1,0 +1,6 @@
+{
+  "components/ephemeral_storage/ephemeral_storage_service.cc": "d3a54272337fd38e78eacd6d03065bed4b0404ce43a83178f37552cc6e07633f",
+  "components/ephemeral_storage/ephemeral_storage_service_unittest.cc": "862ddbb60462aa0df5d122bfdbe3171060ad4f6f7857607f6decf4f0ddd82c74",
+  "components/brave_shields/core/browser/brave_shields_settings_service.cc": "f30f6dd1ef5ec810b6a6edf90a990d2de77fda7b1b2cac999640ba68b2c6add8",
+  "components/brave_shields/core/browser/brave_shields_settings_service_unittest.cc": "4b5480a3c62ce4c8eec0f8ddd7713bc65224c01fd1de716a7408b4fcff4e0f12"
+}

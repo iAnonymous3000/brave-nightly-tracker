@@ -1,0 +1,12 @@
+{
+  "components/brave_wallet/common/brave_wallet.mojom": "089e504d0101d1b3d630bf51f2b721e2f526bef62108ef5bb142bf70393e4d01",
+  "components/brave_wallet/common/common_utils.cc": "86cb9aa4e0656ce0bd0a7926d53fd2c6fcde940ac4f8f4614f27ba33e683b859",
+  "components/brave_wallet/common/mojom/brave_wallet_common.mojom": "2be88bc65b846ab4df7aebab838d2ab6447e8c58d50044a0acbce08927e00166",
+  "components/brave_wallet/common/solana_utils.cc": "cb964a47b7f1adc683c49f5fe40cee5fd11dd0585c6db0de5ee93c0755af6a0b",
+  "components/brave_wallet/common/test_utils.cc": "9623012db618b6cc778340a76e91c86d6b864f8d4f8fc8b64999ab1ca601575d",
+  "components/brave_wallet/common/test_utils.h": "340e0782da5978c6d90d8122adfb4afb17468bc2a67b84ee8832c2578628596f",
+  "components/brave_wallet/common/value_conversion_utils.cc": "04412ce79985d80a746a30468a2dea62b9bd8ce67b32b51b87723eb8c6e1f284",
+  "components/brave_wallet/common/value_conversion_utils.h": "0a15889a69ca64860a3086a76c7678f4a49384f31a368b0327f7fe0ed3f1b979",
+  "components/brave_wallet/common/value_conversion_utils_unittest.cc": "c4cfe2bdd5c4e0df8379e0242b8a666b6b16be3fc26f4703ab529e0066c0474b",
+  "net/base/url_util.cc": "96f5686d92d6b3ff0c2ee0bda0d945bb8815254df2e23dc46c0443af0f2ff5ca"
+}

@@ -121,5 +121,24 @@ export function exportCsv(queue, details) {
     assert.equal(tests.length, row.candidates, "Missing candidate records");
     lines.push(record(pr, row, tests, queue.runtime_report, details));
   }
+  return encode(lines);
+}
+
+// One row per distinct method, regardless of how many PRs link to it.
+// The per-PR export validates every link against the current cohort first.
+export function exportCases(details) {
+  const lines = [["Status", "Framework", "Test", "File", "PR name matches", "Related files only",
+    "Full target", "Scope or limitation", "Release blob", "Supplemental run"]];
+  for (const item of details.cases) {
+    const linked = (byName) => item.links.filter((link) => named(link) === byName)
+      .map((link) => "#" + link.pr + " (" + link.basis + ")").join(" | ");
+    lines.push([item.status, item.framework, item.name, item.path, linked(true), linked(false),
+      item.note?.startsWith("Excluded ") ? "" : target(item),
+      item.note || (item.status === "passed" ? "Isolated dependencies." : ""), item.release_blob, details.runUrl]);
+  }
+  return encode(lines);
+}
+
+function encode(lines) {
   return "\uFEFF" + lines.map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n";
 }

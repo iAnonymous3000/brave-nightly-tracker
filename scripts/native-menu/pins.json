@@ -1,0 +1,7 @@
+{
+  "browser/android/selection/brave_selection_popup_extra_items.cc": "cbf8ef09cb8efcf56bc7f7e03344d39278c1b75508752a8aa74142d72941fd41",
+  "browser/android/selection/brave_selection_popup_extra_items.h": "ecc7b4c53dc395587c3b114888ce951a0840e785a28efc8ecefbc5decd31f1ce",
+  "browser/android/selection/brave_selection_popup_extra_items_unittest.cc": "03400401aa5a2d30dc451276173d8f19a387c397c6c60b7416f37b91ce200737",
+  "patches/chrome-browser-android-selection-chrome_selection_dropdown_menu_delegate.cc.patch": "ec59ed5dd3f66372f594f5d32391940e993f0cd821d8cf068b853e6c3c1a5290",
+  "chromium/chrome/browser/android/selection/chrome_selection_dropdown_menu_delegate.cc": "075a7e686da62759df7ee1ad2b40c8fbb9a87838bedad77ab4b2eced2a99c313"
+}

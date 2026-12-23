@@ -10,9 +10,12 @@ export const evidenceLabels = {
   xctest: "Isolated XCTest",
   swift: "Adapted Swift checks",
   wallet: "Wallet component",
+  date: "Permission timestamp",
   source: "Release source",
 };
 export const runnerNames = {
+  menu: "Selection menus", cleanup: "Storage cleanup",
+  profile: "Profile migration", client: "VPN client", renderer: "Order extraction", values: "Wallet conversion",
   core: "C++ components", ads: "Brave Ads", jvm: "Android JUnit", swift: "Swift",
   wallet: "Wallet", source: "source checks", desktop: "Linux Nightly",
 };
@@ -24,8 +27,8 @@ export const concerns = {
   unobserved: "The expected browser behavior was not observed.",
 };
 const suites = {
-  linux: ["desktop"], gtest: ["core", "ads"], junit: ["jvm"], xctest: ["swift"],
-  swift: ["swift"], wallet: ["wallet"], source: ["source"],
+  linux: ["desktop"], gtest: ["core", "ads", "renderer", "client", "values", "profile", "menu", "cleanup"], junit: ["jvm"], xctest: ["swift"],
+  date: ["values"], swift: ["swift"], wallet: ["wallet"], source: ["source"],
 };
 const exact = (value, keys) => value && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 const count = (n) => Number.isSafeInteger(n) && n >= 0 && n <= 5000;
@@ -57,17 +60,23 @@ export function readNativeEvidence(raw, { proof, batchId, runtime, records }, no
       || evidence.tag_sha !== raw.tag || evidence.browser_sha !== raw.browser || hasRevert(record)) return null;
     eligible.delete(row.pr);
     const distinct = new Set();
-    let named = 0;
+    let named = 0, related = 0, direct = 0;
     for (const item of row.observations) {
-      if (!exact(item, ["kind", "count", "detail"]) || !Object.hasOwn(evidenceLabels, item.kind)
+      const method = ["gtest", "junit", "xctest"].includes(item?.kind);
+      // Older receipts have no structured match, so leave them unattributed.
+      const hasMatch = method && Object.hasOwn(item, "match");
+      if (!exact(item, hasMatch ? ["kind", "count", "detail", "match"] : ["kind", "count", "detail"])
+        || (hasMatch && !["name", "file"].includes(item.match)) || !Object.hasOwn(evidenceLabels, item.kind)
         || suites[item.kind].every((key) => raw.unavailable.includes(key))
         || !count(item.count) || !item.count || typeof item.detail !== "string" || !item.detail.trim()
         || item.detail.length > 600 || /[\r\n]/.test(item.detail) || distinct.has(item.kind + "/" + item.detail)) return null;
-      if (["gtest", "junit", "xctest"].includes(item.kind)) named += item.count;
+      if (method) named += item.count;
+      if (hasMatch && item.match === "name") direct += item.count;
+      if (hasMatch && item.match === "file") related += item.count;
       distinct.add(item.kind + "/" + item.detail);
     }
     if (named + row.skipped > row.candidates) return null;
-    rows.push({ ...row, named, title: record.title, next: record.availability.blocker?.next });
+    rows.push({ ...row, named, direct, related, title: record.title, next: record.availability.blocker?.next });
   }
   const runUrl = "https://github.com/iAnonymous3000/brave-nightly-tracker/actions/runs/" + raw.run + "/attempts/" + raw.attempt;
   return { rows, runUrl, unavailable: raw.unavailable.map((key) => runnerNames[key]), checkedAt: raw.at, version: raw.version };

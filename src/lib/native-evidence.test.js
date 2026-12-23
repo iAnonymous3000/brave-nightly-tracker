@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { now, hour } from "../../tests/e2e/feed.js";
 import { runtimeBatch } from "../../tests/e2e/runtime-feed.js";
-import { indexMethods, matchCandidates, loadReceipts, jobSummary, matchesWallet } from "../../scripts/native/report.mjs";
-import { sourceURL, selectRun } from "../../scripts/native/prepare.mjs";
+import { indexMethods, matchCandidates, loadReceipts, jobSummary, matchesWallet, selectSwift, permissionTimestamp } from "../../scripts/native/report.mjs";
+import { createHash } from "node:crypto";
+import { sourceURL, selectRun, verifyInput } from "../../scripts/native/prepare.mjs";
 import { planImport, reviewViews } from "./review-queue.js";
 import { readNativeEvidence } from "./native-evidence.js";
 import { readyToShare } from "./sharing.js";
@@ -21,6 +22,8 @@ test("one method shared by two PRs counts once and retains each match basis", ()
   expect(matchCandidates(plan, methods(passing), rows)).toHaveLength(1);
   expect(rows.get(10).observations[0].detail).toContain("name in the PR");
   expect(rows.get(20).observations[0].detail).toContain("Related file only");
+  expect(rows.get(10).observations[0].match).toBe("name");
+  expect(rows.get(20).observations[0].match).toBe("file");
   rows.get(10).merge = "b".repeat(40);
   expect(() => matchCandidates(plan, methods(passing), rows)).toThrow(/Wrong PR merge/);
 });
@@ -77,7 +80,7 @@ test("the validated receipt links the exact attempt without elevating the PR or 
 
 test.each([
   (r) => { r.rows[0].skipped = 1; }, (r) => { r.rows[0].issues = ["wrong"]; },
-  (r) => { r.unavailable = ["ads", "core"]; }, (r) => { r.unavailable = ["fake"]; },
+  (r) => { r.unavailable = ["ads", "core", "renderer", "client", "values", "profile", "menu", "cleanup"]; }, (r) => { r.unavailable = ["fake"]; },
   (r) => { r.unavailable = ["swift", "swift"]; }, (r) => { delete r.unavailable; },
   (r) => { r.scan += "0"; }, (r) => { r.version = "v1.104.20"; }, (r) => { r.rows = []; },
   (r) => { r.rows[0].merge = "c".repeat(40); }, (r) => { r.rows[0].candidates = 0; },
@@ -105,7 +108,7 @@ test("a failed runner cannot contribute stale receipts or hide healthy ones", as
 
 test("run summary separates candidate outcomes from PR counts and identifies missing runners", () => {
   const text = jobSummary({ totals: { reviewed: 9, candidatePRs: 6, candidates: 20, matched: 11, skipped: 1,
-    notRun: 8, withNamedResult: 5, withAdditionalEvidence: 7, withoutCandidateButChecked: 2 }, unavailable: ["wallet"] });
+    notRun: 8, withNamedResult: 5, withNameMatch: 3, sourceOnly: 2, browser: 0, withAdditionalEvidence: 7, withoutCandidateButChecked: 2 }, unavailable: ["wallet"] });
   expect(text).toContain("| 11 | 1 | 8 | 20 |");
   expect(text).toContain("2 of 3 PRs without");
   expect(text).toContain("2 PRs have no additional");
@@ -129,4 +132,70 @@ test("touching a Wallet dependency alone cannot establish a second behavior", ()
   expect(matchesWallet(pr, freeze)).toBe(false);
   expect(matchesWallet({ ...pr, file_paths: [freeze] }, hide)).toBe(false);
   expect(matchesWallet({ ...pr, title: "[Wallet] Freeze Unfreeze Card Popup" }, freeze)).toBe(true);
+});
+
+test("only reviewed Swift methods transfer to an exact file and method in a later merge", () => {
+  const path = "ios/TabManagerTests.swift", blob = "b".repeat(40);
+  const spec = { basis: "upstream-methods", pr: 1, merge: "c".repeat(40), files: [{ path }], tests: ["Tabs.testMoved"] };
+  const row = { pr: 51, merge, files: [{ filename: path, hasDiff: true, tagBlob: blob, mergeBlob: blob }] };
+  const entry = { path, release_blob: blob, framework: "xctest",
+    candidates: [{ name: "testMoved", matches: [{ pr: row.pr, merge_sha: merge }] }] };
+  const upstream = { results: [row], native_plan: { files: [entry] } };
+  expect(selectSwift(spec, upstream)).toEqual({ ...spec, pr: 51, merge });
+  expect(selectSwift({ ...spec, basis: "adapted" }, upstream)).toBeUndefined();
+  expect(selectSwift({ ...spec, tests: ["Tabs.testOther"] }, upstream)).toBeUndefined();
+  expect(selectSwift({ ...spec, files: [{ path: "ios/Other.swift" }] }, upstream)).toBeUndefined();
+  for (const change of [{ mergeBlob: "d".repeat(40) }, { tagBlob: "d".repeat(40) }, { hasDiff: false }]) {
+    expect(selectSwift(spec, { ...upstream, results: [{ ...row, files: [{ ...row.files[0], ...change }] }] })).toBeUndefined();
+  }
+  entry.candidates[0].matches[0].pr++;
+  expect(selectSwift(spec, upstream)).toBeUndefined();
+});
+
+test("Wallet timestamp probe requires a fractional clock and the right subject", () => {
+  const path = "components/brave_wallet/common/value_conversion_utils.cc";
+  const pr = { file_paths: [path], title: "Use whole milliseconds for wallet_getPermissions date" };
+  const probe = { path, function: "PermissionRequestResponseToValue", inputMicros: 1700000000123750,
+    outputMillis: 1700000000123, wholeMillis: true };
+  expect(permissionTimestamp(pr, probe)).toContain("whole milliseconds");
+  expect(permissionTimestamp({ ...pr, title: "Change network endpoint" }, probe)).toBeUndefined();
+  for (const patch of [{ inputMicros: 1700000000123000 }, { outputMillis: 1700000000123.75 }, { wholeMillis: false }]) {
+    expect(() => permissionTimestamp(pr, { ...probe, ...patch })).toThrow();
+  }
+});
+
+test("an unrelated test pass remains distinguishable even with other PR evidence", () => {
+  const { raw, ctx } = fixture();
+  raw.rows[0].observations[0].match = "file";
+  expect(readNativeEvidence(raw, ctx).rows[0]).toMatchObject({ named: 1, direct: 0, related: 1 });
+  raw.rows[0].observations[0].match = "name";
+  expect(readNativeEvidence(raw, ctx).rows[0]).toMatchObject({ named: 1, direct: 1, related: 0 });
+  raw.rows[0].observations[0].match = "unsupported";
+  expect(readNativeEvidence(raw, ctx)).toBeNull();
+});
+
+test("a reviewed hash is insufficient if the release plan identifies another test blob", () => {
+  const data = Buffer.from("input with unicode…");
+  const digest = createHash("sha256").update(data).digest("hex");
+  const blob = createHash("sha1").update("blob " + data.length + "\0").update(data).digest("hex");
+  const plan = { files: [{ path: file, release_blob: blob }] };
+  expect(() => verifyInput(file, data, digest, plan)).not.toThrow();
+  expect(() => verifyInput(file, data, "b".repeat(64), plan)).toThrow(/Review changed/);
+  plan.files[0].release_blob = "b".repeat(40);
+  expect(() => verifyInput(file, data, digest, plan)).toThrow(/Test bytes/);
+});
+
+test("the separate Wallet boundary observation requires a matching receipt and adds no passes", () => {
+  const test = "ValueConversionUtilsUnitTest.ValueToNetworkInfoTest_ActiveRpcEndpointIndexOutOfRange";
+  const probe = { path: "components/brave_wallet/common/value_conversion_utils.cc", function: "ValueToNetworkInfo",
+    endpointCount: 7, requestedIndex: 7, parsedIndex: 7, inRange: false };
+  const input = structuredClone(plan);
+  input.files[0].release_blob = "a87989d7216370d023fe48d9ab941c39506dc720";
+  input.files[0].candidates[0].name = test;
+  const matches = new Map([["gtest:" + file + ":" + test, "passed"]]);
+  const rows = selected();
+  expect(matchCandidates(input, matches, rows, probe)[0].note).toContain("retained index 7");
+  expect(rows.get(20).observations).toMatchObject([{ count: 1, match: "file" }]);
+  expect(matchCandidates(input, matches, selected(), { ...probe, parsedIndex: 0 })[0].note).not.toContain("retained");
+  expect(matchCandidates(input, new Map(), selected(), probe)[0].note).not.toContain("retained");
 });

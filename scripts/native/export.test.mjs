@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exportCsv } from "./export.mjs";
+import { exportCsv, exportCases } from "./export.mjs";
 
 function fixture() {
   const remaining = [91001, 91002, 91003].map((pr, i) => ({
@@ -90,4 +90,19 @@ test("missing, mismatched and duplicated links are rejected, empty future cohort
     assert.throws(() => exportCsv(queue, details));
   }
   assert.deepEqual(parse(exportCsv({ prs: [] }, { cases: [], remaining: [] })), []);
+});
+
+test("case export keeps file links distinct, shared methods unique and original limits visible", () => {
+  const { details } = fixture();
+  details.cases[3].note = "Excluded parameterized Swift helper in the original scan.";
+  details.cases[2].name = "@formula";
+  const rows = parse(exportCases(details));
+  assert.equal(rows.length, 4);
+  assert.equal(rows[0]["PR name matches"], "#91001 (added)");
+  assert.equal(rows[0]["Related files only"], "#91002 (changed-file)");
+  assert.equal(rows[1]["PR name matches"], "#91001 (retained-name)");
+  assert.equal(rows[2].Test, "'@formula");
+  assert.equal(rows[2].Status, "skipped");
+  assert.equal(rows[3]["Full target"], "");
+  assert.match(rows[3]["Scope or limitation"], /Excluded/);
 });

@@ -7,6 +7,10 @@ const named = (row) => row.observations.some(({ kind }) => ["gtest", "junit", "x
 const predicates = {
   "With results": (row) => row.observations.length > 0,
   "Named upstream tests": named,
+  "Test names found in the PR": (row) => row.direct > 0,
+  "Upstream tests matched only by file": (row) => row.related > 0 && row.related === row.named,
+  "Source checks only": (row) => row.observations.length > 0 && row.observations.every(({ kind }) => kind === "source"),
+  "Native cases outstanding": (row) => row.candidates > row.named,
   "Browser checks": (row) => row.observations.some(({ kind }) => kind === "linux"),
   "No native candidate": (row) => !row.candidates,
   "Still awaiting evidence": (row) => !row.observations.length,
@@ -48,6 +52,7 @@ function Results({ report }) {
       {row.issues.map((code) => <p key={code}><strong>Needs review</strong> · {concerns[code]}</p>)}
       {!row.observations.length && <p>No additional passing result for this merge.</p>}
       <p>{row.candidates ? <>{row.named} of {row.candidates} native {row.candidates === 1 ? "candidate" : "candidates"} passed.
+        {row.related > 0 && <> {row.related} matched only by file.</>}
         {row.skipped > 0 && <> {row.skipped} skipped.</>}</> : "No native test candidate in the scan."}
         {row.next && !row.observations.some(({ kind }) => kind === "linux") && <> <strong>Suggested check</strong> · {row.next}</>}</p>
     </li>)}</ul>

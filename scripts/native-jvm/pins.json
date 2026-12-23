@@ -149,6 +149,29 @@
         "patched_sha256": "91377493bab93c4a7714c324dd6c41e8bf2b212841f2f7200ed5d2bb6b6019aa",
         "patched_blob": "1444466e4874ab373377a75082f26755ce2ff8e9"
       }
+    },
+    "android/junit/src/org/chromium/base/process_launcher/BraveChildProcessConnectionTest.java": {
+      "sha256": "9ccb76706629aa1bf5df3151bfb9e799f0be706e8790ead6b85eaf2c6a7d021b",
+      "blob": "88711c86f039df37f2184e88e099dbc8de9280e6"
+    },
+    "patches/base-android-java-src-org-chromium-base-process_launcher-ChildProcessConnection.java.patch": {
+      "sha256": "18202104cde63352df336f0efc2a268152ba13a6298cde68fca9042ce5c233fb",
+      "blob": "b63b6843dfee82143e0092925958a8fc71092787",
+      "chromium": {
+        "path": "base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnection.java",
+        "base_sha256": "a0407194b368743338ee0777c170786ce50eb49dcf026a9b5a9f18c5187ec166",
+        "patched_sha256": "d8f63ec1d61cc77fb802279988de74cbe5676fdb3b4f90603f0906536e117506",
+        "patched_blob": "9d505233a80cf0aa4ed00520ec093fb9ae64b76c",
+        "reviewed_version": "160.0.8195.60",
+        "dependencies": {
+          "base/android/java/src/org/chromium/base/process_launcher/LegacyChildServiceConnectionController.java": "162aab8f4f47a4e98c4f550544cb375f15b20efb84aae7169ae55487bd51d709",
+          "base/android/java/src/org/chromium/base/process_launcher/ChildProcessConnectionState.java": "c2d20d1f813a2bb628c331c6bd8c346d2b3510017ad1b006a46dcca95ea893a1",
+          "base/android/java/src/org/chromium/base/process_launcher/ChildServiceConnectionController.java": "0ec81a0a6db561b812576a6160fdcb9ec4a79559069800e1bd06d5ce8c549ea9",
+          "base/android/java/src/org/chromium/base/process_launcher/ChildServiceConnection.java": "1490b7dc8965291d301ed44d750773e039b60c3901c322a75d309a0ef2f06248",
+          "base/android/java/src/org/chromium/base/process_launcher/ChildServiceConnectionDelegate.java": "65b3c93369082e2a535e151076b155476ed80aecda53c682915602149abb4134",
+          "base/android/java/src/org/chromium/base/process_launcher/ChildServiceConnectionFactory.java": "7973b60a727f5f750edf68672a2d103116ad037f5745d3b0cbf4e76a6bea0eaf"
+        }
+      }
     }
   },
   "suites": [
@@ -362,6 +385,20 @@
       ],
       "methods": [
         "braveSearchUsesBundledIconWithoutFaviconLookup"
+      ]
+    },
+    {
+      "class": "org.chromium.base.process_launcher.BraveChildProcessConnectionTest",
+      "paths": [
+        "android/junit/src/org/chromium/base/process_launcher/BraveChildProcessConnectionTest.java",
+        "patches/base-android-java-src-org-chromium-base-process_launcher-ChildProcessConnection.java.patch",
+        "android/java/org/chromium/base/process_launcher/BraveForegroundBindRetry.java"
+      ],
+      "methods": [
+        "testBindFailureInForegroundReportsDeath",
+        "testBindFailureInBackgroundWaits",
+        "testBindFailureInBackgroundRetriesWhenForegrounded",
+        "testStopDropsPendingRetry"
       ]
     }
   ],

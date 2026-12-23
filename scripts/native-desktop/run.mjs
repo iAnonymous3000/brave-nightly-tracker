@@ -7,8 +7,14 @@ import { desktopBinding, nativeDesktopPlan, readNativeDesktopReport } from "../.
 import { withDisposableNightly } from "../runtime-browser.mjs";
 import { ime } from "./ime.mjs";
 import { leoHistory } from "./leo.mjs";
+import { horizontalTabs, verticalRestore } from "./tabs.mjs";
 
-const probes = { "editcontext-ime": ime, "leo-clear-all": leoHistory };
+const probes = {
+  "editcontext-ime": { journey: ime },
+  "leo-clear-all": { journey: leoHistory },
+  "vertical-group-restore": { journey: verticalRestore, fixture: "tabs", restoreTabs: true },
+  "horizontal-tab-layout": { journey: horizontalTabs, fixture: "tabs" },
+};
 const { values } = parseArgs({ options: {
   "state-file": { type: "string" }, metadata: { type: "string" }, output: { type: "string" },
 } });
@@ -27,14 +33,19 @@ if (process.env.GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker"
 const results = [];
 const versions = new Set();
 const options = {
-  executable, version: release.version, headless: true,
+  executable, version: release.version,
   expectedChromium: snapshot.runtime_report.chromium_version,
   onChromium: (value) => versions.add(value),
 };
 for (const spec of nativeDesktopPlan(snapshot.prs)) {
   let status = "inconclusive";
   try {
-    status = await withDisposableNightly(options, probes[spec.id]);
+    const { journey, fixture, restoreTabs } = probes[spec.id];
+    // Headed native Views on a private hosted Xvfb display, no OS input.
+    if (fixture === "tabs" && (!process.env.DISPLAY || process.env.TRACKER_TAB_XVFB !== "1")) {
+      throw new Error("Private display required.");
+    }
+    status = await withDisposableNightly({ ...options, fixture, restoreTabs, headless: fixture !== "tabs" }, journey);
   } catch {
     // Do not disclose database rows, profile paths or browser logs.
     console.warn("Unable to complete isolated check", spec.id);

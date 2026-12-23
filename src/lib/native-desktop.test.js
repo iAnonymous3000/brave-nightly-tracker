@@ -73,8 +73,11 @@ test("IME suppression requires actual composition and a positive control", () =>
   expect(compositionOutcome({ ...trace, events: [...field, ...edit, { name: "editor", kind: "beforeinput" }] })).toBe("unobserved");
 });
 
-test.each(["match", "profile", "engine"])("headless startup guards for %s", async (mode) => {
-  const match = mode === "match";
+test.each(["match", "profile", "engine", "tabs", "restore"])("headless startup guards for %s", async (mode) => {
+  const match = !["profile", "engine"].includes(mode);
+  const tabs = ["tabs", "restore"].includes(mode);
+  const fixture = tabs ? "tabs" : undefined;
+  const previous = { close: vi.fn() };
   let folder;
   const close = vi.fn(), task = vi.fn(), engine = vi.fn();
   chromium.launchPersistentContext.mockImplementationOnce(async (path) => {
@@ -85,11 +88,13 @@ test.each(["match", "profile", "engine"])("headless startup guards for %s", asyn
       locator: (selector) => ({ innerText: () => selector === "#profile_path" ? join(path, mode === "profile" ? "other" : "Default")
         : "Brave 1.104.17 Chromium: 160.0.8195.60 (Official Build) nightly" }),
     };
-    return { newPage: () => page, pages: () => [], close, route: vi.fn(), setDefaultTimeout: vi.fn() };
+    return { newPage: () => page, pages: () => [previous], close, route: vi.fn(), setDefaultTimeout: vi.fn() };
   });
   const expectedChromium = mode === "engine" ? "0.0.0.0" : runtime.chromium_version;
-  const check = withDisposableNightly({ executable: "/fixture/nightly", version, headless: true, onChromium: engine, expectedChromium },
-    ({ session }) => session(task));
+  const check = withDisposableNightly({
+    executable: "/fixture/nightly", version, headless: true, onChromium: engine, expectedChromium,
+    fixture, restoreTabs: mode !== "tabs",
+  }, ({ session }) => session(task));
   if (match) await check;
   else await expect(check).rejects.toThrow(mode === "engine" ? "Unexpected Chromium" : "Unexpected browser profile");
   expect(task).toHaveBeenCalledTimes(match ? 1 : 0);
@@ -100,6 +105,9 @@ test.each(["match", "profile", "engine"])("headless startup guards for %s", asyn
   expect(options).toMatchObject({ headless: true, executablePath: "/fixture/nightly", locale: "en-US" });
   expect(options.args).toContain("--host-resolver-rules=MAP * ~NOTFOUND");
   expect(options.env).not.toHaveProperty("GITHUB_TOKEN");
+  expect(options.args.includes("--force-renderer-accessibility=complete")).toBe(tabs);
+  expect(options.args.some((arg) => arg.startsWith("--load-extension="))).toBe(tabs);
+  expect(previous.close).toHaveBeenCalledTimes(match && mode !== "restore" ? 1 : 0);
   await expect(access(folder)).rejects.toMatchObject({ code: "ENOENT" });
 });
 
