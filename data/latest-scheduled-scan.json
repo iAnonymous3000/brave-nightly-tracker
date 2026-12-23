@@ -2,18 +2,16 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "generated_at": "2026-12-23T01:17:14.556Z",
-  "merged_since": "2026-12-22T18:30:25.506Z",
+  "generated_at": "2026-12-23T03:44:39.473Z",
+  "merged_since": "2026-12-22T19:17:14.556Z",
   "incoming_count": 7,
   "total_cached_records": 798,
   "latest_scan": {
-    "scan_at": "2026-12-23T01:17:14.556Z",
+    "scan_at": "2026-12-23T03:44:39.473Z",
     "total_results": 7,
-    "new_pr_numbers": [
-      42908
-    ],
+    "new_pr_numbers": [],
     "updated_pr_numbers": [
-      42959
+      42908
     ]
   },
   "checkpoint_safe": true,
@@ -30,8 +28,8 @@
       "merged_at_full": "2026-12-23T00:59:03.000Z",
       "merged_at_from_search": true,
       "updated_at": "2026-12-23T00:59:10.000Z",
-      "base_branch": null,
-      "merge_commit_sha": null,
+      "base_branch": "master",
+      "merge_commit_sha": "21f65e0a39c13afbe54ac3ee1474553ee98d3c88",
       "url": "https://github.com/brave/brave-core/pull/42908",
       "labels": [
         "pr/chromium-overrides",
@@ -76,65 +74,9 @@
       "is_feature": false,
       "confidence": 0.94,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,42908,null,\"Match Chromium's opener break for Shields settings inheritance\",[\"pr/chromium-overrides\",\"pr/risk/privacy-promises-affected\"],\"1.104.x - Nightly\",\"Resolves https://github.com/brave/brave-browser/issues/63039 Follow-up to #42319. A tab's opener value used to be dropped on every browser-initiated navigation. Now it is dropped only when Chromium moves the tab to a new browsing context group because of a typed, bookmark or search navigation ([ ](https://source.chr...\",\"12\",[\"components/brave_shields/content/browser/shields_settings_origin.cc\",\"browser/brave_shields/shields_settings_origin_browsertest.cc\",\"components/brave_shields/content/browser/shields_settings_origin.h\",\"rewrite/content/browser/renderer_host/browsing_context_group_swap.h.yaml\",\"patches/content-browser-renderer_host-browsing_context_group_swap.h.patch\",\"rewrite/content/browser/renderer_host/navigation_request.h.yaml\",\"rewrite/content/public/browser/navigation_handle.h.yaml\",\"patches/content-browser-renderer_host-navigation_request.h.patch\"],null,\"change\",true]",
+      "classification_input_hash": "[5,42908,\"21f65e0a39c13afbe54ac3ee1474553ee98d3c88\",\"Match Chromium's opener break for Shields settings inheritance\",[\"pr/chromium-overrides\",\"pr/risk/privacy-promises-affected\"],\"1.104.x - Nightly\",\"Resolves https://github.com/brave/brave-browser/issues/63039 Follow-up to #42319. A tab's opener value used to be dropped on every browser-initiated navigation. Now it is dropped only when Chromium moves the tab to a new browsing context group because of a typed, bookmark or search navigation ([ ](https://source.chr...\",\"12\",[\"components/brave_shields/content/browser/shields_settings_origin.cc\",\"browser/brave_shields/shields_settings_origin_browsertest.cc\",\"components/brave_shields/content/browser/shields_settings_origin.h\",\"rewrite/content/browser/renderer_host/browsing_context_group_swap.h.yaml\",\"patches/content-browser-renderer_host-browsing_context_group_swap.h.patch\",\"rewrite/content/browser/renderer_host/navigation_request.h.yaml\",\"rewrite/content/public/browser/navigation_handle.h.yaml\",\"patches/content-browser-renderer_host-navigation_request.h.patch\"],null,\"change\",true]",
       "first_seen_at": "2026-12-23T01:17:14.556Z",
-      "last_scanned_at": "2026-12-23T01:17:14.556Z"
-    },
-    {
-      "pr_number": 42959,
-      "title": "Move kNewTabPageShowBraveVPN to brave_vpn component",
-      "author": "alekspop26",
-      "merged_at": "2026-12-23",
-      "merged_at_full": "2026-12-23T00:06:27.000Z",
-      "merged_at_from_search": true,
-      "updated_at": "2026-12-23T00:06:32.000Z",
-      "base_branch": "master",
-      "merge_commit_sha": "b8ebe660fe0b4ec906e9d9def43569640346358f",
-      "url": "https://github.com/brave/brave-core/pull/42959",
-      "labels": [],
-      "milestone": "1.104.x - Nightly",
-      "body_excerpt": "is deprecated, so move the pref to , under . This also lets drop its dependency on . The pref path is unchanged, so no migration is needed. Resolves https://github.com/brave/brave-browser/issues/63084",
-      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42959",
-      "file_evidence_complete": true,
-      "files_truncated": false,
-      "nightly_intent_observed_at": "2026-12-23T00:30:25.506Z",
-      "nightly_intent_milestone": "1.104.x - Nightly",
-      "changed_files_count": 13,
-      "observed_files_count": 13,
-      "key_paths": [
-        "browser/ui/webui/new_tab_page/brave_new_tab_message_handler.cc",
-        "browser/extensions/api/settings_private/brave_prefs_util.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/update_observer.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/vpn_facade.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc",
-        "browser/ui/webui/brave_welcome_page/welcome_page_features.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/ntp_feature_disabled_browsertest.cc",
-        "browser/brave_profile_prefs.cc"
-      ],
-      "file_paths": [
-        "browser/brave_profile_prefs.cc",
-        "browser/extensions/api/settings_private/brave_prefs_util.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/ntp_feature_disabled_browsertest.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/update_observer.cc",
-        "browser/ui/webui/brave_new_tab_page_refresh/vpn_facade.cc",
-        "browser/ui/webui/brave_welcome_page/welcome_page_features.cc",
-        "browser/ui/webui/new_tab_page/brave_new_tab_message_handler.cc",
-        "components/brave_vpn/browser/BUILD.gn",
-        "components/brave_vpn/browser/brave_vpn_metrics.cc",
-        "components/brave_vpn/browser/brave_vpn_metrics_unittest.cc",
-        "components/brave_vpn/common/pref_names.h",
-        "components/constants/pref_names.h"
-      ],
-      "category": "UI/UX",
-      "impact": "medium",
-      "summary": "Move kNewTabPageShowBraveVPN to brave_vpn component.",
-      "is_feature": false,
-      "confidence": 0.5,
-      "classifier_source": "heuristic",
-      "classification_input_hash": "[5,42959,\"b8ebe660fe0b4ec906e9d9def43569640346358f\",\"Move kNewTabPageShowBraveVPN to brave_vpn component\",[],\"1.104.x - Nightly\",\"is deprecated, so move the pref to , under . This also lets drop its dependency on . The pref path is unchanged, so no migration is needed. Resolves https://github.com/brave/brave-browser/issues/63084\",\"13\",[\"browser/ui/webui/new_tab_page/brave_new_tab_message_handler.cc\",\"browser/extensions/api/settings_private/brave_prefs_util.cc\",\"browser/ui/webui/brave_new_tab_page_refresh/update_observer.cc\",\"browser/ui/webui/brave_new_tab_page_refresh/vpn_facade.cc\",\"browser/ui/webui/brave_new_tab_page_refresh/new_tab_page_initializer.cc\",\"browser/ui/webui/brave_welcome_page/welcome_page_features.cc\",\"browser/ui/webui/brave_new_tab_page_refresh/ntp_feature_disabled_browsertest.cc\",\"browser/brave_profile_prefs.cc\"],null,\"change\",true]",
-      "first_seen_at": "2026-12-23T00:30:25.506Z",
-      "last_scanned_at": "2026-12-23T01:17:14.556Z",
+      "last_scanned_at": "2026-12-23T03:44:39.473Z",
       "build_evidence": {
         "version": "v1.104.16",
         "tag_sha": "9f78581a79b7fe11130d9d24c0d89dbd23208de7",
@@ -148,8 +90,8 @@
           "Windows"
         ],
         "status": "after",
-        "merge_sha": "b8ebe660fe0b4ec906e9d9def43569640346358f",
-        "checked_at": "2026-12-23T00:30:27.060Z"
+        "merge_sha": "21f65e0a39c13afbe54ac3ee1474553ee98d3c88",
+        "checked_at": "2026-12-23T01:17:15.704Z"
       }
     }
   ]
