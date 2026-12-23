@@ -2,6 +2,18 @@ const extensions = { platform: "Android", flag: "BraveAndroidExtensions", flagId
 const store = "/extensions/android/web_store_desktop_mode_tab_helper.cc";
 
 export const androidRecipes = [
+  ["android-leo-pdf", /(?:AI Chat|Leo).*extract text from uploaded PDFs on Android/i,
+    "/ai_chat/PdfTextExtractorImpl.java", "Android PDF text extraction in Leo",
+    "Leo displayed an unsent synthetic PDF and the processed attachment contained its original bytes and exact text. Model responses and the system picker are untested.",
+    { platform: "Android" }],
+  ["android-pwa-shortcut", /title PWA install dialog .Add to Home screen./i,
+    "/webapps/browser/android/android_webapps_strings_override.grd", "Home screen shortcut label",
+    "The Android install sheet offered Add to Home screen for an offline test page. The check dismissed the sheet without creating a shortcut or installing anything.",
+    { platform: "Android" }],
+  ["android-alias-layout", /email aliases settings UI fixes for Android/i,
+    "/email_aliases/resources/email_aliases_settings.html", "Signed-out Email Aliases layout",
+    "On a phone-width screen the signed-out Email Aliases introduction filled the viewport with an inset heading and no horizontal overflow. Signed-in button placement remains untested.",
+    { platform: "Android", flagId: "brave-email-aliases", flag: "EmailAliases" }],
   ["android-leo-files", /(?:AI Chat|Leo).*support text file uploads on Android/i,
     "/ai_chat/ai_chat_ui_page_handler.cc", "Leo text attachments on Android",
     "The composer accepted a synthetic CSV and rejected a binary CSV. Nothing was sent. The picker and exact extracted text are untested.",

@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 PACKAGE = "com.brave.browser_nightly"
 IDS = (
     "android-icon", "android-onboard-menu", "android-onboard-toolbar",
+    "android-leo-pdf", "android-pwa-shortcut", "android-alias-layout",
     "android-sync-flag", "android-leo-files", "android-lock-search", "android-lock-row", "android-lock-no-pin",
     "android-extension-toolbar", "android-extension-menu", "android-url-bar", "android-frequent",
     "android-extension-viewport", "android-extension-background", "android-recap",
@@ -20,6 +21,9 @@ IDS = (
 SETTINGS = {"android-icon", "android-lock-search", "android-lock-row", "android-lock-no-pin",
             "android-url-bar", "android-frequent"}
 WEB_FLAGS = {
+    "android-leo-pdf": None,
+    "android-pwa-shortcut": None,
+    "android-alias-layout": "brave-email-aliases",
     "android-sync-flag": None,
     "android-leo-files": None,
     "android-recap": "brave-recap",
@@ -321,6 +325,33 @@ def navigate(path):
     return screen(path)
 
 
+def install_sheet(ui):
+    # Only open the app menu entry on the intercepted local page.
+    # Never select an install or shortcut action from the resulting sheet.
+    address = ui.find(resource="url_bar")
+    if address is None or not any(re.fullmatch(r"(?:https://)?tracker[.]invalid/?", label)
+                                  for label in labels(address)):
+        return "inconclusive"
+    menu = open_menu(ui)
+    try:
+        action = "Add to home screen|Install app"
+        if menu.find("settings|history|bookmarks|new tab") is None:
+            return "inconclusive"
+        menu = scroll_to(menu, action, 3)
+        if not menu.tap(menu.find(action)):
+            return "inconclusive"
+        sheet = screen("install sheet")
+        # The app menu can have identical text. Require sheet-specific
+        # supporting copy and the exact capitalization of the option.
+        if ("Add to Home screen" in sheet.words
+                and sheet.find("Shortcuts open in Brave|Choose how to add the app to the home screen") is not None
+                and sheet.find("settings|history|bookmarks") is None):
+            return "present"
+        return "inconclusive"
+    finally:
+        shell("input", "keyevent", "BACK")
+
+
 def extension_menu(flags):
     # Test on the loaded internal flags page even in the disabled arm, where
     # the separate brave://extensions route may be unavailable.
@@ -460,6 +491,9 @@ def main():
         raise RuntimeError("Expected a private loopback-only namespace")
     if shell("getprop", "ro.boot.qemu") != "1":
         raise RuntimeError("Expected emulator")
+    if sys.argv[1:] == ["--install-sheet"]:
+        print("INSTALL", install_sheet(screen("offline page")))
+        return
     if sys.argv[1:] == ["--menu"]:
         ui = screen("internal page")
         if "brave://flags" not in ui.text and "brave://extensions" not in ui.text:

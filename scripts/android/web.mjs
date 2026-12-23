@@ -1,6 +1,7 @@
 // Only for the disposable AVD. Android's native accessibility tree exposes
 // a single Web View, so use the browser's page controls for internal pages.
 import { checkLeoAttachments } from "../probes/leo.mjs";
+import { aliasLayout, leoPdf } from "./extra-probes.mjs";
 import { drawerLogo, webStore } from "./extension-probes.mjs";
 import { chromium } from "@playwright/test";
 import { execFileSync } from "node:child_process";
@@ -13,6 +14,7 @@ const pkg = "com.brave.browser_nightly";
 const emulator = (...args) => execFileSync("adb", ["-s", "emulator-5554", "shell", ...args],
   { encoding: "utf8", timeout: 12000 }).trim();
 const recap = "brave-recap", extensions = "brave-android-extensions";
+const aliases = "brave-email-aliases";
 const modes = { baseline: "Default", positive: "Enabled", negative: "Disabled" };
 const directory = process.argv[2];
 if (process.env.TRACKER_AVD !== "tracker35" || process.getuid() === 0
@@ -23,8 +25,9 @@ const { selected, version } = JSON.parse(await readFile(join(directory, "asset.j
 const results = [];
 const checks = new Map();
 for (const id of selected) {
-  const flag_id = id.startsWith("android-extension-") ? extensions : id === "android-recap" ? recap : null;
-  if (!flag_id && !["android-sync-flag", "android-leo-files"].includes(id)) continue;
+  const flag_id = id.startsWith("android-extension-") ? extensions : id === "android-recap" ? recap
+    : id === "android-alias-layout" ? aliases : null;
+  if (!flag_id && !["android-sync-flag", "android-leo-files", "android-leo-pdf", "android-pwa-shortcut"].includes(id)) continue;
   const state = flag_id ? "inconclusive" : null;
   const item = { id, flag_id, baseline: "inconclusive", positive: state, negative: state, enabled: null };
   results.push(item);
@@ -122,6 +125,10 @@ function record(id, arm, value) {
 }
 
 async function observe(id, arm) {
+  if (id === aliases) {
+    record("android-alias-layout", arm, await aliasLayout(page));
+    return;
+  }
   if (id === extensions && checks.has("android-extension-menu")) {
     const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--menu"],
       { timeout: 40000, encoding: "utf8" });
@@ -211,7 +218,8 @@ try {
       diagnostic(error);
     }
   }
-  if (checks.has("android-leo-files")) {
+  for (const id of ["android-leo-pdf", "android-leo-files"]) {
+    if (!checks.has(id)) continue;
     try {
       await page.goto("chrome://leo-ai/", { waitUntil: "domcontentloaded" });
       const input = page.getByTestId("leo-input");
@@ -219,16 +227,37 @@ try {
       if (page.url() !== "chrome://leo-ai/" || !await input.isEditable() || await input.innerText()) {
         throw new Error("No empty Leo composer");
       }
-      const observation = await checkLeoAttachments(page, input);
-      record("android-leo-files", "baseline", observation.state);
+      const state = id === "android-leo-pdf" ? await leoPdf(page, input)
+        : (await checkLeoAttachments(page, input)).state;
+      record(id, "baseline", state);
     } catch (error) {
       diagnostic(error);
     }
   }
-  const groups = [recap, extensions].filter((id) => results.some((item) => item.flag_id === id));
+  const groups = [recap, extensions, aliases].filter((id) => results.some((item) => item.flag_id === id));
+  if (checks.has("android-pwa-shortcut")) {
+    try {
+      const url = "https://tracker.invalid/";
+      await page.route(url, (route) => route.fulfill({
+        contentType: "text/html", body: "<!doctype html><title>Offline install fixture</title><p>Test</p>",
+      }));
+      await page.goto(url);
+      if (page.url() !== url || await page.title() !== "Offline install fixture") throw new Error("No local install fixture");
+      const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--install-sheet"],
+        { timeout: 45000, encoding: "utf8" });
+      console.log("Install fixture", output.slice(0, 2400));
+      if (/^INSTALL present$/m.test(output)) record("android-pwa-shortcut", "baseline", "present");
+    } catch (error) {
+      diagnostic(error);
+    }
+  }
   for (const id of groups) {
-    await flag(id, "Default");
-    await exercise(id, "baseline");
+    try {
+      await flag(id, "Default");
+      await exercise(id, "baseline");
+    } catch (error) {
+      diagnostic(error);
+    }
   }
   for (const id of groups) {
     let previous = "Default";
