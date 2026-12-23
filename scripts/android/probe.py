@@ -326,12 +326,18 @@ def navigate(path):
     return screen(path)
 
 
+def shows_fixture(ui, address):
+    # Android appends its connection state to the accessible URL on
+    # intercepted HTTPS pages. Keep the host and path fully anchored.
+    bar = ui.find(resource="url_bar")
+    pattern = r"(?:https://)?" + address + r"(?:[.] Connection is not secure)?"
+    return bar is not None and any(re.fullmatch(pattern, text) for text in labels(bar))
+
+
 def recent_search(ui):
     # Native settings only. No provider is contacted. The WebUI driver
     # checks that Nightly actually directs the subsequent query to our form.
-    address = ui.find(resource="url_bar")
-    if address is None or not any(re.fullmatch(r"(?:https://)?search-fixture[.]invalid(?:/find[?]q=synthetic)?", value)
-                                  for value in labels(address)):
+    if not shows_fixture(ui, r"search-fixture[.]invalid(?:/find[?]q=synthetic)?"):
         return False
     settings = scroll_to(main_settings(ui), "search engines", 2)
     if not settings.tap(settings.find("search engines")):
@@ -359,9 +365,7 @@ def recent_search(ui):
 def install_sheet(ui):
     # Only open the app menu entry on the intercepted local page.
     # Never select an install or shortcut action from the resulting sheet.
-    address = ui.find(resource="url_bar")
-    if address is None or not any(re.fullmatch(r"(?:https://)?tracker[.]invalid/?", label)
-                                  for label in labels(address)):
+    if not shows_fixture(ui, r"tracker[.]invalid/?"):
         return "inconclusive"
     menu = open_menu(ui)
     try:

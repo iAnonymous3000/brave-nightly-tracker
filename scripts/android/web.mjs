@@ -247,7 +247,7 @@ try {
       if (page.url() !== url || await page.title() !== "Offline install fixture") throw new Error("No local install fixture");
       const output = execFileSync("/usr/bin/python3", ["-B", join(import.meta.dirname, "probe.py"), "--install-sheet"],
         { timeout: 45000, encoding: "utf8" });
-      console.log("Install fixture", output.slice(0, 2400));
+      console.log("Install fixture", output.slice(-3600));
       if (/^INSTALL present$/m.test(output)) record("android-pwa-shortcut", "baseline", "present");
     } catch (error) {
       diagnostic(error);

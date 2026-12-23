@@ -186,7 +186,7 @@ class AndroidChecks(unittest.TestCase):
             self.assertEqual("android-lock-search" in probe.observed, bool(results))
 
     def test_only_recent_offline_search_can_be_selected(self):
-        browser = ui(element("search-fixture.invalid/find?q=synthetic", resource="url_bar"))
+        browser = ui(element("search-fixture.invalid/find?q=synthetic. Connection is not secure", resource="url_bar"))
         recent = element("Recently visited", rect="[5,270][455,350]")
         engine = "search-fixture.invalid"
         for choices, expected in ((ui(engine), False), (ui(engine, "Recently visited"), False),
@@ -204,7 +204,7 @@ class AndroidChecks(unittest.TestCase):
         self.shell.assert_not_called()
 
     def test_install_dialog_uses_its_own_label_and_never_taps_a_choice(self):
-        browser = ui(element("tracker.invalid", resource="url_bar"))
+        browser = ui(element("tracker.invalid. Connection is not secure", resource="url_bar"))
         menu = ui("New tab", "Add to Home screen")
         for sheet, expected in (
             (menu, "inconclusive"),
