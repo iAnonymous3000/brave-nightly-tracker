@@ -94,6 +94,10 @@ jobs:
           if-no-files-found: error
 
   publish:
+    # Serialize the two follow-up writes to the same scan-data branch.
+    concurrency:
+      group: publish-supplemental-scan-data
+      cancel-in-progress: false
     needs: [resolve, check]
     if: >-
       !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.available == 'true' &&

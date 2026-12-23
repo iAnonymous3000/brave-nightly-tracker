@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { batch, now } from "../../tests/e2e/feed.js";
 import { nativeLookups, nativePlan } from "../../scripts/upstream-native.mjs";
-import { releaseNames } from "../../scripts/upstream-tests.mjs";
+import { declaredTests, releaseNames } from "../../scripts/upstream-tests.mjs";
 
 const path = "browser/ui/dialog_unittest.cc", blob = "d".repeat(40);
 const file = { filename: path, tagBlob: blob, mergeBlob: blob, hasDiff: true, declarations: ["DialogTest.Shows"] };
@@ -20,11 +20,11 @@ beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(now)
 afterEach(() => vi.useRealTimers());
 
 test("large diffs cannot exhaust the optional lookup budget before sibling tests are checked", () => {
-  const extra = new Map(Array.from({ length: 70 }, (_, i) => [i, [{ link: {
+  const extra = new Map(Array.from({ length: 165 }, (_, i) => [i, [{ link: {
     pr: i < 25 ? 1 : i, basis: i < 60 ? "changed-file" : "same-stem",
   } }]]));
   const ids = nativeLookups(extra, new Set([1, 25])).map(([id]) => id);
-  expect(ids).toHaveLength(32);
+  expect(ids).toHaveLength(112);
   expect(ids.slice(0, 9)).toEqual([60, 61, 62, 63, 64, 65, 66, 67, 26]);
   expect(ids).not.toContain(0);
   expect(new Set(ids).size).toBe(ids.length);
@@ -98,4 +98,9 @@ test("existing tests in an edited file are weaker candidates than added declarat
   expect(plan.files[0].candidates).toEqual([
     { name: "DialogTest.Other", matches: [{ pr: pr.pr_number, merge_sha: pr.merge_commit_sha, basis: "changed-file" }] },
   ]);
+});
+
+test("XCTest helper methods with parameters are not test cases", () => {
+  expect(declaredTests("+func testDelegateMethodWithName(_ name: String) {}\n+func testRealCase() async throws {}"))
+    .toEqual(["testRealCase"]);
 });

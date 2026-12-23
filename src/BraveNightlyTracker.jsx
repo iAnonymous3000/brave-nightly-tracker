@@ -31,6 +31,7 @@ import { runScan } from "./lib/scan-service.js";
 import useQueuePersistence from "./hooks/useQueuePersistence.js";
 import { alreadyApplied, matchesChange, planImport, planScan, reviewViews } from "./lib/review-queue.js";
 import FeedSummary from "./components/FeedSummary.jsx";
+import NativeEvidence from "./components/NativeEvidence.jsx";
 import VerificationHistory from "./components/VerificationHistory.jsx";
 import { readyToShare, selectedClaims, sharingRows } from "./lib/sharing.js";
 import useQueueKeyboard from "./hooks/useQueueKeyboard.js";
@@ -1973,6 +1974,11 @@ export default function BraveNightlyTracker() {
 
       {showViews && coverage.batchId && (
         <VerificationHistory proof={views.proof} batchId={coverage.batchId} runtime={views.runtime} prs={coverage.runtimeInputs ?? []} />
+      )}
+
+      {canShare && views.runtime && (
+        <NativeEvidence key={views.runtime.runUrl + coverage.batchId} proof={views.proof} batchId={coverage.batchId}
+          runtime={views.runtime} records={views.all} now={currentTime} />
       )}
 
       {hasRecords && (

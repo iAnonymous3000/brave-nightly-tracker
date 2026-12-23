@@ -1,0 +1,69 @@
+[
+  {
+    "pr": 42614,
+    "merge": "5a729592c9d5da8b3ad50a67a7f8a3fecb0263c9",
+    "basis": "adapted",
+    "template": "TabState",
+    "tests": [
+      "TabStateChecks.testBeforeFirstCommit",
+      "TabStateChecks.testFirstCommitClearsFallback"
+    ],
+    "files": [
+      {
+        "path": "ios/brave-ios/Tests/ClientTests/TabManagerTests.swift",
+        "sha256": "6b14ecd6f47f0b31b07e0b9ac0f7950249508e25687453d822bbfd66d26ae970"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Web/Chromium/ChromiumTabState.swift",
+        "sha256": "fe8bbf4f125371023f57b32724a8b4a16c7f84d8242c291f32696dda2024b581"
+      }
+    ]
+  },
+  {
+    "pr": 42431,
+    "merge": "6b5a7d6c88f55e59f5ace6d8a9d3f05384b83ced",
+    "basis": "adapted",
+    "template": "Privacy",
+    "tests": [
+      "PrivacyChecks.testPendingNavigationPreservesPage",
+      "PrivacyChecks.testCosmeticFilterConsultsCommittedSite"
+    ],
+    "files": [
+      {
+        "path": "ios/brave-ios/Tests/ClientTests/UserScripts/ScriptExecutionTests.swift",
+        "sha256": "50926f70470a7e147fda994734e129d84058fb736956e1f1197dae255fa7731a"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Brave/Frontend/Browser/Helpers/DetachedTabPrivacyHelper.swift",
+        "sha256": "abb91ca009608f6a44bd3faa41b8527c57cdf89513bc8840c5c379056780c9be"
+      },
+      {
+        "path": "ios/brave-ios/Sources/Brave/Frontend/Browser/Helpers/CosmeticFilteringTabHelper.swift",
+        "sha256": "667215afa8fd9aff04d60c5b046111b848a194eb4583f467ea3746c93be69c46"
+      }
+    ]
+  },
+  {
+    "pr": 42177,
+    "merge": "f1299605f9f08a65c0a2a3484246b2b39e367bc3",
+    "basis": "upstream-methods",
+    "template": "Recovery",
+    "tests": [
+      "KeyringStoreTests.testRecoverWalletSuccess",
+      "KeyringStoreTests.testRecoverWalletBiometricPasswordRetention",
+      "KeyringStoreTests.testRecoverWalletDiscardBiometricPasswordInFlight",
+      "KeyringStoreTests.testRecoverWalletFailureResults",
+      "KeyringStoreTests.testRecoverWalletInFlightGuard"
+    ],
+    "files": [
+      {
+        "path": "ios/brave-ios/Tests/BraveWalletTests/KeyringStoreTests.swift",
+        "sha256": "3fb9792f1884fca610d3b22c8cabc3b0781614025af556ff6fa3a494d89cd159"
+      },
+      {
+        "path": "ios/brave-ios/Sources/BraveWallet/Crypto/Stores/KeyringStore.swift",
+        "sha256": "024ca46e0abe7eb2593667ee99ee406ccd764c72a6b38881bbd979aaa47f0b16"
+      }
+    ]
+  }
+]

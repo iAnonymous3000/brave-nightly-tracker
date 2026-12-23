@@ -1,0 +1,9 @@
+{
+  "components/brave_wallet_ui/card_hub/card_hub.style.ts": "0f5e31b8ba808d33d556e7100cdab0f144907be1e0837cd7d8ba997d36933a4f",
+  "components/brave_wallet_ui/card_hub/components/hide_card_popup/hide_card_popup.tsx": "251915000ba1b18513cb46a2154d9b89fcf04785884ed9a9fb253a7f932fc273",
+  "components/brave_wallet_ui/card_hub/components/rewards_card_details/components/freeze_unfreeze_card_popup/freeze_unfreeze_card_popup.tsx": "29c827f1f646aefedadc887c93c55c04edc20ee64f4d11c28df33b4cf9fde484",
+  "components/brave_wallet_ui/card_hub/components/rewards_card_details/components/rewards_card_more_menu/rewards_card_more_menu.tsx": "b927321382854abde47def13aad32ada2d0764fde71af8d0d3b63da632dd52b4",
+  "components/brave_wallet_ui/card_hub/components/rewards_card_details/rewards_card_details.tsx": "a19ac876146df3ac8eb1fd07621673cbfa3c8df5f98a3cda8020c1c2f099f0ca",
+  "components/brave_wallet_ui/page/components/wallet_page_wrapper/wallet_page_wrapper.style.ts": "db541cdd8da1f4f53517566ccfd8355859cee3a5e934192ff85c05627b5ce055",
+  "components/brave_wallet_ui/page/components/wallet_page_wrapper/wallet_page_wrapper.tsx": "56583bf1dc6b93cbcabdcf1a414106fcb0ab818a819c2e48ac3e6eed62d283bb"
+}

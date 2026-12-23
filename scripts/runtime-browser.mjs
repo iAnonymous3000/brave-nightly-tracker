@@ -1,7 +1,7 @@
 import { probeJsCopy } from "./probes/copy-js.mjs";
 import { seedDesktopFixture } from "./probes/desktop-fixtures.mjs";
 import { desktopProbes } from "./probes/desktop-extra.mjs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "@playwright/test";
@@ -66,6 +66,7 @@ async function openBrowser(folder, options) {
   for (const key of ["DISPLAY", "XAUTHORITY"]) if (process.env[key]) env[key] = process.env[key];
   const context = await chromium.launchPersistentContext(join(folder, "profile"), {
     executablePath: options.executable, headless: options.headless ?? false,
+    chromiumSandbox: options.chromiumSandbox,
     env, locale: "en-US", viewport: { width: 1280, height: 800 }, timeout: 30_000,
     ignoreDefaultArgs: tabFixture?.ignoreDefaultArgs,
     args: [
@@ -85,6 +86,9 @@ async function openBrowser(folder, options) {
     const version = /\bBrave\s+(\d+\.\d+\.\d+)\s+Chromium:.*?\bnightly\b/i.exec(text);
     if (!version || "v" + version[1] !== options.version) throw new Error("Running Brave Nightly version mismatch. " + text.split("\n").find((line) => line.includes("Chromium:"))?.slice(0, 90));
     const engine = /\bChromium:\s*(\d+\.\d+\.\d+\.\d+)\b/i.exec(text);
+    if (options.expectedChromium && engine?.[1] !== options.expectedChromium) {
+      throw new Error("Unexpected Chromium version.");
+    }
     if (engine) options.onChromium?.(engine[1]);
     await page.close();
     return context;
@@ -171,4 +175,35 @@ export async function runProbes(options, specs = PROBES) {
     positive: flagId ? on[id]?.state ?? "inconclusive" : null,
     negative: flagId ? off[id]?.state ?? "inconclusive" : null,
   }));
+}
+
+// Supplemental journeys may restart a browser, but can never nominate an
+// existing profile. Check the running profile before any fixture interaction.
+export async function withDisposableNightly(options, journey) {
+  const directory = await mkdtemp(join(await realpath(options.tempRoot ?? tmpdir()), "nightly-journey-"));
+  const profile = join(directory, "profile", "Default");
+  async function session(task) {
+    const context = await openBrowser(directory, { ...options, fixture: null });
+    try {
+      const version = await context.newPage();
+      await version.goto("chrome://version/");
+      if (version.url() !== "chrome://version/" || (await version.locator("#profile_path").innerText()).trim() !== profile
+        || await realpath(profile) !== profile) throw new Error("Unexpected browser profile.");
+      await version.close();
+      const result = await task(context);
+      // Prevent session restore from reopening a fixture tab on the next
+      // launch. In particular, opening Leo would eagerly load its history.
+      const previous = context.pages();
+      await context.newPage();
+      for (const page of previous) await page.close();
+      return result;
+    } finally {
+      await context.close();
+    }
+  }
+  try {
+    return await journey({ session, profile });
+  } finally {
+    await rm(directory, { recursive: true, force: true, maxRetries: 3 });
+  }
 }

@@ -105,7 +105,7 @@ async function collectCspFindings() {
       cspFindings.push("PROD_CSP font-src must stay restricted to 'self'.");
     }
     const data = "https://raw.githubusercontent.com/iAnonymous3000/brave-nightly-tracker/scan-data/data/";
-    const allowed = ["queue-snapshot", "verification-history", "platforms/macOS", "platforms/Windows"]
+    const allowed = ["queue-snapshot", "verification-history", "native-evidence", "platforms/macOS", "platforms/Windows"]
       .map((name) => data + name + ".json").join(" ");
     if (!prodCsp.includes("connect-src 'self' https://api.github.com " + allowed + ";")) {
       cspFindings.push("PROD_CSP connect-src must stay restricted to this app, GitHub API and the exact public report paths.");

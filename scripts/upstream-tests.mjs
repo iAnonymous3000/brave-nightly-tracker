@@ -66,6 +66,8 @@ export function declaredTests(patch = "") {
     if (!body && /^[+ ]\s*@/.test(line)) continue;
     if (line.startsWith("+") && !disabled) {
       const method = /^(?:public\s+)?(?:final\s+)?(void|fun|func)\s+(\w+|`[\w .:/()-]{1,110}`)\s*\(/.exec(body);
+      // XCTest helpers taking arguments are not discoverable test methods.
+      if (method?.[1] === "func" && !/^\s*\)/.test(body.slice(method[0].length))) continue;
       if (method && ((annotated && method[1] !== "func") || (method[1] !== "fun" && /^test[A-Z_]/.test(method[2])))) {
         const name = method[2].replace(/^`|`$/g, "");
         if (name.trim() && !/^(?:DISABLED_|MAYBE_)/.test(name)) names.add(name);

@@ -1,0 +1,209 @@
+name: Native tests and additional verification
+
+on:
+  workflow_run:
+    workflows: ["Scheduled Scan"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: >-
+      github.repository == 'iAnonymous3000/brave-nightly-tracker' &&
+      (github.event_name != 'workflow_run' || (
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure') &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    outputs:
+      verified: ${{ steps.reconcile.outputs.verified }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout reviewed test code
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Read the active public queue
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: scan
+          sparse-checkout: data
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Select the matching completed scan
+        id: select
+        env:
+          PARENT_RUN: ${{ github.event.workflow_run.id }}
+          PARENT_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: node scripts/native/prepare.mjs select
+      - name: Download the named test plan from that scan
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: scheduled-scan-data
+          path: data
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.select.outputs.scan }}
+      - name: Bind release, scan, attempts and merge identities
+        id: inputs
+        run: |
+          mkdir results
+          node scripts/native/prepare.mjs validate
+          node scripts/native-gtest/run.mjs --queue data/queue-snapshot.json --upstream data/upstream-tests.json > results/build-plan.json
+      - name: Check release schemas, build references and resources
+        id: source
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: node scripts/native-source/check.mjs --snapshot data/queue-snapshot.json --upstream data/upstream-tests.json --output results/source.json
+      - name: Run pinned Swift component tests offline
+        id: swift
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/native-swift"
+          python3 -I -B scripts/native-swift/check.py --report data/upstream-tests.json --download --source "$RUNNER_TEMP/native-swift/source" > results/swift-plan.json
+          bash scripts/native/isolate.sh swift > results/swift.json
+      - name: Prepare Linux toolchain
+        id: toolchain
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-13 libgtest-dev libgmock-dev libre2-dev nlohmann-json3-dev libpsl-dev
+      - name: Run isolated GoogleTest suites from Brave components
+        id: core
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          node scripts/native/prepare.mjs core
+          rc=0
+          bash scripts/native/isolate.sh core || rc=$?
+          cp "$RUNNER_TEMP/native-core/output/core-results.json" results/core.json
+          exit "$rc"
+      - name: Run isolated GoogleTest suites from Brave Ads
+        id: ads
+        if: ${{ !cancelled() && steps.toolchain.outcome == 'success' }}
+        run: |
+          node scripts/native/prepare.mjs ads
+          rc=0
+          bash scripts/native/isolate.sh ads || rc=$?
+          cp "$RUNNER_TEMP/native-ads/output/ads-results.json" results/ads.json
+          exit "$rc"
+      - name: Install the locked JavaScript toolchain
+        id: node
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run wallet components with inert data
+        id: wallet
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        run: |
+          node scripts/native/prepare.mjs wallet
+          rc=0
+          bash scripts/native/isolate.sh wallet || rc=$?
+          cp "$RUNNER_TEMP/native-wallet/output/wallet-results.json" results/wallet.json
+          exit "$rc"
+      - name: Acquire the exact Linux Nightly archive
+        id: package
+        if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/get-nightly.mjs --state-file data/scheduled-scan-state.json \
+            --directory "$RUNNER_TEMP/nightly" > "$RUNNER_TEMP/nightly.json"
+      - name: Check additional user journeys in a disposable browser
+        id: desktop
+        if: ${{ !cancelled() && steps.package.outcome == 'success' }}
+        run: |
+          xvfb-run -a env TRACKER_TAB_XVFB=1 node scripts/native-desktop/run.mjs \
+            --state-file data/scheduled-scan-state.json --metadata "$RUNNER_TEMP/nightly.json" --output results/desktop.json
+      - name: Run pinned Android JUnit cases offline
+        id: jvm
+        timeout-minutes: 7
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          timeout -k 5 180 python3 -I -B -u scripts/native-jvm/prepare.py --report data/upstream-tests.json --directory "$RUNNER_TEMP/native-jvm"
+          rc=0
+          bash scripts/native-jvm/run.sh "$RUNNER_TEMP/native-jvm" || rc=$?
+          cp "$RUNNER_TEMP/native-jvm/receipt.json" results/jvm.json
+          exit "$rc"
+      - name: Validate receipts and reconcile every untested PR
+        id: reconcile
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        env:
+          SOURCE_STATUS: ${{ steps.source.outcome }}
+          SWIFT_STATUS: ${{ steps.swift.outcome }}
+          CORE_STATUS: ${{ steps.core.outcome }}
+          ADS_STATUS: ${{ steps.ads.outcome }}
+          WALLET_STATUS: ${{ steps.wallet.outcome }}
+          DESKTOP_STATUS: ${{ steps.desktop.outcome }}
+          JVM_STATUS: ${{ steps.jvm.outcome }}
+        run: |
+          node scripts/native/report.mjs
+          echo "verified=yes" >> "$GITHUB_OUTPUT"
+      - name: Save named results and remaining work
+        if: always()
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: native-checks
+          path: |
+            results/*.json
+            results/verification.csv
+          if-no-files-found: error
+
+  publish:
+    # Serialize the two follow-up writes to the same scan-data branch.
+    concurrency:
+      group: publish-supplemental-scan-data
+      cancel-in-progress: false
+    needs: check
+    if: >-
+      !cancelled() && needs.check.outputs.verified == 'yes' &&
+      github.ref == 'refs/heads/main' && github.repository == 'iAnonymous3000/brave-nightly-tracker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout validator without saved credentials
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Checkout the personal queue
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: scan-data
+          path: scan
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download receipts from this attempt
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: native-checks
+          path: results
+      - name: Reject a stale scan or mismatched evidence
+        run: node scripts/native/publish.mjs
+      - name: Publish only the compact validated report
+        working-directory: scan
+        run: |
+          test "$(git ls-remote origin refs/heads/scan-data | cut -f1)" = "$(git rev-parse HEAD)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/native-evidence.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: record native test coverage for the current scan"
+          git push origin HEAD:scan-data

@@ -47,7 +47,7 @@ export function nativeLookups(extra, selected) {
       else uncovered.set(blob, targets);
     }
   }
-  return [...new Map([...siblings, ...uncovered, ...extra])].slice(0, 32);
+  return [...new Map([...siblings, ...uncovered, ...extra])].slice(0, 112);
 }
 
 export async function nativePlan(snapshot, report, audit, request, readNames) {
@@ -111,7 +111,7 @@ export async function nativePlan(snapshot, report, audit, request, readNames) {
   }
 
   // Keep optional discovery independent of the primary changed-file budget.
-  const paths = [...siblings.keys()].slice(0, 160);
+  const paths = [...siblings.keys()].slice(0, 320);
   for (let start = 0; start < paths.length; start += 40) {
     const chunk = paths.slice(start, start + 40);
     const fields = chunk.map((path, i) => "b" + i + ":object(expression:" +

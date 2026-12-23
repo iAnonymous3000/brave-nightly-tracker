@@ -1,0 +1,418 @@
+{
+  "reviewed": "0848544c9850a7bf209979cbfba6500ad8b33515",
+  "sources": {
+    "android/junit/src/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltipTest.java": {
+      "sha256": "9a3b650120a8ab7fbd5ecd4f8a85ca373f4670a2c7ea7ab185ab8a5c9572a7c0",
+      "blob": "ce8a7c5d20f1477461d9bed004cf26679bf175a7"
+    },
+    "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltip.java": {
+      "sha256": "7bdec8247a62e8c25cb9858ff14e0038cf2051b13837082a3611a82a1530f20b",
+      "blob": "d28d484fa5fa665b6951223066fcec4ca66d86fd"
+    },
+    "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/ArrowColorDrawable.java": {
+      "sha256": "9474119889e144617a88263e7ffd0fea63cef3b2277eaaafbf50b46c65ad9a48",
+      "blob": "5115d1e26867b1fcfa68af8d55e768348a9c3228"
+    },
+    "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltipUtils.java": {
+      "sha256": "2bf5797de001646b1326ad9fecebff8e1f707ec60b930564299d944deaa12a7d",
+      "blob": "c1732629608ce3deae741871b3a809913ff904b3"
+    },
+    "android/junit/src/org/chromium/chrome/browser/custom_layout/DelayedButtonTest.java": {
+      "sha256": "c5cc3d39565d413bb775b22c562372a32dcdb28e16995c5fff783c7bed5adcdd",
+      "blob": "319cc20ecd4cf3c0571d5cff00b195839a8eb754"
+    },
+    "android/java/org/chromium/chrome/browser/custom_layout/DelayedButton.java": {
+      "sha256": "dae0f001bc9a3bffc7cca5ba335947a587d65ea84504410a1cee287417ef25e4",
+      "blob": "d4c3dbb887dbcb6a92e22df1a3f9052daf9577e3"
+    },
+    "android/junit/src/org/chromium/base/process_launcher/BraveForegroundBindRetryTest.java": {
+      "sha256": "309b4e212864a9fccb35b09b0c49b5671a313bec494c2ceb240120972d8b1d8c",
+      "blob": "432160456992c4fcee26f915e963db332116163c"
+    },
+    "android/java/org/chromium/base/process_launcher/BraveForegroundBindRetry.java": {
+      "sha256": "f9bac5499fcf2e3b1489acbc667a667a5eb1d2efe48fccac5002760153cb7cfe",
+      "blob": "fa92daf6918d8d54a4325fd089b9863e009e94d5"
+    },
+    "android/junit/src/org/chromium/chrome/browser/app_icon/BraveAppIconManagerTest.java": {
+      "sha256": "a8fabc43739025ca96f6205d939060dac39dfeb7f4b4bea09c87e28f8b6c769c",
+      "blob": "b07c80d69d83ee6e7cdc3c4edae94fecfe6005a7"
+    },
+    "android/java/org/chromium/chrome/browser/app_icon/BraveAppIconManager.java": {
+      "sha256": "ecab5e25803f2d1000c4c6f264bb484e7ff64d9e99b8e7a4512c67f5344f7638",
+      "blob": "286e416668afe55df50ef27687d7bb0a85130f9d"
+    },
+    "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/ServiceBindingTrackerTest.java": {
+      "sha256": "75e0227e7cc9aa16be5e239e03ced55258d9c85b35ded25f050d1d204a15fcae",
+      "blob": "ae6abe862f99ce843417d4fb637eb7fe748ae615"
+    },
+    "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/ServiceBindingTracker.java": {
+      "sha256": "4bdfa0244fa1f8033c6f29d8ea32d4b0defdd6a2d76a213624bbbf15def7d046",
+      "blob": "0c664be1ad1d309fec781f95137b2f64734a59bc"
+    },
+    "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/SuspendCallAdapterTest.java": {
+      "sha256": "a6a443d859c746c689752fa2497d385e4957cc092a50e14f9d52374c0fbd4106",
+      "blob": "a18fdbc2993ba309626b35a125424d26a9ea2125"
+    },
+    "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/SuspendCallAdapter.java": {
+      "sha256": "6cbc2bbe74f7d6357441049b2780bde26eba879f47e1952b8bbb05d87db09cd5",
+      "blob": "7456911695275cfd670812bc8d0048624fd391c9"
+    },
+    "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractorImplTest.java": {
+      "sha256": "a0425960f8623fc8931a605aa40affa5c3969c30fc9139e7ec48d997d014a0ae",
+      "blob": "e8a1fad11bac7291862820b765ef9bd5798fe6d8"
+    },
+    "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractorImpl.java": {
+      "sha256": "fdd714e1772b91139233edbeb744f9d56ed7e33fdc229b1318dd9aee43355a34",
+      "blob": "23a65944f7ab4b41d3193787a6127a93325bf233"
+    },
+    "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractor.java": {
+      "sha256": "72a96f4a47dcf25a6522e30f94c86253683bdae2e24b0dd08fc146e42124b6e3",
+      "blob": "d25573f3e11dbbc603100c32ae446058d6e5c950"
+    },
+    "browser/ui/android/extensions/junit/src/org/chromium/brave/browser/extensions/BraveExtensionWindowFeaturesTest.java": {
+      "sha256": "b446869c9f18ffdef1154f97a0071b106fd04e216ee109bb144373bcd139ae46",
+      "blob": "67d2fed33fff1bfb750179b8d037af0a321d310c"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionWindowFeatures.java": {
+      "sha256": "2d4645eebab16016e04856eacdc867193871747ba24624be16918391ff06bf33",
+      "blob": "eefd70a9a2d19f3e5bf26c03b4a1a41a82bf9d3b"
+    },
+    "android/junit/src/org/chromium/chrome/browser/brave_news/BraveNewsLinkParamsTest.java": {
+      "sha256": "ba386e4f842df020c99060fe382626c94e2218d4a28239d05f23d31994d07fbb",
+      "blob": "8db1dca799e35e5e17139cf72f96d8796da7f5a7"
+    },
+    "android/java/org/chromium/chrome/browser/brave_news/BraveNewsLinkParams.java": {
+      "sha256": "0685a24cf0def08c671aee2e1bd072c262ddbbd2c5fe8c602b09bceb38f4ce6b",
+      "blob": "118325b1f96f0f4c787ae3d582673c02b8f69765"
+    },
+    "android/junit/src/org/chromium/chrome/browser/notifications/BraveNotificationPlatformBridgeTest.java": {
+      "sha256": "0934f6d23efabccda9a5a7d42135ead0a34f43dda6ae9b561b5e1426614a5e99",
+      "blob": "42f8f074846289210d00911b579c629d29014ced"
+    },
+    "android/java/org/chromium/chrome/browser/notifications/BraveNotificationPlatformBridge.java": {
+      "sha256": "4e7be9cd82fc6821cb9c6bae5aa05af6132315c48cbecddb4aa10f1d3a440c94",
+      "blob": "83c3e7e54be5bd54957c93b11902690d3c113bc9"
+    },
+    "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveAndroidExtensions.java": {
+      "sha256": "fe15d716597fca3aebe203db516d409c8a9f3303bf30809d98d11bdc636c8b53",
+      "blob": "45f4c026d6d93646939f62c56bab380edba93f68"
+    },
+    "android/junit/src/org/chromium/components/browser_ui/modaldialog/BraveModalDialogTouchFilterTest.java": {
+      "sha256": "6b07d6f3c0f8f7ac10f0096d75379b5cb2613551de247610f6174889735cb8f8",
+      "blob": "20d07616967fca0c2ce0f634f93baeb710398cf9"
+    },
+    "components/browser_ui/modaldialog/android/java/src/org/chromium/components/browser_ui/modaldialog/BraveModalDialogTouchFilter.java": {
+      "sha256": "5cc79f9e457af61b7295f010d0e1e4ab93821212f5086cee95357be8da36b7f2",
+      "blob": "446c59a5f79de3fbe1462e849a5f5d11ac4f4a89"
+    },
+    "android/junit/src/org/chromium/chrome/browser/contextmenu/BraveContextMenuMediatorTest.java": {
+      "sha256": "f4736fd9b849dc47c405f0d09328c0d0c4add8c46df2bf2468b32541aacd22a7",
+      "blob": "641352cb9aabfdb652b157681940da397dbf44bd"
+    },
+    "patches/chrome-android-java-src-org-chromium-chrome-browser-contextmenu-ContextMenuMediator.java.patch": {
+      "sha256": "e808dea1b5f6844932a60ea4333bdd36004b33503e2fbdd3d98a6bbe7704f786",
+      "blob": "ed5dce29ed68170742b0cc91c440e91023f174b1",
+      "chromium": {
+        "reviewed_version": "160.0.8195.60",
+        "path": "chrome/android/java/src/org/chromium/chrome/browser/contextmenu/ContextMenuMediator.java",
+        "base_sha256": "395c1f7c31518238e4e34dd0f808887f8940f5e33ecf1c1c9695a754d5504e32",
+        "patched_sha256": "b42efdb7d168add4dff356f024d434def4d9d31e2f4d3d1ecced4c7947604115",
+        "patched_blob": "5eccb42691639f222ae0bae6aaf7852e09fba994"
+      }
+    },
+    "android/junit/src/org/chromium/chrome/browser/tab/TabFaviconStaleIconTest.java": {
+      "sha256": "b721a3ffddb461cb2d3c6f3632bd3082c148932a80ef9be425ab5fb3ab3c8a9e",
+      "blob": "43e2c5e90f2492f586e055665838272696a035c4"
+    },
+    "patches/chrome-android-java-src-org-chromium-chrome-browser-tab-TabFavicon.java.patch": {
+      "sha256": "b25c0a57d187d824a6c7f80993525fb448afa5b7ce7a6a263a87efbb69149070",
+      "blob": "be6379b11818a841dce1e86f3adbcf2d02781183",
+      "chromium": {
+        "reviewed_version": "160.0.8195.60",
+        "path": "chrome/android/java/src/org/chromium/chrome/browser/tab/TabFavicon.java",
+        "base_sha256": "27f38defcc63872491c4ddbd5698ec51ab945702d36ee5209706a91dc8b1f94c",
+        "patched_sha256": "8d9bd00554f0beedbdea33393b66b805e85a1dbda51e6a7a5b422d94dfc4423f",
+        "patched_blob": "bd0d1e265eafcd01e500661159a3e16c666cb746"
+      }
+    },
+    "android/junit/src/org/chromium/chrome/browser/omnibox/BraveSearchEngineServiceUnitTest.java": {
+      "sha256": "2cb4cb4c5bd7a92c33ba8373fdaf109b66c3200b012ef273a560f2e2074185ba",
+      "blob": "0321e1c4cb4da9a057cb00ee2418fee5557359ec"
+    },
+    "patches/chrome-browser-ui-android-omnibox-java-src-org-chromium-chrome-browser-omnibox-SearchEngineService.java.patch": {
+      "sha256": "365ea6f57937aaa1f3be7d4be882fe9cc5e7c5ecc5983471a30026095962f4ff",
+      "blob": "bfab8787f747b799cf17197e5fde5ea27159d4a2",
+      "chromium": {
+        "reviewed_version": "160.0.8195.60",
+        "path": "chrome/browser/ui/android/omnibox/java/src/org/chromium/chrome/browser/omnibox/SearchEngineService.java",
+        "base_sha256": "2eaf750bdfd9a48ce081bed97d97dba1f5d6364e0bc29a8b0fbbfbb20418e32f",
+        "patched_sha256": "91377493bab93c4a7714c324dd6c41e8bf2b212841f2f7200ed5d2bb6b6019aa",
+        "patched_blob": "1444466e4874ab373377a75082f26755ce2ff8e9"
+      }
+    }
+  },
+  "suites": [
+    {
+      "class": "org.chromium.chrome.browser.custom_layout.popup_window_tooltip.PopupWindowTooltipTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltipTest.java",
+        "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltip.java",
+        "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/ArrowColorDrawable.java",
+        "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltipUtils.java"
+      ],
+      "methods": [
+        "testIsDismissedWhileShowIsPending",
+        "testShowsTooltipAfterPostedShowRuns",
+        "testDoesNotShowTooltipWhenDismissedBeforePostedShowRuns",
+        "testDoesNotShowTooltipWithFadeInWhenDismissedBeforePostedShowRuns"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.custom_layout.DelayedButtonTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/custom_layout/DelayedButtonTest.java",
+        "android/java/org/chromium/chrome/browser/custom_layout/DelayedButton.java"
+      ],
+      "methods": [
+        "testDisabledUntilDelayElapses",
+        "testIgnoresClicksWhileDelayed",
+        "testRestartDelay",
+        "testRestartDelayReplacesPendingDelay",
+        "testAttachRestartsDelay",
+        "testDetachCancelsDelay",
+        "testDisablingCancelsDelay",
+        "testDisabledButtonIgnoresClicks",
+        "testEnablingWaitsForDelay",
+        "testEnablingEnabledButtonKeepsItEnabled",
+        "testDisabledInXmlStaysDisabled"
+      ]
+    },
+    {
+      "class": "org.chromium.base.process_launcher.BraveForegroundBindRetryTest",
+      "paths": [
+        "android/junit/src/org/chromium/base/process_launcher/BraveForegroundBindRetryTest.java",
+        "android/java/org/chromium/base/process_launcher/BraveForegroundBindRetry.java"
+      ],
+      "methods": [
+        "testNoRetryWhenForeground",
+        "testNoRetryWhenPaused",
+        "testWaitsWhileInBackground",
+        "testRetriesWhenForegrounded",
+        "testRetriesWhenForegroundedBeforeListenerRegistered",
+        "testRetriesOnlyOnce",
+        "testReportsFailureWhenRetryFails",
+        "testCancelDropsPendingRetry",
+        "testCancelBeforeListenerRegistered"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.app_icon.BraveAppIconManagerTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/app_icon/BraveAppIconManagerTest.java",
+        "android/java/org/chromium/chrome/browser/app_icon/BraveAppIconManager.java"
+      ],
+      "methods": [
+        "defaultIconIsSelectedByDefault",
+        "selectingAnIconEnablesOnlyItsAlias",
+        "selectingDefaultIconRestoresManifestDefaults",
+        "defaultIsNotAppliedWithoutALauncherEntry",
+        "onlyTheSelectedIconIsApplied",
+        "recognizesOnlyBraveLauncherAliases",
+        "addsBraveLauncherAliasesToNames"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.ai_chat.ServiceBindingTrackerTest",
+      "paths": [
+        "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/ServiceBindingTrackerTest.java",
+        "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/ServiceBindingTracker.java"
+      ],
+      "methods": [
+        "testIsItsOwnApplicationContext",
+        "testUnbindAll_UnbindsOnlyRemainingConnections",
+        "testUnbindAfterUnbindAll_IsIgnored"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.ai_chat.SuspendCallAdapterTest",
+      "paths": [
+        "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/SuspendCallAdapterTest.java",
+        "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/SuspendCallAdapter.java"
+      ],
+      "methods": [
+        "testImmediateResult_IsPostedNotRunSynchronously",
+        "testImmediateNullResult_IsASuccess",
+        "testSynchronousThrow_IsAFailure",
+        "testSuspendedResult_IsDeliveredOnUiThread",
+        "testSuspendedFailure_IsDeliveredOnUiThread"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.ai_chat.PdfTextExtractorImplTest",
+      "paths": [
+        "browser/ai_chat/android/junit/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractorImplTest.java",
+        "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractorImpl.java",
+        "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/SuspendCallAdapter.java",
+        "browser/ai_chat/android/java/src/org/chromium/chrome/browser/ai_chat/PdfTextExtractor.java"
+      ],
+      "methods": [
+        "testJoinsPagesAndTextBlocksWithNewlines",
+        "testPagesWithoutTextStillGetASeparator",
+        "testNoTextOnAnyPage_ReturnsEmptyText",
+        "testEmptyDocument_ReturnsEmptyText",
+        "testOpenFailure_ReturnsNull",
+        "testOpenReturnsNull_ReturnsNull",
+        "testPageFailure_ReturnsNullAndClosesDocument",
+        "testCancelWhileOpening_ClosesDocumentWhenItArrives",
+        "testCancelWhileOpening_ReleasesBindingsWhenOpeningFails",
+        "testCancelWhileReadingPage_ClosesDocumentAndDropsResult",
+        "testCancelAfterResult_IsANoOp"
+      ]
+    },
+    {
+      "class": "org.chromium.brave.browser.extensions.BraveExtensionWindowFeaturesTest",
+      "paths": [
+        "browser/ui/android/extensions/junit/src/org/chromium/brave/browser/extensions/BraveExtensionWindowFeaturesTest.java",
+        "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionWindowFeatures.java"
+      ],
+      "methods": [
+        "testAttach_addsFeaturesForEachExistingWindow",
+        "testWindowAddedForSameActivity_addsFeatures",
+        "testWindowAddedForOtherActivity_isIgnored",
+        "testDetach_removesObserver"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.brave_news.BraveNewsLinkParamsTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/brave_news/BraveNewsLinkParamsTest.java",
+        "android/java/org/chromium/chrome/browser/brave_news/BraveNewsLinkParams.java"
+      ],
+      "methods": [
+        "create_https_usesOpaqueInitiator",
+        "create_http_usesOpaqueInitiator",
+        "create_nonHttpUrl_returnsNull"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.notifications.BraveNotificationPlatformBridgeTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/notifications/BraveNotificationPlatformBridgeTest.java",
+        "android/java/org/chromium/chrome/browser/notifications/BraveNotificationPlatformBridge.java",
+        "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveAndroidExtensions.java"
+      ],
+      "methods": [
+        "testExtensionNotification_showsExtensionName",
+        "testExtensionNotificationWithoutProfileId_showsExtensionName",
+        "testUnknownExtensionNotification_showsOrigin",
+        "testWebNotification_showsOrigin"
+      ]
+    },
+    {
+      "class": "org.chromium.components.browser_ui.modaldialog.BraveModalDialogTouchFilterTest",
+      "paths": [
+        "android/junit/src/org/chromium/components/browser_ui/modaldialog/BraveModalDialogTouchFilterTest.java",
+        "components/browser_ui/modaldialog/android/java/src/org/chromium/components/browser_ui/modaldialog/BraveModalDialogTouchFilter.java"
+      ],
+      "methods": [
+        "testModalDialogView_fullyObscuredTapOnButton_runsOptedInCallback",
+        "testModalDialogView_fullyObscuredTapOnButton_doesNotRunPlainCallback",
+        "testModalDialogView_partiallyObscuredTapOnButton_runsCallbackOnce",
+        "testFullyObscuredTapOnFilteredView_runsCallback",
+        "testPlainRunnable_isNotRun",
+        "testNullCallback_doesNotThrow",
+        "testTapOutsideFilteredView_doesNotRunCallback",
+        "testNotFullyObscured_doesNotRunCallback",
+        "testNonDownAction_doesNotRunCallback",
+        "testHiddenFilteredView_doesNotRunCallback",
+        "testUnfilteredView_doesNotRunCallback",
+        "testScrolledParent_hitTestsScrolledPosition"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.contextmenu.BraveContextMenuMediatorTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/contextmenu/BraveContextMenuMediatorTest.java",
+        "patches/chrome-android-java-src-org-chromium-chrome-browser-contextmenu-ContextMenuMediator.java.patch"
+      ],
+      "methods": [
+        "testItemWithOwnListenerKeepsIt",
+        "testItemWithoutListenerUsesClickCallback",
+        "testItemWithOwnListenerIsOverriddenWhenFlagDisabled"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.tab.TabFaviconStaleIconTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/tab/TabFaviconStaleIconTest.java",
+        "patches/chrome-android-java-src-org-chromium-chrome-browser-tab-TabFavicon.java.patch"
+      ],
+      "methods": [
+        "iconOfPageBeingLeftIsServedWhileNavigationIsPending",
+        "lateIconBelongsToThePageOnScreenNotTheNewOne",
+        "newPageIconReplacesOldPageIconAfterCommit",
+        "databaseFallbackResultIsAcceptedWhileNavigationIsPending"
+      ]
+    },
+    {
+      "class": "org.chromium.chrome.browser.omnibox.BraveSearchEngineServiceUnitTest",
+      "paths": [
+        "android/junit/src/org/chromium/chrome/browser/omnibox/BraveSearchEngineServiceUnitTest.java",
+        "patches/chrome-browser-ui-android-omnibox-java-src-org-chromium-chrome-browser-omnibox-SearchEngineService.java.patch"
+      ],
+      "methods": [
+        "braveSearchUsesBundledIconWithoutFaviconLookup"
+      ]
+    }
+  ],
+  "xml_resources": {
+    "url": "https://dl.google.com/android/repository/platform-31_r01.zip",
+    "sha256": "1d69fe1d7f9788d82ff3a374faf4f6ccc9d1d372aa84a86b5bcfb517523b0b3f",
+    "resource_sha256": "f996230d8c379bd6660704a50cde5626d57bc18b5f3a278316cfd721b52d8fda"
+  },
+  "libraries": {
+    "https://dl.google.com/dl/android/maven2/androidx/test/espresso/espresso-idling-resource/3.7.0/espresso-idling-resource-3.7.0.aar": "5ff62326b49c308c1d060466ae3cf4aa0e3deaf9295f077a6886048dda3e9b14",
+    "https://dl.google.com/dl/android/maven2/androidx/test/monitor/1.8.0/monitor-1.8.0.aar": "56cb7496a06d9f2dca7d3ff76c50a8a30bd18e00a24a3b267d5a31437b278e67",
+    "https://repo.maven.apache.org/maven2/com/almworks/sqlite4java/sqlite4java/1.0.392/sqlite4java-1.0.392.jar": "243a64470fda0e86a6fddeb0af4c7aa9426ce84e68cbfe18d75ee5da4b7e0b92",
+    "https://repo.maven.apache.org/maven2/com/google/auto/value/auto-value-annotations/1.11.0/auto-value-annotations-1.11.0.jar": "5a055ce4255333b3346e1a8703da5bf8ff049532286fdcd31712d624abe111dd",
+    "https://repo.maven.apache.org/maven2/com/google/errorprone/error_prone_annotation/2.41.0/error_prone_annotation-2.41.0.jar": "192e99ad3be8a0a44fe210cdc9b0265601dcb446e521ba922c793e50add413c3",
+    "https://repo.maven.apache.org/maven2/com/google/guava/failureaccess/1.0.3/failureaccess-1.0.3.jar": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",
+    "https://repo.maven.apache.org/maven2/com/google/guava/guava/33.4.8-jre/guava-33.4.8-jre.jar": "f3d7f57f67fd622f4d468dfdd692b3a5e3909246c28017ac3263405f0fe617ed",
+    "https://repo.maven.apache.org/maven2/com/google/testparameterinjector/test-parameter-injector/1.18/test-parameter-injector-1.18.jar": "e5a7c649c54c412049908247ca5e25fe6921d746849c6017a84dc6044237a4b4",
+    "https://repo.maven.apache.org/maven2/com/ibm/icu/icu4j/77.1/icu4j-77.1.jar": "b3640b9f416a4411fd33c59abbeea8fd57d024c23e1819bf9673220a97499fe3",
+    "https://repo.maven.apache.org/maven2/javax/annotation/javax.annotation-api/1.3.2/javax.annotation-api-1.3.2.jar": "e04ba5195bcd555dc95650f7cc614d151e4bcd52d29a10b8aa2197f3ab89ab9b",
+    "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.jar": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff",
+    "https://repo.maven.apache.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar": "8e495b634469d64fb8acfa3495a065cbacc8a0fff55ce1e31007be4c16dc57d3",
+    "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy-agent/1.17.7/byte-buddy-agent-1.17.7.jar": "a9ba887dca252ad61b7d5153294f34e6f3bdf4b2736b04373d13615a695fc0ff",
+    "https://repo.maven.apache.org/maven2/net/bytebuddy/byte-buddy/1.17.7/byte-buddy-1.17.7.jar": "3575dcb8a98faf943d3c1595c47a16047c4fce8a83ebbb26262f1a2f67546357",
+    "https://repo.maven.apache.org/maven2/org/bouncycastle/bcprov-jdk18on/1.81/bcprov-jdk18on-1.81.jar": "249f396412b0c0ce67f25c8197da757b241b8be3ec4199386c00704a2457459b",
+    "https://repo.maven.apache.org/maven2/org/conscrypt/conscrypt-openjdk-uber/2.5.2/conscrypt-openjdk-uber-2.5.2.jar": "eaf537d98e033d0f0451cd1b8cc74e02d7b55ec882da63c88060d806ba89c348",
+    "https://repo.maven.apache.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar": "66fdef91e9739348df7a096aa384a5685f4e875584cce89386a7a47251c4d8e9",
+    "https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.21/kotlin-stdlib-2.2.21.jar": "6558a3d233da56a20934b32159f9db5f86ed5816ef098f78a2c223dc6abb79dd",
+    "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+    "https://repo.maven.apache.org/maven2/org/mockito/mockito-core/5.22.0/mockito-core-5.22.0.jar": "18a206368c2c8fd693e762f3743e365acc208c32b1a75f26eeaa9af3b09261c7",
+    "https://repo.maven.apache.org/maven2/org/objenesis/objenesis/3.3/objenesis-3.3.jar": "02dfd0b0439a5591e35b708ed2f5474eb0948f53abf74637e959b8e4ef69bfeb",
+    "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/15-robolectric-13954326-i7/android-all-instrumented-15-robolectric-13954326-i7.jar": "06c4c8602d6db7486266a982bc55834ed6dfebd62a0b88daca204139ecf142cb",
+    "https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7/android-all-instrumented-16-robolectric-13921718-i7.jar": "16f1f751643d1d3d5592008846bbdfc1e57cff15e6ec303d26584de3b6ac25ec",
+    "https://repo.maven.apache.org/maven2/org/robolectric/annotations/4.16.1/annotations-4.16.1.jar": "65a55f0b3cbcfbfc675b0c9075a30edc3b95e6e772a911d874197cc528c9d7b1",
+    "https://repo.maven.apache.org/maven2/org/robolectric/junit/4.16.1/junit-4.16.1.jar": "c5b1a61599347ab9a5dc692104b457cd3c31375cd6eecf9b956749309091b5e8",
+    "https://repo.maven.apache.org/maven2/org/robolectric/nativeruntime/4.16.1/nativeruntime-4.16.1.jar": "55e339282dde0466dcfbce0fd861562bed59bc43f41012d21d750d07147c9e98",
+    "https://repo.maven.apache.org/maven2/org/robolectric/pluginapi/4.16.1/pluginapi-4.16.1.jar": "ba72852745647202c40f1937ddca813bfa1be7707f84e3f65beae2c49d592174",
+    "https://repo.maven.apache.org/maven2/org/robolectric/plugins-maven-dependency-resolver/4.16.1/plugins-maven-dependency-resolver-4.16.1.jar": "6643b0d9bfdf192a4b971f50e61aa93816b75b9a4334e693f0e2dcedc88b944a",
+    "https://repo.maven.apache.org/maven2/org/robolectric/resources/4.16.1/resources-4.16.1.jar": "fb16b2c000cc1b91c6f26b6f6c08459e5b1ee35d99cfb908f20a73a05f3f962c",
+    "https://repo.maven.apache.org/maven2/org/robolectric/robolectric/4.16.1/robolectric-4.16.1.jar": "ebfd48a0255689b0e58a3bbc6c794dc0c0d7b48ce31006fe2613cf7548cba229",
+    "https://repo.maven.apache.org/maven2/org/robolectric/sandbox/4.16.1/sandbox-4.16.1.jar": "14a9bd67d4765c5d6c4ff57ddf339cb447e63df4a46bac650c093a15e2209bdf",
+    "https://repo.maven.apache.org/maven2/org/robolectric/shadowapi/4.16.1/shadowapi-4.16.1.jar": "6f997b1c0d169a01a967dff2661a95f4c2c2b5b008e8b9e1fba0b2682d6f8c6d",
+    "https://repo.maven.apache.org/maven2/org/robolectric/shadows-framework/4.16.1/shadows-framework-4.16.1.jar": "a59802cffec783aa0e7df1489b0c2ce1126ef7cdedb940ffc378eb61e86958c8",
+    "https://repo.maven.apache.org/maven2/org/robolectric/utils-reflector/4.16.1/utils-reflector-4.16.1.jar": "f1c49f95cb3a94ec6fcebfdf1753dd12a879ce5703b3b851f63fb8b412210eb9",
+    "https://repo.maven.apache.org/maven2/org/robolectric/utils/4.16.1/utils-4.16.1.jar": "8088e94dcaa5cd36251492b1e1155ea2b636756b2271dbbb2d325a012c8a30e2",
+    "https://repo.maven.apache.org/maven2/org/yaml/snakeyaml/2.4/snakeyaml-2.4.jar": "ef779af5d29a9dde8cc70ce0341f5c6f7735e23edff9685ceaa9d35359b7bb7f",
+    "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.10.1/asm-analysis-9.10.1.jar": "dede75a21306b65974ecd8f87114ff6970f09fb794157a4ca09ab25c888c2bfc",
+    "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.10.1/asm-commons-9.10.1.jar": "6d0abefb7cbf972ea16edb37ec14835372505063a45f976ab7ea889ed9497895",
+    "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.10.1/asm-tree-9.10.1.jar": "3dfb0d5b6a106cd40b5b250e39935fbf2f927f4477546a5369a3ac609cf0506b",
+    "https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.10.1/asm-util-9.10.1.jar": "1bb99d091fba2597dc6d51193e9bbcf0d8447e7ed96bd8f0198b18152f09655c",
+    "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.10.1/asm-9.10.1.jar": "ed825d10ab1399c8c0cb669e688cf0c8c82629b4c8399b58352b68e92ca10fcb",
+    "https://repo.maven.apache.org/maven2/org/robolectric/android-all/16-robolectric-13921718/android-all-16-robolectric-13921718.jar": "8b74a0a137330658d2f33f0dc715d42734f74ba8b2d7014fc2e95aa40d3f682d",
+    "https://repo.maven.apache.org/maven2/org/robolectric/nativeruntime-dist-compat/1.0.18/nativeruntime-dist-compat-1.0.18.jar": "a6c34d92c990754e5aee076032a36f8e38fcacb5eb878ebe0a324509f3864eef"
+  }
+}

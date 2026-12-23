@@ -4,7 +4,7 @@ export const FEED_BRANCH = "scan-data";
 export const FEED_PATH = "data/queue-snapshot.json";
 const owner = "iAnonymous3000";
 const repo = "brave-nightly-tracker";
-const reports = new Set(["verification-history", "platforms/macOS", "platforms/Windows"]);
+const reports = new Set(["verification-history", "native-evidence", "platforms/macOS", "platforms/Windows"]);
 
 // With a blocked preflight the browser may expose only a network error, even
 // for quota exhaustion. Bound the first attempt and reserve time for the

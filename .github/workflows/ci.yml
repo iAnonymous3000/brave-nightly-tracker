@@ -46,6 +46,17 @@ jobs:
           python3 -I -B scripts/test_resources.py
           python3 -I -B scripts/devices/test_devices.py
 
+      - name: Test native selection, isolation and execution receipts
+        run: |
+          bash -n scripts/native/isolate.sh
+          bash -n scripts/native-jvm/run.sh
+          bash -n scripts/native-jvm/execute.sh
+          for suite in ads core jvm; do
+            python3 -B -m unittest discover -s "scripts/native-$suite"
+          done
+          python3 -I -B scripts/native-swift/test_swift.py
+          node --test scripts/native-gtest/*.test.mjs scripts/native/*.test.mjs
+
       - name: Run full project check and build
         run: npm run check
 

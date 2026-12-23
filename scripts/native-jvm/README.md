@@ -1,0 +1,37 @@
+# Android release unit tests
+
+These checks run the original JUnit methods and their matching Brave production classes on a reduced Robolectric Android 35 harness. They provide component evidence. A passing result cannot establish that a feature is enabled in the Nightly APK.
+
+## Execution
+
+The hosted workflow prepares a new directory while network access is available. The only source of executable code is the set of fixed paths and hashes in [pins.json](pins.json), together with this reviewed harness and the hosted JDK. Preparation checks the public release tag commit, selected Java test blob and SHA-256 of each required file. New candidate PRs reuse the same suites only when the release still matches. Changed source requires review. Never refresh pins from PR inputs.
+
+```sh
+python3 -I -B scripts/native-jvm/prepare.py --report data/upstream-tests.json --directory "$RUNNER_TEMP/native-jvm"
+bash scripts/native-jvm/run.sh "$RUNNER_TEMP/native-jvm"
+```
+
+Compilation and execution use a separate Linux network and mount namespace, a temporary chroot, a clean environment and an unprivileged user. The launcher mounts the JDK, locked dependencies, reviewed harness, release inputs and required system libraries. It disables annotation processing and Robolectric dependency downloads. The host collector checks for complete, unique JUnit events and records only named candidates in the release plan. The `executed` total includes other methods in the same pinned classes. A missing result, skipped setup, failed assertion or process error never certifies an entire suite.
+
+Production classes built by patching Chromium also require the exact Chromium tag declared in the Brave release manifest. Preparation checks the SHA-256 of the original Chromium file, Brave patch and final Java file. A new Chromium version qualifies only when the reviewed bytes are identical. Maven Central downloads use Google's mirror first and retry through repo.maven.apache.org with the identical SHA-256 pin.
+
+## Interpretation
+
+| Release logic exercised | Boundary |
+| --- | --- |
+| Tooltip show and dismissal, delayed button state and clicks | Real Robolectric views and scheduling. Framework theme and resource substitutes. The button uses Android Button instead of AppCompat styling. |
+| Launcher aliases | Robolectric package manager with substitute resource identifiers. The separate emulator check covers a real launcher change. |
+| Foreground retry | An adapter feeds one Activity's lifecycle into the release retry logic. No OEM service is started. |
+| PDF text assembly, cancellation, service cleanup, Kotlin suspension | The test's proxy PDF document and a main-looper task adapter. No actual document rendering. |
+| Extension window registration and notification labels | Mock window interfaces, JNI bridges and notification container. No extension installation or notification delivery. |
+| Brave News link parameters | Simplified URL, origin and navigation parameter interfaces. No request reaches a site. |
+| Modal touch filtering | The original direct callback and hit-test cases run on Robolectric views. Physical overlays and browser dialog inflation remain untested. |
+| Context menu listener dispatch | The release test supplies enabled and disabled extension switches. A flat property list stands in for Chromium UI. No extension installation or default switch state is verified. |
+| Tab favicon changes | Real release selection and cache logic with the test's mocked tab, frame, JNI and favicon helper. Simplified URL values, promise state, tab initialization and observer storage. No live navigation or database. |
+| Search icon selection | Checks that the selected icon carries the Brave resource identifier. The test verifies the five-argument favicon overload while the production fallback calls the four-argument overload. This cannot demonstrate that no lookup occurred. |
+
+The delayed button XML case uses Google's SDK 31 compiled resource table for Android's `enabled` attribute. Robolectric's binary attribute builder fails to resolve that attribute with the newer compact tables. Preparation checks the archive and table hashes and extracts only `resources.arsc`. The Android runtime remains SDK 35.
+
+The three `testModalDialogView_*` integration tests remain explicitly skipped because the Chromium modal layout and resource bundle are missing.
+
+Run the selection and receipt tests locally with `python3 -B -m unittest discover -s scripts/native-jvm`.
