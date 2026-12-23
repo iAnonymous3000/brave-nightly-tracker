@@ -629,7 +629,7 @@ def exercise(directory, selected):
     return web
 
 
-def main():
+def check_emulator():
     # The entry point is inert on a workstation, even if ADB is installed.
     if os.getuid() == 0 or os.environ.get("TRACKER_AVD") != "tracker35":
         raise RuntimeError("Start the isolated hosted runner first")
@@ -638,6 +638,11 @@ def main():
         raise RuntimeError("Expected a private loopback-only namespace")
     if shell("getprop", "ro.boot.qemu") != "1":
         raise RuntimeError("Expected emulator")
+
+
+def main():
+    check_emulator()
+    started = time.monotonic()
     if sys.argv[1:] == ["--recent-search"]:
         if recent_search(screen("search page")):
             print("SEARCH submitted")
@@ -666,6 +671,19 @@ def main():
         json.dump({"version": asset["version"], "sha256": asset["sha256"], "results": results}, output)
     for result in results:
         print("Android", json.dumps(result))
+    # Non-publishing branch trial. It never adds observations to the report.
+    if asset.get("trialShred") is True and selected & WEB_FLAGS.keys():
+        if time.monotonic() - started > 380:
+            print("Skipping Shred trial: insufficient time remaining")
+            return
+        try:
+            if not return_to_browser():
+                raise RuntimeError("No browser toolbar before Shred trial")
+            navigate("flags")
+            subprocess.run(["node", str(Path(__file__).with_name("web.mjs")), str(directory), "--shred-recreate"],
+                           check=True, timeout=90)
+        except UI_ERRORS as error:
+            print("Shred trial incomplete:", str(error)[:200])
 
 
 if __name__ == "__main__":

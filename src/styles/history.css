@@ -1,0 +1,32 @@
+.verification-history {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.verification-history summary, .verification-history button {
+  cursor: pointer;
+  padding: var(--s-2) 0;
+  line-height: var(--lh-snug);
+  min-height: var(--tap);
+}
+.verification-history > details > summary { font-weight: 550; }
+.verification-history :is(a,button,summary:hover) { color: var(--nightly-hi); }
+.verification-history button { background: transparent; border: none; }
+.verification-history__intro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.verification-history__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: var(--s-4);
+  margin: var(--s-2) 0 var(--s-4);
+}
+.verification-history h4 { color: var(--text-1); font-weight: 600; margin-bottom: var(--s-2); }
+.verification-history :is(ul, ol) { list-style: none; margin: var(--s-2) 0; padding: 0; }
+.verification-history li { border-top: 1px solid var(--line-strong); padding: var(--s-2) 0; }
+.verification-history li[data-loss="true"] { color: var(--warn); }
+.verification-history li p { color: var(--text-2); }

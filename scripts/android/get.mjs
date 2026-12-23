@@ -25,5 +25,6 @@ const { version, sha256 } = asset;
 await mkdir(directory, { mode: 0o700 });
 await pipeline(verifiedPackage(asset),
   createWriteStream(join(directory, "nightly.apk"), { flags: "wx", mode: 0o600 }));
-await writeFile(join(directory, "asset.json"), JSON.stringify({ version, sha256, selected }), { flag: "wx", mode: 0o600 });
+await writeFile(join(directory, "asset.json"), JSON.stringify({ version, sha256, selected,
+  trialShred: env.GITHUB_REF !== "refs/heads/main" && env.GITHUB_EVENT_NAME === "workflow_dispatch" }), { flag: "wx", mode: 0o600 });
 console.log("Verified BraveMonox64.apk", version, sha256);

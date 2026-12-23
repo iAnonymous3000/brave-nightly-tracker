@@ -26,6 +26,9 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     outputs:
       runtime: ${{ steps.runtime.outcome }}
+      history: ${{ steps.history.outcome }}
+      drafts: ${{ steps.drafts.outcome }}
+      upgrade: ${{ steps.upgrade.outcome }}
       upstream: ${{ steps.upstream.outcome }}
       components: ${{ steps.components.outcome }}
     runs-on: ubuntu-latest
@@ -164,8 +167,47 @@ jobs:
             test "$UPSTREAM" = success
           fi
 
+      - name: Acquire a distinct earlier Nightly for profile migration
+        id: previous
+        if: steps.dependencies.outcome == 'success' && (github.ref == 'refs/heads/main' || inputs.target != 'android')
+        timeout-minutes: 7
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/upgrade-get.mjs --state-file data/scheduled-scan-state.json --previous .scheduled-scan-worktree/data/queue-snapshot.json
+
+      - name: Upgrade a disposable offline Nightly profile
+        id: upgrade
+        if: steps.previous.outcome == 'success'
+        timeout-minutes: 3
+        continue-on-error: true
+        run: xvfb-run -a node scripts/upgrade.mjs --state-file data/scheduled-scan-state.json
+
       - name: Publish the scan even when browser evidence is unavailable
         run: npm run snapshot
+
+      - name: Check saved and fresh viewers before publishing
+        if: github.ref == 'refs/heads/main' || inputs.target == 'all'
+        run: node scripts/check-compatibility.mjs data/queue-snapshot.json .scheduled-scan-worktree/data/queue-snapshot.json
+
+      - name: Compare with the previous browser observations
+        id: history
+        if: github.ref == 'refs/heads/main' || inputs.target == 'all'
+        continue-on-error: true
+        run: node scripts/verification-history.mjs data/queue-snapshot.json .scheduled-scan-worktree/data data/verification-history.json
+
+      - name: Generate review-only Mastodon drafts with no posting credentials
+        id: drafts
+        if: steps.history.outcome == 'success'
+        continue-on-error: true
+        run: node scripts/mastodon-drafts.mjs --output data/mastodon-drafts.json
+
+      - name: Collect individual component results
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/portable/named-results.json"; then
+            cp "$RUNNER_TEMP/portable/named-results.json" data/
+          fi
 
       - name: Upload scheduled scan artifact
         if: always()
@@ -180,6 +222,10 @@ jobs:
             data/regression-cases.json
             data/test-plan.json
             data/upstream-tests.json
+            data/named-results.json
+            data/verification-history.json
+            data/mastodon-drafts.json
+            data/upgrade-result.json
 
   # Manual test branches can run the checks but can never publish data.
   commit-state:
@@ -206,6 +252,12 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$(cat incoming/base-sha)"
           cp incoming/scheduled-scan-state.json incoming/latest-scheduled-scan.json incoming/queue-snapshot.json data/
+          for file in regression-cases verification-history; do
+            if test -f "incoming/$file.json"; then
+              cp "incoming/$file.json" data/
+              git add "data/$file.json"
+            fi
+          done
 
       - name: Configure Git author
         run: |
@@ -214,7 +266,7 @@ jobs:
 
       - name: Commit and push scan state
         run: |
-          if [[ -z "$(git status --porcelain -- data/scheduled-scan-state.json data/latest-scheduled-scan.json data/queue-snapshot.json)" ]]; then
+          if [[ -z "$(git status --porcelain -- data)" ]]; then
             echo "No scheduled scan changes to commit."
             exit 0
           fi
@@ -234,7 +286,14 @@ jobs:
           UPSTREAM: ${{ needs.scan.outputs.upstream }}
           COMPONENTS: ${{ needs.scan.outputs.components }}
           OUTCOME: ${{ needs.scan.outputs.runtime }}
+          HISTORY: ${{ needs.scan.outputs.history }}
+          DRAFTS: ${{ needs.scan.outputs.drafts }}
+          UPGRADE: ${{ needs.scan.outputs.upgrade }}
         run: |
+          if [[ "$HISTORY" != success || "$DRAFTS" != success || "$UPGRADE" != success ]]; then
+            echo "::error::Check regression history ($HISTORY), draft eligibility ($DRAFTS) and upgrade results ($UPGRADE)."
+            exit 1
+          fi
           if [[ "$UPSTREAM" != success || "$COMPONENTS" != success ]]; then
             echo "::error::Inspect upstream comparison and component test results."
             exit 1

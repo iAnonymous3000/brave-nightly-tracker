@@ -142,7 +142,11 @@ async function collectReleaseFindings() {
     || !stages[required.at(-1)]?.includes("path: dist")
     || /continue-on-error:|if: always\(\)|npm run build/.test(ci)
     || !playwright.includes("process.env.PLAYWRIGHT_DIST") || !playwright.includes("npm run preview")
-    || !/^ {4}needs: build$/m.test(release) || !release.includes("uses: actions/deploy-pages@")) {
+    || !/^ {2}compatibility:\n {4}needs: build$/m.test(build)
+    || !build.includes("ref: scan-data")
+    || !build.includes("run: node scripts/check-compatibility.mjs .scheduled-scan-worktree/data/queue-snapshot.json")
+    || /continue-on-error:|if: always\(\)/.test(build)
+    || !/^ {4}needs: \[build, compatibility\]$/m.test(release) || !release.includes("uses: actions/deploy-pages@")) {
     findings.push("Only deploy the production artifact that passed the full check and browser tests.");
   }
   if (/: write\b|secrets\./.test([ci, build, smoke, monitor].join("\n"))

@@ -7,6 +7,7 @@ import { IconCheck, IconCheckCircle, IconClose, IconCopy } from "./icons.jsx";
  */
 export default function SelectionBar({
   count,
+  postCount = 0,
   hiddenCount = 0,
   unreviewedCount = 0,
   status = null,
@@ -48,7 +49,7 @@ export default function SelectionBar({
           </span>
         )}
         {hiddenCount > 0 && !status?.message && (
-          <span className="selectionbar__hidden">{hiddenCount} hidden by filters, still included</span>
+          <span className="selectionbar__hidden">{hiddenCount} hidden by filters, still included in review only</span>
         )}
       </div>
       <div className="selectionbar__actions">
@@ -56,9 +57,12 @@ export default function SelectionBar({
           {copied === "review" ? <IconCheck /> : <IconCopy />}
           Review prompt
         </button>
-        <button type="button" className="btn" aria-label="Copy post prompt" onClick={onCopyXPrompt}>
+        <button type="button" className="btn" disabled={!postCount}
+          aria-label={`Copy X prompt for ${postCount} visible ${postCount === 1 ? "check" : "checks"}`}
+          title={postCount ? "Draft from visible selected checks only" : "Select a visible row from Ready to share"}
+          onClick={onCopyXPrompt}>
           {copied === "post" ? <IconCheck /> : <IconCopy />}
-          Post prompt
+          X prompt · {postCount}
         </button>
         <button
           type="button"

@@ -3,9 +3,13 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { buildManifest, retryPages, verifyAssets, verifyLiveQueue } from "../../scripts/smoke-pages.mjs";
+import { batch, now } from "../../tests/e2e/feed.js";
+import { generatedBatch } from "../../tests/e2e/runtime-feed.js";
 
 const site = "https://ianonymous3000.github.io/brave-nightly-tracker/";
 const html = "<!doctype html><html><body>Nightly</body></html>";
+
+afterEach(() => vi.useRealTimers());
 
 test("checks exact Pages bytes including JS, CSS and lazy chunks, and blocks accidental data publication", async () => {
   const dir = await mkdtemp(join(tmpdir(), "tracker-manifest-"));
@@ -30,15 +34,34 @@ test("checks exact Pages bytes including JS, CSS and lazy chunks, and blocks acc
 });
 
 test("live browser check requires both the release index and a rendered scheduled queue", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
   const row = { waitFor: vi.fn() };
   const feed = { waitFor: vi.fn() };
+  const unavailable = { waitFor: vi.fn() };
+  const checks = { waitFor: vi.fn() };
+  const verified = { waitFor: vi.fn() };
   const close = vi.fn();
+  let snapshot = batch();
   const page = {
+    on: (name, handler) => {
+      expect(name).toBe("response");
+      handler({ ok: () => true, url: () => "https://api.github.com/contents/data/queue-snapshot.json?ref=scan-data",
+        json: async () => snapshot });
+    },
     goto: async () => ({ ok: () => true, body: async () => Buffer.from("abc") }),
     locator: (name) => ({
       '.feed-summary[data-source="scheduled"]': feed,
       ".row": { first: () => row },
+      ".availability__missing": unavailable,
     })[name],
+    getByRole: (role, { name }) => {
+      if (role === "group" && name === "Feature checks") return {
+        getByText: (text) => text === "8 checks" && checks,
+      };
+      if (role === "button" && name === "Verified 8 PRs") return verified;
+      throw new Error("Unexpected coverage query");
+    },
     close,
   };
   const browser = { newPage: async () => page };
@@ -47,9 +70,16 @@ test("live browser check requires both the release index and a rendered schedule
   await verifyLiveQueue(browser, site, expected);
   expect(feed.waitFor).toHaveBeenCalledOnce();
   expect(row.waitFor).toHaveBeenCalledOnce();
+  expect(unavailable.waitFor).toHaveBeenCalledOnce();
+  snapshot = generatedBatch();
+  await verifyLiveQueue(browser, site, expected);
+  expect(checks.waitFor).toHaveBeenCalledOnce();
+  expect(verified.waitFor).toHaveBeenCalledOnce();
+  verified.waitFor.mockRejectedValue(new Error("Verified count never rendered"));
+  await expect(verifyLiveQueue(browser, site, expected)).rejects.toThrow(/Verified count/);
   row.waitFor.mockRejectedValue(new Error("Queue never rendered"));
   await expect(verifyLiveQueue(browser, site, expected)).rejects.toThrow(/never rendered/);
-  expect(close).toHaveBeenCalledTimes(3);
+  expect(close).toHaveBeenCalledTimes(5);
 });
 
 test("allows CDN propagation but a persistent failure still fails the job", async () => {

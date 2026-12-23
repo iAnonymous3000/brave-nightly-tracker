@@ -22,7 +22,7 @@ if (process.env.TRACKER_AVD !== "tracker35" || process.getuid() === 0
   || Object.keys(networkInterfaces()).join() !== "lo" || emulator("getprop", "ro.boot.qemu") !== "1") {
   throw new Error("Android checks require the isolated emulator.");
 }
-const { selected, version } = JSON.parse(await readFile(join(directory, "asset.json"), "utf8"));
+const { selected, version, trialShred } = JSON.parse(await readFile(join(directory, "asset.json"), "utf8"));
 const results = [];
 const checks = new Map();
 for (const id of selected) {
@@ -210,6 +210,28 @@ async function exercise(id, arm) {
 }
 
 const diagnostic = (error) => console.warn("Android WebUI incomplete:", String(error.message).split("\n")[0].slice(0, 200));
+if (process.argv[3] === "--shred-recreate") {
+  if (trialShred !== true) throw new Error("Shred experiment is disabled");
+  await attach();
+  try {
+    const url = "https://shred-fixture.invalid/";
+    await page.route(/^https?:/, (route) => route.request().url() === url
+      ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Disposable Shred fixture</title><p>Test</p>" })
+      : route.abort());
+    await page.goto(url);
+    if (page.url() !== url || await page.title() !== "Disposable Shred fixture"
+      || page.context().pages().length !== 1) throw new Error("Expected one isolated Shred tab");
+    const { stdout } = await promisify(execFile)("/usr/bin/python3",
+      ["-u", "-B", join(import.meta.dirname, "shred_journey.py")], { timeout: 65000, encoding: "utf8" });
+    console.log("Shred fixture", stdout.slice(-4200));
+  } catch (error) {
+    console.warn("Shred fixture incomplete", error.stdout?.slice(-4200), error.stderr?.slice(-460));
+    diagnostic(error);
+  } finally {
+    await browser.close().catch(() => {});
+  }
+  process.exit(0);
+}
 try {
   await attach();
   if (checks.has("android-sync-flag")) {
