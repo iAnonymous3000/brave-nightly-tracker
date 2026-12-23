@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { fetchPlatformMetadata, platformAsset } from "../../scripts/platform-package.mjs";
+import { validatePlatforms } from "../../scripts/platform-results.mjs";
+import { fetchPlatformMetadata, platformAsset, platformMatrix } from "../../scripts/platform-package.mjs";
 import { browserEnvironment } from "../../scripts/platform-browser.mjs";
 import { assertionBinding } from "./test-plan.js";
 import { platformPlan, readPlatformReport } from "./platform-report.js";
@@ -25,7 +26,7 @@ const archive = (name) => {
   };
 };
 const mac = archive("Brave-Browser-Nightly-arm64.pkg");
-const win = archive("brave-" + version + "-win32-x64.zip");
+const win = { ...archive("brave-" + version + "-win32-x64.zip"), digest: "sha256:" + "f".repeat(64) };
 const metadata = {
   draft: false, name: "Nightly " + version + " (Chromium " + chromium + ") \n",
   html_url: proof.release_url, published_at: proof.published_at, tag_name: version, assets: [mac, win],
@@ -134,7 +135,14 @@ test("only a separate main job may publish the two validated platform reports", 
   expect(check).not.toMatch(/contents: write|secrets\.|github\.token|git push/);
   expect(publish).toContain("github.ref == 'refs/heads/main'");
   expect(publish).toContain("node scripts/platform-checks.mjs collect");
-  expect(publish).toContain("git add -- data/platforms/macOS.json data/platforms/Windows.json");
+  expect(check).toContain("needs.resolve.outputs.runnable == 'true'");
+  expect(check).toContain("fromJSON(needs.resolve.outputs.matrix)");
+  expect(check).toContain("if: success()");
+  expect(publish).toContain("!cancelled() && needs.resolve.result == 'success'");
+  expect(publish).toContain("steps.mac.outcome");
+  expect(publish).toContain("steps.windows.outcome");
+  expect(publish).toContain("for report in data/platforms/macOS.json data/platforms/Windows.json");
+  expect(publish).toContain('git add -- "$report"');
   expect(publish).not.toContain("--force");
 });
 
@@ -229,4 +237,66 @@ test("require all bound observations, preserving incomplete evidence instead of 
   expect(readFuture(r, future).checks.at(-1).status).toBe("inconclusive");
   r.results.at(-1).binding = assertionBinding(generated("Windows", future).at(-1));
   expect(readFuture(r, future)).toBeNull();
+});
+
+const workflowRun = { id: "123", attempt: "2" };
+const onlyWindows = {
+  ...snapshot, prs: [{ ...snapshot.prs[0], build_evidence: { ...proof, release_platforms: ["Android", "Linux", "Windows"] } }],
+};
+const resolved = (feed, assets) => fetchPlatformMetadata(feed, "read-only", async () => Response.json({ ...metadata, assets }));
+const completed = (platform) => ({
+  ...raw(platform), schema: 2, sha256: (platform === "macOS" ? mac : win).digest.slice(7),
+});
+
+test("a Windows-only checkpoint skips missing macOS and still accepts Windows", async () => {
+  for (const source of [onlyWindows, snapshot]) {
+    const release = await resolved(source, [win]);
+    expect(release.platforms).toEqual({ macOS: "unavailable", Windows: "available" });
+    expect(platformMatrix(release)).toEqual([{ platform: "Windows", os: "windows-2025" }]);
+    const load = vi.fn(completed);
+    expect(await validatePlatforms(source, release, workflowRun, load, now)).toEqual({
+      accepted: [completed("Windows")], rejected: [],
+    });
+    expect(load).toHaveBeenCalledExactlyOnceWith("Windows");
+  }
+});
+
+test("late uploads wait for a new checkpoint and unavailable architectures create no test jobs", async () => {
+  const late = await resolved(onlyWindows, [win, mac]);
+  expect(late.platforms.macOS).toBe("awaiting-scan");
+  expect(late.assets).toEqual([win]);
+  expect(() => platformAsset(onlyWindows, "macOS", late)).toThrow();
+  expect(platformMatrix(await resolved(snapshot, []))).toEqual([]);
+  const ready = await resolved(snapshot, [mac]);
+  expect(platformMatrix(ready)).toEqual([{ platform: "macOS", os: "macos-15" }]);
+  expect((await validatePlatforms(snapshot, ready, workflowRun, completed, now)).accepted).toEqual([completed("macOS")]);
+});
+
+test("invalid metadata fails its own job while keeping independently verified assets", async () => {
+  const bad = await resolved(snapshot, [mac, { ...win, digest: null }]);
+  expect(bad.platforms).toEqual({ macOS: "available", Windows: "invalid" });
+  expect(platformMatrix(bad)).toHaveLength(2);
+  expect(bad.assets).toEqual([mac]);
+  await expect(resolved(snapshot, [mac, { ...win, digest: mac.digest }])).rejects.toThrow("Duplicate");
+  await expect(fetchPlatformMetadata(snapshot, "read-only", async () => Response.json({ ...metadata, draft: true, assets: [] })))
+    .rejects.toThrow("checkpoint");
+  await expect(validatePlatforms(snapshot, { ...bad, batch_id: "other" }, workflowRun, completed, now))
+    .rejects.toThrow("advanced");
+});
+
+test.each(["macOS", "Windows"])("a failed or substituted %s artifact never authorizes or suppresses its sibling", async (failed) => {
+  const other = failed === "macOS" ? "Windows" : "macOS";
+  const release = await resolved(snapshot, [mac, win]);
+  for (const change of [
+    null, { platform: other }, { attempt: "12" }, { run_id: "12" }, { batch_id: "other" },
+    { sha256: completed(other).sha256 }, { chromium_version: "160.0.8195.19" },
+    { results: completed(failed).results.map((row) => ({ ...row, baseline: "inconclusive", enabled: null })) },
+  ]) {
+    const result = await validatePlatforms(snapshot, release, workflowRun, async (platform) => {
+      if (platform !== failed) return completed(platform);
+      if (!change) throw new Error("No artifact");
+      return { ...completed(platform), ...change };
+    }, now);
+    expect(result).toEqual({ accepted: [completed(other)], rejected: [failed] });
+  }
 });

@@ -58,7 +58,7 @@ const recipes = [
   ["copy-selection", /omnibox selection.*Copy Clean Link/i, "/omnibox/brave_omnibox_view_views.cc",
     "Copy Clean Link from selected address", "The address bar action copies the selected URL, even when it differs from the address of the open tab.", { fixture: "keyboard" }],
   ["android-icon", /\badd custom (?:app )?icon/i, "/settings/BraveAppIconPreferences.java",
-    "App icon picker", "Settings opens the icon picker. Changing the launcher icon is untested.", android],
+    "App icon picker", "Settings opens the icon picker. This check covers navigation only.", android],
   ["android-onboard-menu", /menu customization.*onboarding/i, onboarding,
     "Menu customization during onboarding", "The Android setup flow displays the menu customization step.", { ...android, conditional: true }],
   ["android-onboard-toolbar", /toolbar shortcut customization.*onboarding/i, onboarding,
@@ -308,12 +308,33 @@ export function caseBatches(cases) {
 
 // Bump an individual revision when changing the assertion behind an ID,
 // including positive/negative controls or its meaning for a user.
-const revisions = { "android-icon-roundtrip": "1" };
+const revisions = { "android-icon": "2" };
 export function assertionRevision(spec) {
   return revisions[spec.action ?? spec.id] ?? "1";
 }
 
-export function assertionBinding(spec) {
-  return JSON.stringify([3, assertionRevision(spec), spec.action ?? spec.id,
+export function assertionBinding(spec, revision = assertionRevision(spec)) {
+  return JSON.stringify([3, revision, spec.action ?? spec.id,
     testBinding({ ...spec, platform: spec.platform ?? "Linux" }), spec.title, spec.description, spec.flag ?? null]);
+}
+
+// Publish the reader for a revised check together with any still-served
+// predecessor. Only reviewed historical wording can be used. The existing
+// platform, fixture, flags, literals and merge bindings must remain identical.
+// Never deserialize the claim from a report or credit it to a newer revision.
+const predecessors = {
+  "android-icon": [{
+    revision: "1", title: "App icon picker",
+    description: "Settings opens the icon picker. Changing the launcher icon is untested.",
+  }],
+};
+
+export function resolveAssertion(spec, binding) {
+  if (binding === assertionBinding(spec)) return { ...spec, revision: assertionRevision(spec) };
+  const id = spec.action ?? spec.id;
+  for (const prior of predecessors[id] ?? []) {
+    const previous = { ...spec, ...prior };
+    if (binding === assertionBinding(previous, prior.revision)) return previous;
+  }
+  return null;
 }

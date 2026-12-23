@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       metadata: ${{ steps.release.outputs.metadata }}
+      matrix: ${{ steps.release.outputs.matrix }}
+      runnable: ${{ steps.release.outputs.runnable }}
+      available: ${{ steps.release.outputs.available }}
     steps:
       - name: Checkout release validator
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -47,15 +50,10 @@ jobs:
 
   check:
     needs: resolve
-    if: github.repository == 'iAnonymous3000/brave-nightly-tracker' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'iAnonymous3000/brave-nightly-tracker' && needs.resolve.outputs.runnable == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: macos-15
-            platform: macOS
-          - os: windows-2025
-            platform: Windows
+      matrix: ${{ fromJSON(needs.resolve.outputs.matrix) }}
     name: ${{ matrix.platform }} Nightly
     runs-on: ${{ matrix.os }}
     timeout-minutes: 18
@@ -88,7 +86,7 @@ jobs:
         run: node scripts/platform-checks.mjs check
 
       - name: Retain only the platform report
-        if: always()
+        if: success()
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
         with:
           name: platform-checks-${{ matrix.platform }}
@@ -97,7 +95,9 @@ jobs:
 
   publish:
     needs: [resolve, check]
-    if: github.repository == 'iAnonymous3000/brave-nightly-tracker' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.resolve.result == 'success' && needs.resolve.outputs.available == 'true' &&
+      github.repository == 'iAnonymous3000/brave-nightly-tracker' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -120,15 +120,30 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      - name: Download reports from this run
+      - name: Download macOS report
+        id: mac
+        if: fromJSON(needs.resolve.outputs.metadata).platforms.macOS == 'available'
+        continue-on-error: true
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
-          pattern: platform-checks-*
-          path: incoming
+          name: platform-checks-macOS
+          path: incoming/platform-checks-macOS
 
-      - name: Verify both reports against the current batch and package digests
+      - name: Download Windows report
+        id: windows
+        if: fromJSON(needs.resolve.outputs.metadata).platforms.Windows == 'available'
+        continue-on-error: true
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: platform-checks-Windows
+          path: incoming/platform-checks-Windows
+
+      - name: Verify each report against the current batch and package digest
+        id: collect
         env:
           PLATFORM_METADATA: ${{ needs.resolve.outputs.metadata }}
+          MAC_DOWNLOAD: ${{ steps.mac.outcome }}
+          WINDOWS_DOWNLOAD: ${{ steps.windows.outcome }}
         run: node scripts/platform-checks.mjs collect
 
       - name: Commit only validated reports if scan history has not advanced
@@ -137,7 +152,13 @@ jobs:
           test "$(git ls-remote origin refs/heads/scan-data | cut -f1)" = "$(git rev-parse HEAD)"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- data/platforms/macOS.json data/platforms/Windows.json
+          for report in data/platforms/macOS.json data/platforms/Windows.json; do
+            if [[ -f "$report" ]]; then git add -- "$report"; fi
+          done
           git diff --cached --quiet && exit 0
           git commit -m "chore: record desktop platform checks"
           git push origin HEAD:scan-data
+
+      - name: Signal incomplete publication after saving validated reports
+        if: steps.collect.outputs.incomplete == 'true'
+        run: exit 1

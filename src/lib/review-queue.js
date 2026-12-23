@@ -6,9 +6,23 @@ import {
   hasNightlyIntent, isoDate, mergePRRecords, mergeScanHistory, pruneCachedRecords,
   prMatchesQuery, refreshHeuristicClassification, sortPRs,
 } from "./tracker-core.js";
-import { editorialFor, groupChanges, hasRevert, verifiedBuildEvidence } from "./editorial.js";
+import { editorialFor, groupChanges, hasRevert, runtimeObservationsFor, verifiedBuildEvidence } from "./editorial.js";
 import { readRuntimeReport, availabilityFor, availabilityGroup } from "./availability.js";
 import { sanitizeStoredRecords } from "./queue-state.js";
+
+// Explicit observation lists can be corrected after collection. Preserve local
+// reports newer than the published check, even when the feed sends an empty list.
+function reconciledObservations(pr, stored, cutoff) {
+  const published = runtimeObservationsFor(pr);
+  const sources = new Set(published.map((item) => item.source_url));
+  const later = runtimeObservationsFor(stored).filter((item) =>
+    Date.parse(item.checked_at) > cutoff && !sources.has(item.source_url));
+  return [...published, ...later];
+}
+
+function checkTime(artifact) {
+  return Date.parse(artifact.runtime_report?.checked_at ?? artifact.generated_at);
+}
 
 export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
   if (!artifact?.generated_at) return false;
@@ -19,12 +33,16 @@ export function alreadyApplied(artifact, { coverage, records, scanHistory }) {
       || JSON.stringify(artifact.portable_report ?? null) !== JSON.stringify(coverage.portable ?? null)
       || JSON.stringify(artifact.runtime_report ?? null) !== JSON.stringify(coverage.runtime ?? null)) return false;
     // A repaired publication can keep its original collector checkpoint.
-    const saved = new Map(records.map((pr) => [pr.pr_number, pr.build_evidence]));
+    const saved = new Map(records.map((pr) => [pr.pr_number, pr]));
     for (const pr of artifact.prs) {
       const proof = pr.build_evidence;
-      const prior = saved.get(pr.pr_number);
+      const stored = saved.get(pr.pr_number);
+      const prior = stored?.build_evidence;
+      if (Array.isArray(pr.runtime_observations) && stored?.merge_commit_sha === pr.merge_commit_sha
+        && JSON.stringify(reconciledObservations(pr, stored, checkTime(artifact))) !== JSON.stringify(runtimeObservationsFor(stored))) return false;
       if (!proof || Date.parse(prior?.checked_at) > Date.parse(proof.checked_at)) continue;
-      if (["checked_at", "tag_sha", "browser_sha", "version", "status", "merge_sha"]
+      if (JSON.stringify(proof.release_platforms) !== JSON.stringify(prior?.release_platforms)) return false;
+      if (["checked_at", "published_at", "tag_sha", "browser_sha", "version", "status", "merge_sha"]
         .some((field) => proof[field] !== prior?.[field])) return false;
     }
   } else if (!scanHistory.some((entry) => entry.scanned_at === stamp)) return false;
@@ -46,7 +64,27 @@ export function planImport(artifact, current, protectedNumbers = []) {
   const old = current.coverage;
   const rolling = artifact.snapshot_kind === "rolling";
   if (rolling && old?.publishedAt > stamp) throw new Error("A newer snapshot is already saved.");
-  const merged = mergePRRecords(current.records, rows, stamp);
+  let merged = mergePRRecords(current.records, rows, stamp);
+  if (rolling) {
+    const saved = new Map(current.records.map((pr) => [pr.pr_number, pr]));
+    const incoming = new Map(rows.map((pr) => [pr.pr_number, pr]));
+    merged = merged.map((record) => {
+      const pr = incoming.get(record.pr_number);
+      if (!pr || record.merge_commit_sha !== pr.merge_commit_sha) return record;
+      const corrected = { ...record };
+      // A manual scan may have refreshed the PR title after the last scheduled
+      // scan. Its metadata clock is independent of corrections to that check.
+      if (pr.build_evidence && pr.build_evidence.checked_at === record.build_evidence?.checked_at) {
+        corrected.build_evidence = pr.build_evidence;
+      }
+      if (Array.isArray(pr.runtime_observations)) {
+        const previous = saved.get(record.pr_number);
+        const same = previous?.merge_commit_sha === pr.merge_commit_sha;
+        corrected.runtime_observations = reconciledObservations(pr, same ? previous : null, checkTime(artifact));
+      }
+      return corrected;
+    });
+  }
   const ids = new Set(rows.map((row) => row.pr_number));
   const pending = evidencePending(merged, new Set([...current.pending, ...artifact.pending_enrichment_pr_numbers]));
   // A later manual observation can include a late-indexed merge even

@@ -45,8 +45,8 @@ test("live browser check requires both the release index and a rendered schedule
   let snapshot = batch();
   const page = {
     on: (name, handler) => {
-      expect(name).toBe("response");
-      handler({ ok: () => true, url: () => "https://api.github.com/contents/data/queue-snapshot.json?ref=scan-data",
+      if (name !== "response") return;
+      handler({ ok: () => true, status: () => 200, url: () => "https://api.github.com/contents/data/queue-snapshot.json?ref=scan-data",
         json: async () => snapshot });
     },
     goto: async () => ({ ok: () => true, body: async () => Buffer.from("abc") }),
@@ -79,7 +79,9 @@ test("live browser check requires both the release index and a rendered schedule
   await expect(verifyLiveQueue(browser, site, expected)).rejects.toThrow(/Verified count/);
   row.waitFor.mockRejectedValue(new Error("Queue never rendered"));
   await expect(verifyLiveQueue(browser, site, expected)).rejects.toThrow(/never rendered/);
-  expect(close).toHaveBeenCalledTimes(5);
+  feed.waitFor.mockRejectedValueOnce(new Error("timeout"));
+  await expect(verifyLiveQueue(browser, site, expected)).rejects.toThrow(/did not render.*api.github.com HTTP 200/);
+  expect(close).toHaveBeenCalledTimes(6);
 });
 
 test("allows CDN propagation but a persistent failure still fails the job", async () => {

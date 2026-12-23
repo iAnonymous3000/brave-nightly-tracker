@@ -8,7 +8,7 @@ import { hour, now } from "../../tests/e2e/feed.js";
 import { runtimeBatch } from "../../tests/e2e/runtime-feed.js";
 import { PROBES } from "./availability.js";
 import { assertionBinding, runtimeCases } from "./test-plan.js";
-import { readVerificationHistory, verificationHistory } from "./verification-history.js";
+import { compareScans, readVerificationHistory, verificationHistory } from "./verification-history.js";
 
 const later = new Date(now + 72 * hour);
 
@@ -127,6 +127,21 @@ test("checks stop being comparable when their revision or platform changes", () 
   expect(verificationHistory([initial, mobile, again, returned]).changes).toMatchObject([
     { platform: "Linux", from: "default", to: "flag", previousAt: initial.checkedAt, drop: true },
   ]);
+});
+
+test("counts only comparable current checks, including returns after a gap but excluding replaced revisions", () => {
+  const first = sample("default", 1);
+  const replacement = sample("default", 2, { revision: "2" });
+  expect(compareScans([first, replacement])).toEqual({ comparable: 0, total: 1, changes: [] });
+  const last = sample("default", 3);
+  expect(compareScans([first, replacement, last]).comparable).toBe(0);
+  const other = sample("inconclusive", 2, { platform: "Android" });
+  last.checks.push({ ...last.checks[0], id: "new-check" });
+  const history = verificationHistory([first, other, last]);
+  expect(Object.keys(history)).toEqual(["schema", "scans", "changes"]);
+  expect(compareScans(history.scans)).toMatchObject({
+    comparable: 1, total: 2, changes: [{ platform: "Android", to: "missing" }],
+  });
 });
 
 test("bounds history, requires strict chronology and binds the latest states to the actual browser run", () => {

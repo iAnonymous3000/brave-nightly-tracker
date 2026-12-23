@@ -62,8 +62,8 @@ function coverageDrop(from, to) {
 
 // A check can leave the rolling plan and return later. Compare only the
 // same test revision on the same platform. Never bridge a recipe change.
-function transitions(scans) {
-  if (!scans.length) return [];
+export function compareScans(scans) {
+  if (!scans.length) return { changes: [], comparable: 0, total: 0 };
   const prior = new Map();
   for (const scan of scans.slice(0, -1)) {
     for (const check of scan.checks) {
@@ -76,12 +76,14 @@ function transitions(scans) {
     }
   }
   const changes = [];
+  let comparable = 0;
   const seen = new Set();
   for (const { id, platform, revision, status: to } of scans.at(-1).checks) {
     const key = checkKey({ id, platform });
     seen.add(key);
     const last = prior.get(key);
     if (last && last.revision !== revision) continue;
+    if (last) comparable++;
     if (last?.status === to || (!last && !incomplete.has(to))) continue;
     // A missing result between two real observations must not hide a
     // default-to-flag change. A recovery of the same behavior is a notice.
@@ -95,12 +97,12 @@ function transitions(scans) {
       changes.push({ id, platform, revision, from, to: "missing", previousAt: previous.checkedAt, drop: true });
     }
   }
-  return changes;
+  return { changes, comparable, total: scans.at(-1).checks.length };
 }
 
 export function verificationHistory(records) {
   const scans = records.slice(-limit);
-  return { schema: 1, scans, changes: transitions(scans) };
+  return { schema: 1, scans, changes: compareScans(scans).changes };
 }
 
 // The UI must supply its own current report. Without that argument the

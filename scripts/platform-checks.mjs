@@ -1,24 +1,19 @@
 import { appendFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { buildQueueSnapshot } from "../src/lib/scheduled-scan.js";
-import { readPlatformReport, PLATFORM_ARCH } from "../src/lib/platform-report.js";
-import { extractPlatformAsset, fetchPlatformMetadata, platformAsset } from "./platform-package.mjs";
+import { PLATFORM_ARCH } from "../src/lib/platform-report.js";
+import { extractPlatformAsset, fetchPlatformMetadata, platformAsset, platformMatrix } from "./platform-package.mjs";
+import { validatePlatform, validatePlatforms } from "./platform-results.mjs";
 
 const { GITHUB_REPOSITORY, RUNNER_ENVIRONMENT, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT, GITHUB_REF } = process.env;
 const state = "scan/data/scheduled-scan-state.json";
 
-function validate(raw, asset, snapshot) {
-  const report = readPlatformReport(raw, asset.proof, snapshot.batch_id, new Date(), snapshot.prs);
-  if (!report || raw.schema !== 2 || report.platform !== asset.platform || report.sha256 !== asset.sha256
-    || report.chromium !== asset.chromium_version || raw.run_id !== GITHUB_RUN_ID || raw.attempt !== GITHUB_RUN_ATTEMPT) {
-    throw new Error("Unverified desktop report. Check release, platform, batch and run identity.");
-  }
-  return report;
-}
+const run = { id: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT };
 
 async function check(snapshot, metadata) {
   const platform = { win32: "Windows", darwin: "macOS" }[process.platform];
   if (!platform || process.arch !== PLATFORM_ARCH[platform]) throw new Error("Wrong runner for desktop checks.");
+  if (metadata.platforms[platform] !== "available") throw new Error("Missing or invalid desktop package.");
   const asset = platformAsset(snapshot, platform, metadata);
   const directory = await mkdtemp(join(await realpath(process.env.RUNNER_TEMP), "desktop-nightly-"));
   try {
@@ -31,7 +26,7 @@ async function check(snapshot, metadata) {
       checked_at: new Date().toISOString(), run_id: GITHUB_RUN_ID, attempt: GITHUB_RUN_ATTEMPT,
       sha256: asset.sha256, results,
     };
-    const report = validate(raw, asset, snapshot);
+    const report = validatePlatform(raw, asset, snapshot, run);
     await writeFile("platform-report.json", JSON.stringify(raw, null, 2) + "\n", { flag: "wx" });
     // A new candidate can legitimately lack a visible control on one OS.
     // Preserve that uncertainty without suppressing the permanent checks.
@@ -46,19 +41,19 @@ async function check(snapshot, metadata) {
 // Never execute files or copy arbitrary artifact contents into the data branch.
 async function collect(snapshot, metadata) {
   if (GITHUB_REF !== "refs/heads/main") throw new Error("Publication is restricted to main.");
-  const output = [];
-  for (const platform of Object.keys(PLATFORM_ARCH)) {
+  const { accepted, rejected } = await validatePlatforms(snapshot, metadata, run, async (platform) => {
+    const outcome = platform === "macOS" ? process.env.MAC_DOWNLOAD : process.env.WINDOWS_DOWNLOAD;
+    if (outcome !== "success") throw new Error("No completed artifact download.");
     const source = join("incoming", "platform-checks-" + platform, "platform-report.json");
-    const raw = JSON.parse(await readFile(source, "utf8"));
-    const report = validate(raw, platformAsset(snapshot, platform, metadata), snapshot);
-    if (report.checks.some((row) => !row.generated && row.status === "inconclusive")) throw new Error("Incomplete platform run.");
-    output.push(raw);
-  }
-  if (output[0].sha256 === output[1].sha256) throw new Error("Duplicate archive digest.");
+    return JSON.parse(await readFile(source, "utf8"));
+  });
+  if (!accepted.length) throw new Error("No matching desktop reports were received.");
+  for (const platform of rejected) console.warn("::warning::Missing or invalid report for " + platform);
   await mkdir("scan/data/platforms", { recursive: true });
-  for (const raw of output) {
+  for (const raw of accepted) {
     await writeFile("scan/data/platforms/" + raw.platform + ".json", JSON.stringify(raw, null, 2) + "\n");
   }
+  await appendFile(process.env.GITHUB_OUTPUT, "incomplete=" + Boolean(rejected.length) + "\n");
 }
 
 if (GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker" || RUNNER_ENVIRONMENT !== "github-hosted") {
@@ -67,7 +62,15 @@ if (GITHUB_REPOSITORY !== "iAnonymous3000/brave-nightly-tracker" || RUNNER_ENVIR
 const snapshot = buildQueueSnapshot(JSON.parse(await readFile(state, "utf8")));
 if (process.argv[2] === "resolve") {
   const metadata = await fetchPlatformMetadata(snapshot, process.env.GITHUB_TOKEN);
-  await appendFile(process.env.GITHUB_OUTPUT, "metadata=" + JSON.stringify(metadata) + "\n");
+  const matrix = platformMatrix(metadata);
+  const summary = Object.entries(metadata.platforms).map(([platform, status]) => platform + " · " + status);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, "### " + metadata.tag_name + " desktop packages\n\n" + summary.join("\n\n") + "\n");
+  await appendFile(process.env.GITHUB_OUTPUT, [
+    "metadata=" + JSON.stringify(metadata),
+    "matrix=" + JSON.stringify({ include: matrix }),
+    "runnable=" + Boolean(matrix.length),
+    "available=" + Object.values(metadata.platforms).includes("available"),
+  ].join("\n") + "\n");
 } else {
   const metadata = JSON.parse(process.env.PLATFORM_METADATA);
   if (metadata.batch_id !== snapshot.batch_id) throw new Error("The scan has advanced since release lookup.");

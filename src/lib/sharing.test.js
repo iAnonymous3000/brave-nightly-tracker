@@ -1,7 +1,7 @@
 import { generatedBatch, runtimeBatch } from "../../tests/e2e/runtime-feed.js";
 import { hour, now } from "../../tests/e2e/feed.js";
 import { PROBES } from "./availability.js";
-import { planImport, reviewViews } from "./review-queue.js";
+import { alreadyApplied, planImport, reviewViews } from "./review-queue.js";
 import { sanitizeScheduledScanArtifact } from "./scheduled-scan.js";
 import { assertionBinding, caseIdentity, runtimeCases } from "./test-plan.js";
 import { buildLeoPostPrompt, buildMastodonDrafts, readyToShare, sharingRows } from "./sharing.js";
@@ -102,4 +102,46 @@ test.each(["present", "inconclusive"])("Android icon eligibility requires a posi
     expect(icons[0].id).toBe("android-icon-roundtrip");
     expect(icons[0].description).toContain("launcher artwork was not compared");
   } else expect(icons).toEqual([]);
+});
+
+test.each([false, true])("a repaired publication can withdraw and restore a draft after a manual refresh (%s)", (manual) => {
+  const feed = sanitizeScheduledScanArtifact(runtimeBatch());
+  const saved = planImport(structuredClone(feed), { records: [], pending: [], warnings: [], scanHistory: [], revision: 0 });
+  const target = (records) => records.find((pr) => pr.pr_number === 42532);
+  const eligible = (state) => readyToShare(reviewViews(state.records, state.coverage, clock)).some((r) => r.id === "welcome");
+  const current = target(saved.records);
+  if (manual) {
+    current.title = "Updated manual title";
+    current.last_scanned_at = clock.toISOString();
+  }
+  expect(eligible(saved)).toBe(true);
+  const corrected = target(feed.prs);
+  const negative = {
+    result: "not-observed", flag: "default", platform: "Linux", version: feed.runtime_report.version,
+    source_url: corrected.url + "#issuecomment-1", checked_at: feed.runtime_report.checked_at,
+  };
+  corrected.runtime_observations = [negative];
+  expect(alreadyApplied(feed, saved)).toBe(false);
+  const held = planImport(feed, saved);
+  expect(alreadyApplied(feed, held)).toBe(true);
+  expect(eligible(held)).toBe(false);
+  expect(target(held.records).title).toBe(current.title);
+  expect(eligible(saved)).toBe(true);
+
+  corrected.runtime_observations = [];
+  expect(alreadyApplied(feed, held)).toBe(false);
+  const restored = planImport(feed, held);
+  expect(alreadyApplied(feed, restored)).toBe(true);
+  expect(eligible(restored)).toBe(true);
+
+  target(held.records).runtime_observations.push({ ...negative, source_url: corrected.url + "#issuecomment-2", checked_at: clock.toISOString() });
+  const preserved = planImport(feed, held);
+  expect(alreadyApplied(feed, preserved)).toBe(true);
+  expect(eligible(preserved)).toBe(false);
+
+  corrected.build_evidence = { ...corrected.build_evidence, release_platforms: ["Android"] };
+  expect(alreadyApplied(feed, restored)).toBe(false);
+  const missing = planImport(feed, restored);
+  expect(alreadyApplied(feed, missing)).toBe(true);
+  expect(eligible(missing)).toBe(false);
 });

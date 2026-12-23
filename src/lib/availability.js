@@ -1,7 +1,7 @@
 import { verificationBlocker } from "./blockers.js";
 import { codeOnlyReason, hasRevert, verifiedBuildEvidence } from "./editorial.js";
 import { changedTestPaths, untestedScope } from "./test-scope.js";
-import { assertionBinding, assertionRevision, buildTestPlan, runtimeCases, testBinding } from "./test-plan.js";
+import { buildTestPlan, resolveAssertion, runtimeCases, testBinding } from "./test-plan.js";
 import { isTimestampString } from "./pr-evidence.js";
 
 // Each probe has a human-reviewed, narrow contract. Never turn upstream
@@ -111,25 +111,24 @@ export function readRuntimeReport(raw, proof, batchId, now = new Date(), prs = [
     || typeof android.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(android.sha256)
     || /^0+$/.test(android.sha256) || android.sha256 === raw.sha256)) return null;
   const checks = [];
-  for (const spec of [...PROBES, ...plan]) {
-    const generated = Boolean(spec.action);
-    const result = (generated ? raw.generated : raw.results).find((item) => item?.id === spec.id);
-    if (raw.schema === 3) {
-      if (result?.binding !== assertionBinding(spec)) return null;
-    } else if (generated && result?.binding !== testBinding(spec)) return null;
+  for (const current of [...PROBES, ...plan]) {
+    const generated = Boolean(current.action);
+    const result = (generated ? raw.generated : raw.results).find((item) => item?.id === current.id);
+    const spec = raw.schema === 3 ? resolveAssertion(current, result?.binding) : current;
+    if (!spec || (raw.schema === 2 && generated && result?.binding !== testBinding(spec))) return null;
     if (spec.platform === "Android" && !android && (result?.baseline !== "inconclusive"
       || [result?.positive, result?.negative].some((state) => state != null && state !== "inconclusive"))) return null;
     if (!validObservation(spec, result)) return null;
     const status = classifyObservation(spec, result);
     let description = spec.description;
-    if (spec.id === "android-icon" && plan.some((test) => test.id === "android-icon-roundtrip")) {
+    if (spec.id === "android-icon" && spec.revision === "1" && plan.some((test) => test.id === "android-icon-roundtrip")) {
       description = "Settings opens the icon picker. The separate launcher check tests changing the selection.";
     }
     if (status === "inconclusive") description = "The browser did not establish a consistent result. See the test run.";
     if (status === "unobserved") description = "Both a simulated YouTube page and a control copied the original link unchanged. The offline profile may lack the sanitizer policy. This does not establish a rollout default.";
     if (status === "skipped") description = "This step did not appear in the completed Android onboarding flow. Other experiment groups may see a different flow.";
     checks.push({
-      ...(raw.schema === 3 ? { revision: assertionRevision(spec) } : {}),
+      ...(raw.schema === 3 ? { revision: spec.revision } : {}),
       id: spec.id, title: spec.title, generated, platform: spec.platform || "Linux",
       fixture: spec.fixture ?? null, merges: spec.merges, prNumbers: Object.keys(spec.merges).map(Number), status,
       description,

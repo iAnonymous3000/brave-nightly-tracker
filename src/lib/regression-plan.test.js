@@ -96,3 +96,20 @@ test("adding a recipe later cannot invent evidence or erase an older compatible 
   raw.generated.pop();
   expect(accept(feed)).toBeNull();
 });
+
+test("a reviewed previous scope remains readable without upgrading the original receipt", () => {
+  const feed = current();
+  const spec = runtimeCases(feed.prs).find((item) => item.id === "android-icon");
+  const result = feed.runtime_report.generated.find((item) => item.id === spec.id);
+  const revision = () => accept(feed)?.checks.find((item) => item.id === spec.id)?.revision;
+  expect(revision()).toBe("2");
+  const old = { ...spec, description: "Settings opens the icon picker. Changing the launcher icon is untested." };
+  result.binding = assertionBinding(old, "1");
+  expect(revision()).toBe("1");
+  result.binding = assertionBinding({ ...old, description: "The icon changed." }, "1");
+  expect(accept(feed)).toBeNull();
+  result.binding = assertionBinding({ ...old, merges: {} }, "1");
+  expect(accept(feed)).toBeNull();
+  result.binding = assertionBinding(old, "2");
+  expect(accept(feed)).toBeNull();
+});

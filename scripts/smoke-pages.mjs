@@ -45,16 +45,34 @@ export async function verifyLiveQueue(browser, baseUrl, manifest) {
     // Inspect the exact response rendered by this page. A second fetch could
     // straddle a scan publication or hit another copy in the CDN.
     let queue;
+    const trace = [];
+    const queueHost = (request) => {
+      const parsed = new URL(request.url());
+      return parsed.pathname.endsWith("/" + FEED_PATH) ? parsed.hostname : null;
+    };
     page.on("response", (response) => {
-      if (response.ok() && new URL(response.url()).pathname.endsWith("/" + FEED_PATH)) queue = response;
+      const host = queueHost(response);
+      if (!host) return;
+      trace.push(host + " HTTP " + response.status());
+      if (response.ok()) queue = response;
     });
+    page.on("requestfailed", (request) => {
+      const host = queueHost(request);
+      if (host) trace.push(host + " request failed");
+    });
+    page.on("pageerror", (error) => trace.push("browser " + error.name));
     const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 20_000 });
     if (!response?.ok() || digest(await response.body()) !== manifest["index.html"]) {
       throw new Error("Pages root did not serve the tested index.");
     }
-    await page.locator('.feed-summary[data-source="scheduled"]').waitFor({ timeout: 25_000 });
+    try {
+      await page.locator('.feed-summary[data-source="scheduled"]').waitFor({ timeout: 30_000 });
+    } catch (error) {
+      throw new Error("Scheduled queue did not render. " + (trace.join(", ") || "No queue request completed."), { cause: error });
+    }
     await page.locator(".row").first().waitFor({ timeout: 10_000 });
     if (!queue) throw new Error("No successful public queue response was observed.");
+    console.log("Public queue delivery", trace.join(", "));
     const { checks, verified } = checkCompatibility(await queue.json());
     if (checks === null) {
       await page.locator(".availability__missing").waitFor({ timeout: 5_000 });

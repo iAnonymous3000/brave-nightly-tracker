@@ -4,22 +4,42 @@ export const FEED_BRANCH = "scan-data";
 export const FEED_PATH = "data/queue-snapshot.json";
 const owner = "iAnonymous3000";
 const repo = "brave-nightly-tracker";
-const publicUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${FEED_BRANCH}/${FEED_PATH}`;
+const reports = new Set(["verification-history", "platforms/macOS", "platforms/Windows"]);
 
-// The public mirror also works after a manual scan uses the last API request.
-// Never forward API headers or credentials, and apply the same import gate.
-export async function fetchPublishedFeed({ token, onRateLimit }, fetchImpl = fetch) {
+// With a blocked preflight the browser may expose only a network error, even
+// for quota exhaustion. Bound the first attempt and reserve time for the
+// same public file. Never forward credentials or retry malformed evidence.
+async function readPublished(path, { token, onRateLimit }, fetchImpl) {
+  let status;
   try {
-    return await fetchRepoJsonFile({ owner, repo, ref: FEED_BRANCH, path: FEED_PATH, token, onRateLimit, fetchImpl });
+    return await fetchRepoJsonFile({
+      owner, repo, ref: FEED_BRANCH, path, token, onRateLimit,
+      timeoutMs: 8_000, retryDelaysMs: [],
+      fetchImpl: async (...args) => {
+        const response = await fetchImpl(...args);
+        status = response.status;
+        return response;
+      },
+    });
   } catch (error) {
-    if (!/rate limit/i.test(error.message)) throw error;
-    const reply = await fetchImpl(publicUrl, {
+    const transport = error instanceof TypeError || ["TimeoutError", "AbortError"].includes(error.cause?.name);
+    if (!transport && ![403, 429].includes(status) && !(status >= 500)) throw error;
+    const reply = await fetchImpl(`https://raw.githubusercontent.com/${owner}/${repo}/${FEED_BRANCH}/${path}`, {
       credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
-      signal: AbortSignal.timeout(15_000),
+      cache: "no-store", signal: AbortSignal.timeout(15_000),
     });
     if (!reply.ok) throw error;
     return reply.json();
   }
+}
+
+export function fetchPublishedFeed(options, fetchImpl = fetch) {
+  return readPublished(FEED_PATH, options, fetchImpl);
+}
+
+export function fetchPublishedReport(name, fetchImpl = fetch) {
+  if (!reports.has(name)) throw new Error("Unknown public report.");
+  return readPublished("data/" + name + ".json", {}, fetchImpl);
 }
 
 // Fetch the same public archive for every recovery. No star list, override

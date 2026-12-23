@@ -30,6 +30,7 @@ test("compares fresh scans and hides evidence from a different batch on reload",
   await page.route("**/contents/data/platforms/*.json?*", (route) => route.fulfill({ json: mac }));
   const panel = page.locator(".verification-history");
   await panel.getByText("Verification history and other platforms").click();
+  await expect(panel.getByText(`Compared ${raw.results.length} of ${raw.results.length} current checks with earlier results.`)).toBeVisible();
   await expect(panel.getByText("Available by default → Flag required")).toBeVisible();
   await expect(panel.getByText("macOS · arm64")).toBeVisible();
   await expect(panel.getByText("No matching report for this scan.")).toHaveCount(1);
@@ -43,4 +44,46 @@ test("compares fresh scans and hides evidence from a different batch on reload",
   await panel.getByRole("button", { name: "Reload reports" }).click();
   await expect(panel.getByText("Matching history is unavailable for this scan.")).toBeVisible();
   await expect(panel.getByText("No matching report for this scan.")).toHaveCount(2);
+});
+
+test("distinguishes new test revisions from unchanged comparable observations", async ({ page }) => {
+  const feed = runtimeBatch();
+  const previous = structuredClone(feed);
+  previous.runtime_report.run_id = "1234";
+  previous.runtime_report.checked_at = new Date(now - 0.8 * hour).toISOString();
+  const { history } = updateHistory(feed, previous, undefined, new Date(now));
+  const earlier = history.scans[0].checks;
+  for (const check of earlier) check.revision = "1";
+  await serve(page, feed);
+  await page.route("**/contents/data/verification-history.json?*", (route) => route.fulfill({ json: history }));
+  const panel = page.locator(".verification-history");
+  await panel.getByText("Verification history and other platforms").click();
+  await expect(panel.getByText(/No earlier results match/)).toBeVisible();
+  await expect(panel.getByText(/unchanged|No changes/)).toHaveCount(0);
+  earlier[0].revision = null;
+  await panel.getByRole("button", { name: "Reload reports" }).click();
+  await expect(panel.getByText(`Compared 1 of ${earlier.length} current checks with earlier results. Results were unchanged.`)).toBeVisible();
+});
+
+test("the production policy allows the feed and history after an API connection failure", async ({ page }) => {
+  const current = runtimeBatch();
+  const { history } = updateHistory(current, undefined, undefined, new Date(now));
+  await page.clock.setFixedTime(new Date(now));
+  await page.route("https://api.github.com/**", (route) => route.abort("connectionfailed"));
+  const observed = new Set();
+  await page.route("https://raw.githubusercontent.com/**", (route) => {
+    const request = route.request();
+    expect(request.headers().authorization).toBeUndefined();
+    const filename = new URL(request.url()).pathname.split("/data/")[1];
+    observed.add(filename);
+    if (filename === "queue-snapshot.json") return route.fulfill({ json: current });
+    if (filename === "verification-history.json") return route.fulfill({ json: history });
+    return route.fulfill({ status: 404, json: {} });
+  });
+  await page.goto("/");
+  const panel = page.locator(".verification-history");
+  await panel.getByText("Verification history and other platforms").click();
+  await expect(panel.getByText("Waiting for a second scan to compare.")).toBeVisible();
+  await expect(panel.getByText("No macOS package was listed at scan time.")).toBeVisible();
+  expect([...observed].sort()).toEqual(["platforms/Windows.json", "platforms/macOS.json", "queue-snapshot.json", "verification-history.json"]);
 });

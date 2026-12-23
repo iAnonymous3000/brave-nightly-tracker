@@ -46,6 +46,7 @@ export function batch(age = 1) {
 export async function serve(page, initial = batch()) {
   const response = { current: initial, reads: 0 };
   await page.clock.setFixedTime(new Date(now));
+  await page.route("https://raw.githubusercontent.com/**", (route) => route.abort());
   await page.route("https://api.github.com/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/rate_limit") return route.fulfill({ json: { resources: {} } });

@@ -104,8 +104,11 @@ async function collectCspFindings() {
     if (!prodCsp.includes("font-src 'self';")) {
       cspFindings.push("PROD_CSP font-src must stay restricted to 'self'.");
     }
-    if (!prodCsp.includes("connect-src 'self' https://api.github.com https://raw.githubusercontent.com/iAnonymous3000/brave-nightly-tracker/scan-data/data/queue-snapshot.json;")) {
-      cspFindings.push("PROD_CSP connect-src must stay restricted to this app, GitHub API and its exact public feed path.");
+    const data = "https://raw.githubusercontent.com/iAnonymous3000/brave-nightly-tracker/scan-data/data/";
+    const allowed = ["queue-snapshot", "verification-history", "platforms/macOS", "platforms/Windows"]
+      .map((name) => data + name + ".json").join(" ");
+    if (!prodCsp.includes("connect-src 'self' https://api.github.com " + allowed + ";")) {
+      cspFindings.push("PROD_CSP connect-src must stay restricted to this app, GitHub API and the exact public report paths.");
     }
     if (/script-src[^;]*'unsafe-inline'/.test(prodCsp)) {
       cspFindings.push("PROD_CSP script-src must not include 'unsafe-inline'.");

@@ -1,6 +1,6 @@
 import { alreadyApplied, matchesChange, planImport, planScan, reviewViews } from "./review-queue.js";
 import { batch } from "../../tests/e2e/feed.js";
-import { fetchPublishedFeed } from "./published-feed.js";
+import { fetchPublishedFeed, fetchPublishedReport } from "./published-feed.js";
 
 const empty = () => ({ records: [], pending: [], scanHistory: [], revision: 0, warnings: [] });
 
@@ -86,4 +86,24 @@ test("a long absence is recorded as a gap without claiming the missing weeks", (
   const current = planImport(batch(), old);
   expect(current.coverage.gaps[0]).toContain("2026-11-28");
   expect(current.coverage.from).toBe(batch().merged_since);
+});
+
+test.each([403, 429, 503, "blocked", "timeout"])("report fallback handles %s without forwarding credentials", async (status) => {
+  const get = vi.fn();
+  if (typeof status === "number") get.mockResolvedValueOnce(new Response("{}", { status }));
+  else get.mockRejectedValueOnce(status === "timeout" ? new DOMException("timed out", "TimeoutError") : new TypeError("Failed to fetch"));
+  get.mockResolvedValueOnce(Response.json({ schema: 1 }));
+  expect(await fetchPublishedReport("platforms/Windows", get)).toEqual({ schema: 1 });
+  const [url, options] = get.mock.calls[1];
+  expect(url).toBe("https://raw.githubusercontent.com/iAnonymous3000/brave-nightly-tracker/scan-data/data/platforms/Windows.json");
+  expect(options.headers).toBeUndefined();
+  expect(options.credentials).toBe("omit");
+});
+
+test("missing, invalid and unsupported reports cannot be replaced with a fallback", async () => {
+  const get = vi.fn().mockResolvedValueOnce(new Response("{}", { status: 404 })).mockResolvedValueOnce(new Response("invalid"));
+  await expect(fetchPublishedFeed({}, get)).rejects.toThrow(/GitHub request failed/);
+  await expect(fetchPublishedFeed({}, get)).rejects.toThrow(/not valid JSON/);
+  expect(() => fetchPublishedReport("../queue-snapshot", get)).toThrow(/Unknown public report/);
+  expect(get).toHaveBeenCalledTimes(2);
 });

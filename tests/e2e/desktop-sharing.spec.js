@@ -80,3 +80,28 @@ test("clipboard fallback is withdrawn when a draft leaves the visible filter", a
   await page.locator("#tracker-queue-search").fill("Shields");
   await expect(fallback).toHaveCount(0);
 });
+
+test("a same-batch correction withdraws a selected draft and survives reopening the saved queue", async ({ page }) => {
+  const feed = runtimeBatch();
+  await serve(page, feed);
+  await button(page, /Ready to share 5/).click();
+  await select(page, 42532).click();
+  await expect(button(page, "Copy X prompt for 1 visible check")).toBeEnabled();
+  const pr = feed.prs.find((item) => item.pr_number === 42532);
+  pr.runtime_observations = [{
+    result: "not-observed", flag: "default", platform: "Linux", version: feed.runtime_report.version,
+    source_url: pr.url + "#issuecomment-1", checked_at: feed.runtime_report.checked_at,
+  }];
+  await button(page, /^Refresh$/).click();
+  await expect(button(page, /Ready to share 4/)).toBeVisible();
+  await expect(select(page, 42532)).toHaveCount(0);
+  await page.keyboard.press("Shift+C");
+  expect(await clipboard(page)).toHaveLength(0);
+  await page.reload();
+  await button(page, /Ready to share 4/).click();
+  await expect(select(page, 42532)).toHaveCount(0);
+  pr.runtime_observations = [];
+  await button(page, /^Refresh$/).click();
+  await expect(button(page, /Ready to share 5/)).toBeVisible();
+  await expect(select(page, 42532)).toBeVisible();
+});

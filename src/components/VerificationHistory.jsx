@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { runtimeLabels } from "../lib/availability.js";
-import { fetchRepoJsonFile } from "../lib/github-client.js";
+import { fetchPublishedReport } from "../lib/published-feed.js";
 import { readPlatformReport } from "../lib/platform-report.js";
-import { readVerificationHistory } from "../lib/verification-history.js";
+import { compareScans, readVerificationHistory } from "../lib/verification-history.js";
 import "../styles/history.css";
 
 const platforms = ["macOS", "Windows"];
-const fetchFile = (path) => fetchRepoJsonFile({
-  owner: "iAnonymous3000", repo: "brave-nightly-tracker", ref: "scan-data", path: "data/" + path + ".json",
-});
 const show = (status) => status === "missing" ? "Missing check" : runtimeLabels[status] || "No previous result";
 const stamp = (at) => at.slice(0, 16).replace("T", " ") + " UTC";
 
@@ -16,6 +13,7 @@ function Timeline({ history, runtime }) {
   const [focus, setFocus] = useState("");
   if (!history) return <p>Matching history is unavailable for this scan.</p>;
   const { changes, scans } = history;
+  const { comparable, total } = compareScans(scans);
   const names = new Map(runtime.checks.map((check) => [check.platform + "/" + check.id, check.title]));
   for (const scan of scans) for (const check of scan.checks) {
     const key = check.platform + "/" + check.id;
@@ -23,12 +21,15 @@ function Timeline({ history, runtime }) {
   }
   return <section>
     <h4>Changes in the latest scan</h4>
-    {scans.length < 2 ? <p>Waiting for a second scan to compare.</p> : !changes.length
-      ? <p>No changes in comparable check results.</p>
-      : <ul>{changes.map((item) => <li key={item.platform + item.id} data-loss={item.drop}>
+    {scans.length < 2 ? <p>Waiting for a second scan to compare.</p> : !comparable
+      ? <p>No earlier results match the platform and test revision of any current check.</p>
+      : <p>Compared {comparable} of {total} current {total === 1 ? "check" : "checks"} with earlier results.{!changes.length && " Results were unchanged."}</p>}
+    {scans.length >= 2 && changes.length > 0 && (
+      <ul>{changes.map((item) => <li key={item.platform + item.id} data-loss={item.drop}>
         <strong>{runtime.checks.find((check) => check.id === item.id)?.title ?? item.id}</strong> · {item.platform}
         <div>{show(item.from)} → {show(item.to)}</div>
-      </li>)}</ul>}
+      </li>)}</ul>
+    )}
     <details>
       <summary>Recent runs ({scans.length})</summary>
       <label>Compare a check across builds
@@ -52,7 +53,10 @@ function Timeline({ history, runtime }) {
   </section>;
 }
 
-function Platform({ name, report }) {
+function Platform({ name, report, platformsAtScan }) {
+  if (Array.isArray(platformsAtScan) && !platformsAtScan.includes(name)) {
+    return <section><h4>{name}</h4><p>No {name} package was listed at scan time.</p></section>;
+  }
   if (!report || report.platform !== name) return <section><h4>{name}</h4><p>No matching report for this scan.</p></section>;
   return <section>
     <h4>{name} · {report.arch}</h4>
@@ -73,7 +77,7 @@ export default function VerificationHistory({ proof, batchId, runtime, prs = [] 
   async function load() {
     setResponse({ batchId, pending: true });
     const files = await Promise.all(["verification-history", ...platforms.map((name) => "platforms/" + name)]
-      .map((path) => fetchFile(path).catch(() => null)));
+      .map((path) => fetchPublishedReport(path).catch(() => null)));
     setResponse((state) => state?.batchId === batchId ? { batchId, files } : state);
   }
   return <div className="wrap verification-history">
@@ -86,7 +90,7 @@ export default function VerificationHistory({ proof, batchId, runtime, prs = [] 
         </div>
         <div className="verification-history__grid">
           <Timeline history={readVerificationHistory(current.files[0], runtime ?? null)} runtime={runtime} />
-          {platforms.map((name, index) => <Platform key={name} name={name}
+          {platforms.map((name, index) => <Platform key={name} name={name} platformsAtScan={proof.release_platforms}
             report={readPlatformReport(current.files[index + 1], proof, batchId, new Date(), prs)} />)}
         </div>
       </>}

@@ -198,6 +198,8 @@ export async function fetchRepoJsonFile({
   token = "",
   onRateLimit,
   fetchImpl = fetch,
+  timeoutMs,
+  retryDelaysMs,
 } = {}) {
   const normalizedPath = String(path || "")
     .split("/")
@@ -221,7 +223,7 @@ export async function fetchRepoJsonFile({
       accept: "application/vnd.github.raw+json",
       onRateLimit,
       explicitResource: "core",
-      fetchImpl,
+      fetchImpl, timeoutMs, retryDelaysMs,
     });
   } catch (error) {
     if (error instanceof SyntaxError) {
