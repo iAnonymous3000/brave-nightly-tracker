@@ -1,5 +1,6 @@
 // Public PR sources only. Diff text is data and is never a shell command,
 // browser selector or test to execute. Store identifiers, not source code.
+import { createHash } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
@@ -62,6 +63,51 @@ export function compareTestFile(filename, file, mergeBlob, tagBlob) {
   };
 }
 
+// Later edits often touch a shared test file. A surviving identifier is
+// only a search hint. Never treat it as an identical file or passing test.
+export async function matchEditedTests(audit, diffs, request) {
+  const byBlob = new Map();
+  for (const entry of audit) {
+    for (const file of entry.files) {
+      if (!file.comparable || file.unchanged) continue;
+      const change = diffs.get(entry.pr)?.get(file.filename);
+      if (change?.sha !== file.mergeBlob || change.filename !== file.filename
+        || !["added", "modified", "renamed"].includes(change.status)) continue;
+      const names = declaredTests(change.patch);
+      if (!names.length) continue;
+      if (!byBlob.has(file.tagBlob)) byBlob.set(file.tagBlob, []);
+      byBlob.get(file.tagBlob).push({ file, names });
+    }
+  }
+  const pending = [...byBlob].slice(0, 64);
+  let errors = 0;
+  const worker = async () => {
+    while (pending.length) {
+      const [oid, targets] = pending.shift();
+      try {
+        const data = await request(`repos/brave/brave-core/git/blobs/${oid}`);
+        if (data.sha !== oid || data.encoding !== "base64" || typeof data.content !== "string") {
+          throw new Error("Missing release test file");
+        }
+        if (data.size > 450000) continue;
+        const bytes = Buffer.from(data.content, "base64");
+        const hash = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+        if (bytes.length !== data.size || hash !== oid) throw new Error("Mismatched release file");
+        const found = new Set(declaredTests(bytes.toString("utf8").replace(/^/gm, "+")));
+        for (const { file, names } of targets) file.retainedNames = names.filter((name) => found.has(name));
+      } catch { errors++; }
+      await sleep(125);
+    }
+  };
+  await Promise.all([worker(), worker()]);
+  for (const entry of audit) {
+    const retained = entry.files.flatMap((file) => file.retainedNames || []);
+    entry.retained = retained.length;
+    entry.retainedExamples = retained.slice(0, 2);
+  }
+  return errors;
+}
+
 const batches = (items, size) => Array.from({ length: Math.ceil(items.length / size) },
   (_, i) => items.slice(i * size, (i + 1) * size));
 
@@ -120,7 +166,7 @@ export async function collect(snapshot, request, { id, attempt }) {
   };
   await Promise.all([worker(), worker()]);
   const audit = [];
-  const results = prs.map((pr) => {
+  for (const pr of prs) {
     const number = pr.pr_number, merge = pr.merge_commit_sha;
     const files = allTestPaths(pr).map((path) => compareTestFile(path, diffs.get(number)?.get(path),
       references.get(merge + ":" + path), references.get(tag_sha + ":" + path)));
@@ -131,8 +177,9 @@ export async function collect(snapshot, request, { id, attempt }) {
       matched: files.filter((file) => file.unchanged).length,
       added: names.length, examples: names.slice(0, 2) };
     audit.push({ ...entry, files });
-    return entry;
-  });
+  }
+  errors += await matchEditedTests(audit, diffs, request);
+  const results = audit.map(({ files: _files, ...entry }) => entry);
   const report = { schema: 1, batch_id: snapshot.batch_id, version, tag_sha, browser_sha,
     run_id: id, attempt, checked_at: new Date().toISOString(), results };
   return { report, audit, errors };

@@ -10,6 +10,11 @@ const states = ["success", "failed", "pending", "skipped", "unknown"];
 const sha = (value) => typeof value === "string" && /^[0-9a-f]{40}$/.test(value) && !/^0+$/.test(value);
 const count = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
 
+function validNames(list, total) {
+  return Array.isArray(list) && list.length === Math.min(2, total)
+    && list.every((name) => typeof name === "string" && /^[a-zA-Z0-9_ .:/()-]{1,110}$/.test(name));
+}
+
 export function upstreamTargets(prs) {
   return prs.filter((row) => verifiedBuildEvidence(row)?.status === "included")
     .sort((a, b) => b.pr_number - a.pr_number).slice(0, 400);
@@ -39,8 +44,9 @@ export function readUpstreamReport(raw, snapshot, now = new Date()) {
     const paths = allTestPaths(pr);
     if (item.paths !== paths.length || !count(item.compared, item.paths) || !count(item.matched, item.compared)
       || !count(item.added, 100000) || (!item.matched && item.added)
-      || !Array.isArray(item.examples) || item.examples.length > Math.min(2, item.added)
-      || item.examples.some((name) => typeof name !== "string" || !/^[a-zA-Z0-9_ .:/()-]{1,110}$/.test(name))) return null;
+      || !validNames(item.examples, item.added)
+      || !count(item.retained ?? 0, 100000) || (item.retained && item.matched === item.compared)
+      || !validNames(item.retainedExamples ?? [], item.retained ?? 0)) return null;
     results.push(item);
   }
   const withJobs = results.filter((r) => Object.values(r.jobs).some((s) => s === "success" || s === "failed"));

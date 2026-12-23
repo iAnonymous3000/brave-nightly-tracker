@@ -281,6 +281,12 @@ function UpstreamChecks({ availability }) {
       )}
       {upstream?.added > 0 && <p>Candidate test declarations in matching files · {upstream.added}</p>}
       {upstream?.examples.map((name, index) => <code key={index}>{name}</code>)}
+      {upstream?.retained > 0 && (
+        <div>
+          <p>{upstream.retained} candidate test {upstream.retained === 1 ? "name remains" : "names remain"} in files edited since merge. Assertions may have changed.</p>
+          {upstream.retainedExamples.map((name, index) => <code key={index}>{name}</code>)}
+        </div>
+      )}
       {jobs.length > 0 && (
         <div className="change__links">
           <a href={`${CORE_URL}/commit/${upstream.head}/checks`} target="_blank" rel="noreferrer">

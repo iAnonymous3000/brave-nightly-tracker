@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { Buffer } from "node:buffer";
 import { collect, compareTestFile, declaredTests, statusOf } from "../../scripts/upstream-tests.mjs";
 import { upstreamHealth } from "../../scripts/monitor-feed.mjs";
 import { batch, hour, now } from "../../tests/e2e/feed.js";
@@ -122,4 +124,26 @@ test("monitor and UI do not combine receipts from different runs", async () => {
   expect(health().status).toBe("invalid");
   expect(views().upstream).toBeNull();
   expect(views().portable).toBeNull();
+});
+
+test("surviving identifiers in edited files are never counted as exact file or assertion matches", async () => {
+  const { snapshot, request } = fixture();
+  const bytes = Buffer.from("TEST_F(ViewTest, Show) { /* later edit */ }\nTEST(NotAdded, Other) {}");
+  const oid = createHash("sha1").update("blob " + bytes.length + "\0").update(bytes).digest("hex");
+  const data = { sha: oid, encoding: "base64", content: bytes.toString("base64"), size: bytes.length };
+  const read = () => collect(snapshot, async (endpoint, body) => {
+    if (body?.query.includes("b0:object")) return { data: { repository: { b0: { oid: blob }, b1: { oid } } } };
+    if (endpoint === "repos/brave/brave-core/git/blobs/" + oid) return data;
+    return request(endpoint, body);
+  }, run);
+  const result = await read();
+  expect(result.errors).toBe(0);
+  expect(result.audit[0].files[0]).toMatchObject({ retainedNames: ["ViewTest.Show"], unchanged: false, declarations: [] });
+  expect(readUpstreamReport(result.report, snapshot).results[0]).toMatchObject({
+    matched: 0, added: 0, retained: 1, retainedExamples: ["ViewTest.Show"],
+  });
+  data.content = Buffer.from("x".repeat(bytes.length)).toString("base64");
+  const changed = await read();
+  expect(changed.errors).toBe(1);
+  expect(changed.report.results[0].retained).toBe(0);
 });

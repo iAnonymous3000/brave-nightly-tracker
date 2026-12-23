@@ -9,9 +9,19 @@ const tree = (entries) => [list, ...entries.map(item), "++++id=150 button class_
 
 test("fresh native sidebar order accepts the optional playlist but excludes News", () => {
   expect(sidebarMatches(tree(names))).toBe(true);
+  expect(sidebarMatches(tree(names).replace("Reading List", "Reading list"))).toBe(true);
+  expect(sidebarMatches("++id=234 staticText name=" + tree(names).split("\n").join(" "))).toBe(false);
   expect(sidebarMatches(tree([...names, "Playlist"]))).toBe(true);
   expect(sidebarMatches(tree([...names, "Brave News"]))).toBe(false);
   expect(sidebarMatches(tree([...names].reverse()))).toBe(false);
+});
+
+test("flattened deep controls still need an exact native parent and labels", () => {
+  const flat = tree(names).replace(/^\++/gm, "+".repeat(22));
+  expect(sidebarMatches(flat)).toBe(true);
+  expect(sidebarMatches(flat.replace("offset_container_id=148", "offset_container_id=112"))).toBe(false);
+  expect(sidebarMatches(flat.replaceAll("offset_container_id=148", ""))).toBe(false);
+  expect(sidebarMatches(flat.replace("Brave Wallet", "Brave Wallet Settings"))).toBe(false);
 });
 
 test("native names can precede bounds and diagnostics never repeat arbitrary names", () => {
