@@ -125,7 +125,11 @@ def dismiss_system_prompt(ui):
 
 
 def screen(step):
-    for attempt in range(5):
+    # A cold start can expose an empty frame, a logo, then partially
+    # rendered controls. Wait for an actionable screen without tapping the
+    # splash or interpreting a slow first paint as a missing onboarding step.
+    first_run = step == "first run"
+    for attempt in range(9 if first_run else 5):
         time.sleep(min(0.7 + attempt, 3))
         output = shell("uiautomator", "dump", "/sdcard/tracker.xml")
         if "dumped" not in output:
@@ -134,11 +138,12 @@ def screen(step):
         ui = Screen(shell("cat", "/sdcard/tracker.xml"))
         # Limited diagnostic labels from this disposable offline profile only.
         print(step, json.dumps(ui.words[:32], ensure_ascii=True)[:800])
-        if ui.nodes and not any(ui.words):
-            # A cold launch can expose only the splash container before
-            # the first frame. Never treat an empty tree as an observation.
-            continue
         if ui.nodes:
+            if not ui.words:
+                continue
+            if first_run and (all(word.strip().lower() in {"", "brave logo"} for word in ui.words)
+                              or not any(ui.control(n) is not None for n in ui.nodes)):
+                continue
             actions = [n.get("resource-id", "").split("/")[-1] for n in ui.nodes
                        if n.get("clickable") == "true" and n.get("resource-id")]
             print("Actions", json.dumps(actions[:24])[:400])

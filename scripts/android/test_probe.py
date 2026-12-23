@@ -38,6 +38,30 @@ class AndroidChecks(unittest.TestCase):
         self.assertEqual(page.text, "Continue")
         self.assertEqual(self.shell.call_count, 4)
 
+    def test_logo_then_disabled_controls_are_not_completed_onboarding(self):
+        logo = element()
+        logo.set("content-desc", "Brave logo")
+        frames = [ui(element()), ui(logo), ui(logo), ui("Continue", element("Next", enabled=False)),
+                  ui(logo, element("Continue", enabled=False)), ui(logo, "Continue")]
+        # No action is enabled until the final frame.
+        for frame in frames[:-1]:
+            for node in frame.nodes:
+                node.set("clickable", "false")
+        self.shell.side_effect = [value for frame in frames for value in ("dumped", ET.tostring(frame.root))]
+        with patch.object(probe.time, "sleep"):
+            page = probe.screen("first run")
+        self.assertIsNotNone(page.control(page.find("Continue")))
+        self.assertEqual(self.shell.call_count, 2 * len(frames))
+        self.assertFalse(any(call.args[0] == "input" for call in self.shell.call_args_list))
+
+    def test_stalled_logo_times_out_without_observations_or_taps(self):
+        frame = ET.tostring(ui("Brave logo").root)
+        self.shell.side_effect = ["dumped", frame] * 9
+        with patch.object(probe.time, "sleep"), self.assertRaisesRegex(RuntimeError, "No readable browser UI"):
+            probe.onboarding(set(probe.IDS))
+        self.assertFalse(probe.observed or probe.absent)
+        self.assertFalse(any(call.args[0] == "input" for call in self.shell.call_args_list))
+
     def test_selection_is_a_distinct_subset_of_fixed_actions(self):
         self.assertEqual(probe.selected_checks({}), set(probe.IDS))
         for bad in [None, "android-icon", ["unknown"], [None], [["android-icon"]], ["android-icon"] * 2]:
