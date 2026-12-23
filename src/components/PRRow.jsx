@@ -256,7 +256,8 @@ function SourceEvidence({ build }) {
 function UpstreamChecks({ availability }) {
   const { components, upstream } = availability;
   const jobs = Object.entries(upstream?.jobs || {});
-  if (!components && !jobs.length && !upstream?.paths) return null;
+  const samples = upstream?.sources ?? [];
+  if (!components && !jobs.length && !upstream?.paths && !samples.length) return null;
   return (
     <div className="detail__group upstream-results">
       <div className="stat__label">Upstream evidence</div>
@@ -274,6 +275,25 @@ function UpstreamChecks({ availability }) {
           </div>
         </div>
       ))}
+      {samples.length > 0 && (
+        <div>
+          <p>Sampled files at the merge and Nightly revision</p>
+          {samples.map(({ path, status, tagBlob }) => {
+            const check = upstream.dataChecks.find((item) => item.path === path);
+            return (
+              <div className="change__links" key={path}>
+                {tagBlob ? (
+                  <a href={`${CORE_URL}/blob/${upstream.tag}/${path}`} title={path} target="_blank" rel="noreferrer">
+                    {path.split("/").slice(-2).join("/")}
+                  </a>
+                ) : <code>{path.split("/").at(-1)}</code>}
+                <span>{{ same: "Identical", edited: "Changed since merge", unknown: "Comparison unavailable" }[status]}</span>
+                {check && <span>{check.status === "passed" ? (check.entries ? `${check.entries} entries checked` : "Fixture checked") : "Data check unavailable"}</span>}
+              </div>
+            );
+          })}
+        </div>
+      )}
       {upstream?.paths > 0 && (
         <p>{upstream.matched} of {upstream.paths} changed test {upstream.paths === 1 ? "file matches" : "files match"} the Nightly source byte for byte.
           {upstream.compared < upstream.paths && ` ${upstream.paths - upstream.compared} could not be compared.`}
@@ -567,6 +587,13 @@ const PRRow = React.memo(function PRRow({
               <div className="detail__group">
                 <div className="stat__label">{runtimeLabels[pr.availability.status]}</div>
                 <p>{pr.availability.description}</p>
+                {pr.availability.blocker && (
+                  <div>
+                    <strong>{pr.availability.blocker.label} · {pr.availability.blocker.reviewed ? "Reviewed merge" : "Suggested from PR metadata"}</strong>
+                    {pr.availability.status !== "untested" && <p>{pr.availability.blocker.reason}</p>}
+                    <p><strong>Next check</strong> · {pr.availability.blocker.next}</p>
+                  </div>
+                )}
                 {pr.availability.testPaths?.length > 0 && (
                   <div className="runtime-test-files">
                     <p>Test files in the diff{!pr.availability.components && " · execution unverified"}</p>

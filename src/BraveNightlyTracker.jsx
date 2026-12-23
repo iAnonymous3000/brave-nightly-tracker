@@ -708,7 +708,9 @@ export default function BraveNightlyTracker() {
   const effectivePRs = useMemo(() => {
     if (!showViews) return allPRs;
     if (view === "all" && availabilityFilter) {
-      return allPRs.filter((pr) => availabilityGroup(pr.availability) === availabilityFilter);
+      const [group, kind] = availabilityFilter.split(":");
+      return allPRs.filter((pr) => availabilityGroup(pr.availability) === group
+        && (!kind || pr.availability.blocker?.kind === kind));
     }
     return views[view];
   }, [views, allPRs, showViews, view, availabilityFilter]);
@@ -1913,7 +1915,9 @@ export default function BraveNightlyTracker() {
         <FeedSummary
           coverage={coverage} proof={views.proof} counts={viewCounts} selected={view}
           availability={{
-            report: views.runtime, upstream: views.upstream, portable: views.portable, counts: views.counts, filter: availabilityFilter,
+            report: views.runtime, upstream: views.upstream, portable: views.portable, counts: views.counts,
+            filter: availabilityFilter.split(":")[0], blocker: availabilityFilter.split(":")[1],
+            blockerCounts: views.blockerCounts,
             onFilter: (filter) => {
               clearFilters();
               setView("all");

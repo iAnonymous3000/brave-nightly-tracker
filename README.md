@@ -23,7 +23,9 @@ The keyboard help lists shortcuts. Search with `/` and move with `j` or `k`. Sel
 
 ## Feature availability
 
-Open **Check details** and filter by result or platform. Each check names the behavior, conditions, linked PRs and exact Actions run attempt. The summary counts browser checks. The **Verified**, **Component tested**, **Limited evidence**, **Code only** and **Untested** filters below it count individual PRs. A single behavior can cover several merges. Flag listings, skipped onboarding steps and inconclusive results are grouped under **Limited evidence**.
+Open **Check details** and filter by result or platform. Each check names the behavior, conditions, linked PRs and exact Actions run attempt. The summary counts browser checks. The **Verified**, **Component tested**, **Limited evidence**, **Code only** and **Untested** filters below it count individual PRs. A single behavior can cover several merges. Flag listings, skipped steps, unobserved effects, inconclusive results and checks limited to release data or the Chromium version are grouped under **Limited evidence**.
+
+Select **Untested** and use **Verification blocker** to find work requiring a device, test identity, native suite, controlled service, test data or another prerequisite. The PR details show the missing evidence and a suggested next check. **Reviewed merge** applies only to the named PR and exact merge commit. **Suggested from PR metadata** uses a fixed set of descriptions for new changes. Suggestions cannot generate a passing result. A PR can have both a browser observation and component tests. It counts once in the queue, under its browser result.
 
 | Result | Evidence |
 | --- | --- |
@@ -33,6 +35,9 @@ Open **Check details** and filter by result or platform. Each check names the be
 | Setup required | The result depended on a fixture such as an empty import source or an Android screen lock. |
 | Flag entry only | The experiment appeared in the flags page. Its underlying behavior is untested. |
 | Not observed in setup | The complete Android onboarding flow omitted this step. Another experiment group could see it. |
+| Effect not observed | Both JavaScript clipboard writes completed with the original URL. The offline test cannot establish whether the released rules were loaded. |
+| Release data checked | A bounded localization sample or reviewed database fixture passed its structural checks. Screen rendering and migration execution remain unverified. |
+| Chromium version checked | The Chromium version read from the running Linux browser is compared with the upgrade target. A later upgrade can supersede it. Patch behavior remains unknown. |
 | Check inconclusive | The runner could not verify a consistent result. Check the run logs. |
 | Component tests passed | A reviewed upstream suite passed against the release source. The PR details describe the tested behavior and mocked dependencies. Browser availability remains unknown. |
 | Code only | Source evidence indicates a tooling change, unused code or other work without a user-facing change in this merge. |
@@ -52,11 +57,14 @@ npm run --silent plan:tests -- --snapshot data/queue-snapshot.json
 
 ### Reusing Brave's upstream tests
 
-Each daily run checks three kinds of evidence independently.
+Each daily run collects the following evidence independently.
 
 - **PR builds.** The [collector](scripts/upstream-tests.mjs) checks the exact final PR head and merge. It accepts platform results from known Brave build publishers. Skipped jobs stay separate. A successful platform build cannot establish whether an individual test ran.
-- **Test source.** The collector compares each candidate test file's Git object ID at the merge and the release. Test names added in identical files appear separately from names still present after later edits. Neither proves that the assertions ran. The collector checks up to 64 edited test blobs for surviving identifiers. Missing patches, later edits and compiler guards limit the evidence. The `upstream-tests.json` Actions artifact includes per-file comparisons. The feed keeps only counts and examples. To bound API use, the collector checks at most 400 included PRs, 2,400 file references and 245 diff pages across up to 200 PRs.
+- **Test source.** The collector compares each candidate test file's Git object ID at the merge and the release. Test names added in identical files appear separately from names still present after later edits. Neither proves that the assertions ran. The collector checks up to 64 edited test blobs for surviving identifiers. Missing patches, later edits and compiler guards limit the evidence. The `upstream-tests.json` Actions artifact includes per-file comparisons. The feed keeps test counts and examples. To bound API use, the collector checks at most 400 included PRs, 3,600 file references and 245 diff pages across up to 200 PRs.
+- **Release samples.** The tracker [selects changed paths](src/lib/release-checks.js) and compares up to two source files with the release or up to four localization files. It displays identical, changed and unavailable comparisons separately. The [data checker](scripts/release-data.mjs) accepts only matching release blobs. It checks structure and duplicate keys in sampled Android XTB and iOS strings files. SQLite fixture pairs require separate reviewed SHA-256 pins before parsing. The checker compares campaign mappings and defaults, synthetic queue properties or event flags. It never runs PR-provided migrations. At most 64 samples are parsed per scan. Missing or changed data withholds the result and appears in the monitor.
 - **Component tests.** New included merges touching a [reviewed test or implementation](src/lib/portable.js) automatically select that suite. A hosted Linux runner downloads each source from the verified release tag and requires exact matches against [reviewed SHA-256 digests](scripts/portable/pins.json). It runs the upstream assertions without network access in an unprivileged process with read-only sources and dependencies. The [harness](scripts/portable) adapts Jest mocks to Vitest and supplies stand-ins for browser bindings. This can exercise logic such as Leo's drag handling and Wallet's confirmation delay without accounts or services. The tracker counts a shared suite once. It requires all expected assertions and a clean runner exit.
+
+The normal scan retains up to 200 changed paths per PR. Larger historical lists preserve the first 40 paths and prioritize later test files within the cap. Before planning, the collector tries to restore up to 16 previously shortened records. It verifies the merge, timestamp, total, original prefix and distinct paths. A missing file or partial list cannot support a complete-file claim. Java and Kotlin test annotations and platform-specific test filenames provide search hints only.
 
 If a pinned file changes, the automation reports the change and withholds the passing result. Inspect the complete source, dependencies and assertions before updating a pin or expected case count. Use a non-publishing desktop trial to check the change. Native Chromium, device and service tests that need a full build or external infrastructure remain candidates for future checks. Where a user action has a safe equivalent, the planner can use an adapted browser check. For example, the Android Web Store probe serves two identical local pages and compares the observed button text and request identity with the extensions flag at its default, enabled and disabled.
 
@@ -124,6 +132,8 @@ Open [localhost](http://localhost:5173/). To reproduce the release checks, run t
 ```sh
 npm run check
 python3 -B -m unittest discover -s scripts/android
+python3 -I -B scripts/test_schema.py
+python3 -I -B scripts/test_resources.py
 PLAYWRIGHT_DIST=1 npm run test:e2e
 ```
 

@@ -1,3 +1,4 @@
+import { blockerLabels } from "../lib/blockers.js";
 import { useId, useState } from "react";
 import { runtimeLabels } from "../lib/availability.js";
 import { IconChevron, IconExternal } from "./icons.jsx";
@@ -10,15 +11,16 @@ const verdicts = {
   setup: "Needs setup",
   listed: "Flag entry only",
   skipped: "Not seen in setup",
+  unobserved: "Effect not observed",
   inconclusive: "Inconclusive",
 };
 
 const filters = [
   ["verified", "Verified", "This build passed the specific check shown on each PR. Review its platform, conditions and limits."],
   ["component", "Component tested", "These PRs passed isolated upstream tests. A passing component test cannot establish user availability."],
-  ["limited", "Limited evidence", "A flag listing, an omitted setup step or an inconclusive check leaves the feature’s behavior unconfirmed."],
+  ["limited", "Limited evidence", "A version, data sample, flag listing or incomplete browser observation leaves the full behavior unconfirmed."],
   ["code", "Code only", "Source-only assessment based on reviewed merges, complete file lists, maintainer labels or author statements."],
-  ["untested", "Untested", "These merges are in the checked source. Open a PR for the suggested next test."],
+  ["untested", "Untested", "These merges are in the checked source. Open a PR to see what’s missing and the next check."],
 ];
 
 function FeatureCheck({ check }) {
@@ -51,7 +53,7 @@ function FeatureCheck({ check }) {
   );
 }
 
-export default function AvailabilityPanel({ report, upstream, portable, counts, filter, onFilter }) {
+export default function AvailabilityPanel({ report, upstream, portable, counts, filter, blocker = "", blockerCounts = {}, onFilter }) {
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const [outcome, setOutcome] = useState("");
@@ -79,7 +81,7 @@ export default function AvailabilityPanel({ report, upstream, portable, counts, 
               <span>{report.checks.length} checks</span>
               {Object.entries(verdicts).map(([key, label]) => {
                 const count = report.checks.filter((check) => check.status === key).length;
-                if (!count && ["setup", "listed", "skipped"].includes(key)) return null;
+                if (!count && ["setup", "listed", "skipped", "unobserved"].includes(key)) return null;
                 return <span key={key}>{label} <strong data-verdict={count ? key : undefined}>{count}</strong></span>;
               })}
             </div>
@@ -111,6 +113,18 @@ export default function AvailabilityPanel({ report, upstream, portable, counts, 
       {filters.map(([key, , hint]) => (
         <p key={key} id={id + key} hidden={filter !== key}>{hint}</p>
       ))}
+      {filter === "untested" && (
+        <div className="availability__choose">
+          <label>Verification blocker
+            <select value={blocker} onChange={(event) =>
+              onFilter(event.target.value ? "untested:" + event.target.value : "untested")}>
+              <option value="">All blockers ({counts.untested})</option>
+              {Object.entries(blockerLabels).filter(([key]) => blockerCounts[key] || blocker === key)
+                .map(([key, label]) => <option key={key} value={key}>{label} ({blockerCounts[key] ?? 0})</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       {report && (
         <div id={id + "-checks"} hidden={!expanded}>
           {expanded && (
@@ -139,6 +153,7 @@ export default function AvailabilityPanel({ report, upstream, portable, counts, 
                 <a href={report.runUrl} target="_blank" rel="noreferrer">View test run <IconExternal /></a>
                 <span>Official Nightly · en-US · isolated profiles</span>
                 <time dateTime={report.checkedAt}>{report.checkedAt.slice(0, 16).replace("T", " ")} UTC</time>
+                {report.chromium && <span>Linux Chromium {report.chromium}</span>}
                 <code>Linux x64 SHA-256 · {report.sha256}</code>
                 {report.android && <code>Android x64 SHA-256 · {report.android.sha256}</code>}
               </div>
