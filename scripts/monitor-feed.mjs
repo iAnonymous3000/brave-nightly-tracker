@@ -226,7 +226,7 @@ export async function runMonitor(fetchImpl = fetch, now = new Date()) {
     if (data.snapshot.runtime_report?.schema === 3) {
       const [history, registry] = await Promise.all(["verification-history", "regression-cases"].map((name) =>
         fetchRepoJsonFile({ owner: "iAnonymous3000", repo: "brave-nightly-tracker", ref: "scan-data",
-          path: "data/" + name + ".json", fetchImpl })));
+          path: "data/" + name + ".json", allowArray: name === "regression-cases", fetchImpl })));
       summary.regression = checkRegressionFiles(data.snapshot, history, registry, now);
     }
     return { ok: true, ...summary, ...comparison };

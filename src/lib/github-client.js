@@ -200,6 +200,7 @@ export async function fetchRepoJsonFile({
   fetchImpl = fetch,
   timeoutMs,
   retryDelaysMs,
+  allowArray = false,
 } = {}) {
   const normalizedPath = String(path || "")
     .split("/")
@@ -234,8 +235,10 @@ export async function fetchRepoJsonFile({
     throw error;
   }
 
-  // Directory paths ignore the raw media type and return a JSON entry listing.
-  if (Array.isArray(payload)) {
+  // Directories ignore the raw media type and return a JSON listing. Only
+  // opt in for an array-valued file with an independent schema validator.
+  if (Array.isArray(payload) && (!allowArray || payload.some((entry) =>
+    typeof entry?.type === "string" && typeof entry.name === "string"))) {
     throw new Error(`GitHub contents response for "${path}" was not a file.`);
   }
 

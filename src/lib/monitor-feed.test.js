@@ -1,5 +1,8 @@
 // @vitest-environment node
 import { checkFeed, comparePublicMerges, readPublicFeed, runMonitor } from "../../scripts/monitor-feed.mjs";
+import { updateHistory } from "../../scripts/verification-history.mjs";
+import { assertionBinding, runtimeCases } from "./test-plan.js";
+import { upstreamTargets } from "./upstream.js";
 import { PROBES } from "./availability.js";
 import { loadMockScanResults } from "./mock-data.js";
 import { buildNextScheduledScanState, buildQueueSnapshot, buildScheduledScanArtifact } from "./scheduled-scan.js";
@@ -118,8 +121,9 @@ test("detects an upstream gap and recovers once the same public merge is in the 
   await expect(comparePublicMerges(snapshot, search)).rejects.toThrow(/incomplete/);
 });
 
-function mockPublicFeed({ state, delta, snapshot }) {
+function mockPublicFeed({ state, delta, snapshot }, reports = {}) {
   const files = {
+    ...reports,
     "scheduled-scan-state": state, "latest-scheduled-scan": delta, "queue-snapshot": snapshot,
   };
   return async (url) => {
@@ -258,4 +262,33 @@ test.each([1, 2])("a schema %i report cannot omit checks for matched PRs", async
   const report = await runMonitor(mockPublicFeed(data), now);
   expect(report.runtime.status).toBe("invalid");
   expect(report.ok).toBe(false);
+});
+
+test("the hosted monitor reads a real array registry through Contents and still rejects listings and stale cases", async () => {
+  const { state, delta } = await runtimeFeed();
+  const raw = state.runtime_report;
+  const { version, browser_sha, tag_sha, run_id, attempt, checked_at, batch_id } = raw;
+  const common = { version, browser_sha, tag_sha, run_id, attempt, checked_at, batch_id };
+  raw.schema = 3;
+  raw.retained = [{ id: "copy-selection" }];
+  raw.results.forEach((item, i) => { item.binding = assertionBinding(PROBES[i]); });
+  raw.generated = runtimeCases(state.records, raw.retained).map((spec) => ({
+    id: spec.id, binding: assertionBinding(spec), baseline: "present",
+    flag_id: null, positive: null, negative: null, enabled: null,
+  }));
+  state.portable_report = { ...common, schema: 2, results: [] };
+  state.upstream_report = { ...common, schema: 1, results: upstreamTargets(state.records).map((row) => ({
+    pr: row.pr_number, merge: row.merge_commit_sha, head: "4".repeat(40), jobs: { linux: "success" },
+    paths: 0, compared: 0, matched: 0, added: 0, examples: [],
+  })) };
+  const snapshot = buildQueueSnapshot(state, { now });
+  const { history } = updateHistory(snapshot, undefined, undefined, now);
+  const monitor = (registry) => runMonitor(mockPublicFeed({ state, delta, snapshot }, {
+    "verification-history": history, "regression-cases": registry,
+  }), now);
+  expect(await monitor(raw.retained)).toMatchObject({ ok: true, regression: { scans: 1, cases: 1, transitions: 0 } });
+  expect(await monitor([])).toMatchObject({ ok: false, error: expect.stringMatching(/registry differs/) });
+  expect(await monitor([{ name: "file.json", type: "file" }])).toMatchObject({
+    ok: false, error: expect.stringMatching(/not a file/),
+  });
 });
