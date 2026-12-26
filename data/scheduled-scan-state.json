@@ -2,8 +2,8 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-12-25T21:12:40.956Z",
-  "last_successful_scan_at": "2026-12-25T21:12:40.956Z",
+  "last_attempted_scan_at": "2026-12-26T19:59:28.662Z",
+  "last_successful_scan_at": "2026-12-26T19:59:28.662Z",
   "coverage_since": "2026-11-13T21:52:14.280Z",
   "records": [
     {
@@ -59,7 +59,7 @@
         ],
         "status": "included",
         "merge_sha": "ab2420750d56518de88948d4673465f65566225a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -173,7 +173,7 @@
         ],
         "status": "included",
         "merge_sha": "1796d971afa51f46ecf1c3729f94331d78165d1c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -258,7 +258,7 @@
         ],
         "status": "included",
         "merge_sha": "c768516941faabb51a3d123ab3c808775eb984ee",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -307,7 +307,7 @@
         ],
         "status": "included",
         "merge_sha": "f7b303c79cbae7281a85da2c5f62a475c865b5e5",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -360,7 +360,7 @@
         ],
         "status": "included",
         "merge_sha": "a52aa49736e3e2f1ca5767ed83683fe3fff807c3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -439,7 +439,7 @@
         ],
         "status": "included",
         "merge_sha": "95ab0cf073476dc61488fff1822fe0f9c8c45b83",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -513,7 +513,7 @@
         ],
         "status": "included",
         "merge_sha": "438c9624d4212ab36661f61b1a2a501553121bbe",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -588,7 +588,7 @@
         ],
         "status": "included",
         "merge_sha": "8a40295f6608db23071759d750762fe1fd1297f8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -658,7 +658,7 @@
         ],
         "status": "included",
         "merge_sha": "7fee0478a62684f38274de997246759e8ed88365",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -750,7 +750,7 @@
         ],
         "status": "included",
         "merge_sha": "091ab4695aee4a269cb03122231dc9f40eb7e127",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -821,7 +821,7 @@
         ],
         "status": "included",
         "merge_sha": "ff1a4b338c79ef5c6a2ec724bd6a94ca0a5c1307",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -903,7 +903,7 @@
         ],
         "status": "included",
         "merge_sha": "1a7bb346f90bf60ce78feacffe9a16b1dabf011c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -958,7 +958,7 @@
         ],
         "status": "included",
         "merge_sha": "ea7f7444ae71f0b1f184a904d59ea7a1ff8e5ef2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1011,7 +1011,7 @@
         ],
         "status": "included",
         "merge_sha": "381681d00d9ee8d150a14600098c558fd38f527c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1062,7 +1062,7 @@
         ],
         "status": "included",
         "merge_sha": "a8d69e87b39bd23d632136e7cc406dbad1673260",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1115,7 +1115,7 @@
         ],
         "status": "included",
         "merge_sha": "b6c6e18247b630eac96b731dd14ba2b419e6f432",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1172,7 +1172,7 @@
         ],
         "status": "included",
         "merge_sha": "d569a838f8269a29e0dd4ee1d0a453bd6901ea95",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1237,7 +1237,7 @@
         ],
         "status": "included",
         "merge_sha": "ec9a277a1258cd19759f9771ba22613bace43c7a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1302,7 +1302,7 @@
         ],
         "status": "included",
         "merge_sha": "d5f4504d492a70848c9bfc305f4901676af1d186",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1382,7 +1382,7 @@
         ],
         "status": "included",
         "merge_sha": "499ff674b6c9763eb659febd5f5cb26cd127c512",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1450,7 +1450,7 @@
         ],
         "status": "included",
         "merge_sha": "e06f733fa6bd347e3e003a1e929dcd15f12e8431",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1529,7 +1529,7 @@
         ],
         "status": "included",
         "merge_sha": "6d6ba2ca1d7fd0afe14d02c6256a885ba11597d9",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1588,7 +1588,7 @@
         ],
         "status": "included",
         "merge_sha": "389d97d5bede3fc09d637349bc80166bfc5b291a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1649,7 +1649,7 @@
         ],
         "status": "included",
         "merge_sha": "051aea18367b6251b32948d3556bf991639e9490",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1734,7 +1734,7 @@
         ],
         "status": "included",
         "merge_sha": "cb399af9b0c5e373aa6e5410781c0440c32e77e8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1795,7 +1795,7 @@
         ],
         "status": "included",
         "merge_sha": "13eaca92f4e1908cca5528db1fe1d5df6d818b68",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1852,7 +1852,7 @@
         ],
         "status": "included",
         "merge_sha": "61976a0c580c931adf49cb9573e3ccd32aa2b782",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1909,7 +1909,7 @@
         ],
         "status": "included",
         "merge_sha": "f4f6cadc636249fcdcbae1da02e9b06d2a0586b2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -1966,7 +1966,7 @@
         ],
         "status": "included",
         "merge_sha": "f71f69388331942f17d86e21242876ffd36e83b7",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2041,7 +2041,7 @@
         ],
         "status": "included",
         "merge_sha": "a8aa7ed43477505eafc176b74512a5701de08f7c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2096,7 +2096,7 @@
         ],
         "status": "included",
         "merge_sha": "84d933f68246331958318036d56164962fa31048",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2169,7 +2169,7 @@
         ],
         "status": "included",
         "merge_sha": "e7ccf60e9a718b5a4fe2adb691e0e71f5dea8f1e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2241,7 +2241,7 @@
         ],
         "status": "included",
         "merge_sha": "6b5a7d6c88f55e59f5ace6d8a9d3f05384b83ced",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2298,7 +2298,7 @@
         ],
         "status": "unknown",
         "merge_sha": "a713a1e58533593df5e749824be0acc27e08e065",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2363,7 +2363,7 @@
         ],
         "status": "included",
         "merge_sha": "7ca68d7131f77f428356a1273ddc14827425cfe4",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2424,7 +2424,7 @@
         ],
         "status": "included",
         "merge_sha": "dcf7d005141fa7c7fb446c36f7ff44aacddc52b9",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2490,7 +2490,7 @@
         ],
         "status": "included",
         "merge_sha": "d860a29cad123e74688d4aa0ba88004c631de080",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -2545,7 +2545,7 @@
         ],
         "status": "included",
         "merge_sha": "9c9812730b8759f507f89e0da02c09243ee1cc30",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9227,7 +9227,7 @@
         ],
         "status": "included",
         "merge_sha": "3c9858fea57dbb949f8ff7f68a944e3fe23cef97",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9282,7 +9282,7 @@
         ],
         "status": "included",
         "merge_sha": "5c13650aeddfe3a6358a5ef33b4c40cac89c7a19",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9333,7 +9333,7 @@
         ],
         "status": "included",
         "merge_sha": "6b2e723db42a45b58c63f788e28c3bbdd033a2a3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9386,7 +9386,7 @@
         ],
         "status": "included",
         "merge_sha": "251ca2bb022eebcced3158ad4d742a4fc64444c0",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9437,7 +9437,7 @@
         ],
         "status": "included",
         "merge_sha": "741ace1248709a88b9424c4afad3f57f3fae4434",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9496,7 +9496,7 @@
         ],
         "status": "unknown",
         "merge_sha": "797b3bc0dc392629d27af872f125019727f87d04",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9555,7 +9555,7 @@
         ],
         "status": "unknown",
         "merge_sha": "b037e0929ba980e0fb6b4b3674211fd80c991262",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9614,7 +9614,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d8d83d572e76e20286850e2d8c1bff7dcf00ba79",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9665,7 +9665,7 @@
         ],
         "status": "included",
         "merge_sha": "c76611c3223dc2efcdcc90eeec60216bdd2d6c6c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9718,7 +9718,7 @@
         ],
         "status": "included",
         "merge_sha": "5416e231ec0d0b67ef77206373d6cbf61e6bb803",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9789,7 +9789,7 @@
         ],
         "status": "included",
         "merge_sha": "49a7167e4aa86aea1c816208bdd8bae9919c5b9d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9844,7 +9844,7 @@
         ],
         "status": "included",
         "merge_sha": "8e01dde4e49e757083a8e308536d7d17884fcf8c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9907,7 +9907,7 @@
         ],
         "status": "included",
         "merge_sha": "988a36408fef9c6dc17ad404c572780f17068617",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -9961,7 +9961,7 @@
         ],
         "status": "included",
         "merge_sha": "4ec87188c0e125f42ab5dc321f17bea14141b2ec",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10027,7 +10027,7 @@
         ],
         "status": "included",
         "merge_sha": "607486ea71f324a7978e24fd9f321a876a46cd19",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10076,7 +10076,7 @@
         ],
         "status": "included",
         "merge_sha": "15c1deebd4d43e5e29921ec4afcfb17c2ca03ac3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10133,7 +10133,7 @@
         ],
         "status": "included",
         "merge_sha": "c4c749b5b54d533a9c083a6dd4bf1a08118f0ca2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10204,7 +10204,7 @@
         ],
         "status": "included",
         "merge_sha": "6189ebc2de88655c533cdf3d7487a793f090ea2f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10263,7 +10263,7 @@
         ],
         "status": "included",
         "merge_sha": "77dd493ec0f4b1a6a17ed89acfc151c1adc6105d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10312,7 +10312,7 @@
         ],
         "status": "included",
         "merge_sha": "442e7f3bb2826cd609f1b12ac79c6cfc4f30803e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10370,7 +10370,7 @@
         ],
         "status": "included",
         "merge_sha": "a5b4c2d1779527a2c9bb85d1abdfcfeee4f733b4",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10426,7 +10426,7 @@
         ],
         "status": "included",
         "merge_sha": "cda962dbd9ab0f1cad64ebb89b4c1fdf43756bac",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10481,7 +10481,7 @@
         ],
         "status": "included",
         "merge_sha": "7f5b52cbf3827af99c609ff1ec67387f736741bf",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10566,7 +10566,7 @@
         ],
         "status": "included",
         "merge_sha": "92caa10cda6e672b898ee8004f1528540418d1ac",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10653,7 +10653,7 @@
         ],
         "status": "included",
         "merge_sha": "a2e23dd5c3c36f7813e2b14548686ce73cd7d200",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10724,7 +10724,7 @@
         ],
         "status": "included",
         "merge_sha": "f82a94253b1d5106b3d7c0304075080d0d4c70dd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10798,7 +10798,7 @@
         ],
         "status": "included",
         "merge_sha": "0c42768f8d4bf20e1937198c18c673941828215e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10847,7 +10847,7 @@
         ],
         "status": "included",
         "merge_sha": "9bd98c1b757e8194fc6d255c53a016a9d5e07c87",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10906,7 +10906,7 @@
         ],
         "status": "included",
         "merge_sha": "a3d2464fd05c433f0f736d8534042c530da6bc84",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -10957,7 +10957,7 @@
         ],
         "status": "included",
         "merge_sha": "e027030ca471dfe6ed7adb2c8bb0a015a5ab8657",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11009,7 +11009,7 @@
         ],
         "status": "included",
         "merge_sha": "1424d8808337674b6762d400c8f317d98169aac8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11056,7 +11056,7 @@
         ],
         "status": "unknown",
         "merge_sha": "4bd280db6979059acb262500eda6c071f31cdf55",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11107,7 +11107,7 @@
         ],
         "status": "included",
         "merge_sha": "1c62582c22c9f92bd66a530ad58fe9994bf8cf2a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11154,7 +11154,7 @@
         ],
         "status": "included",
         "merge_sha": "4e1d3db6f2c844893aceba630e3ff0b0e79b4fc3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11203,7 +11203,7 @@
         ],
         "status": "included",
         "merge_sha": "9cbe166e813dcb2cd72bb2f6279c1fcb1e2d9968",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11254,7 +11254,7 @@
         ],
         "status": "included",
         "merge_sha": "7f5d6c12dd0372c4437b5b932e5a788361c04ff5",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11313,7 +11313,7 @@
         ],
         "status": "included",
         "merge_sha": "d65973c041a1039cc48adf0cba05b4e3d146bac8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11362,7 +11362,7 @@
         ],
         "status": "included",
         "merge_sha": "c31b3419ddb7989d74ad992e531da74109b4cf8b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11413,7 +11413,7 @@
         ],
         "status": "included",
         "merge_sha": "0ab76799694b2ddf0e919522c8e948cc6b22a766",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11468,7 +11468,7 @@
         ],
         "status": "included",
         "merge_sha": "218f0897fab7a7ee5cc841df5f78566352212b66",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11519,7 +11519,7 @@
         ],
         "status": "included",
         "merge_sha": "35e3e5ad76ac6fe35bde7e8f750286c498469ecd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11570,7 +11570,7 @@
         ],
         "status": "included",
         "merge_sha": "5f063ae108e432802530198d5788fafb7a7f897c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11625,7 +11625,7 @@
         ],
         "status": "included",
         "merge_sha": "91128872c828078c1f44fb1c8f4f5907696b5311",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11680,7 +11680,7 @@
         ],
         "status": "included",
         "merge_sha": "6c81793807db3741be6867cfcb26c4c39a5dfbfc",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11776,7 +11776,7 @@
         ],
         "status": "unknown",
         "merge_sha": "7eea3654ad18b9363646e7bcdc6280dbd13ec795",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11848,7 +11848,7 @@
         ],
         "status": "included",
         "merge_sha": "205c08638f44ea476c43c30c2f1b7728189c91c8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11903,7 +11903,7 @@
         ],
         "status": "included",
         "merge_sha": "0cead08fe729cad8d1c65cfdb400953669d3b65e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -11969,7 +11969,7 @@
         ],
         "status": "included",
         "merge_sha": "5a26fb64fa7fa2476b5b96d7a213e00b9df9308e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12040,7 +12040,7 @@
         ],
         "status": "included",
         "merge_sha": "0339a850f8ba12b1b2a89b5dcff99d3fb1243d0f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12139,7 +12139,7 @@
         ],
         "status": "included",
         "merge_sha": "88845678d4184681a235eb0a0f713ce27f7d024b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12194,7 +12194,7 @@
         ],
         "status": "included",
         "merge_sha": "a1f406376c05dec7468e03fae0d6b1facae2a681",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12293,7 +12293,7 @@
         ],
         "status": "included",
         "merge_sha": "5cecc51f85dcace070f76c880550a7c8bb985aeb",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12344,7 +12344,7 @@
         ],
         "status": "included",
         "merge_sha": "fb4ff7d22e7cbe5efb809178f4f6cab8afbddc7e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12403,7 +12403,7 @@
         ],
         "status": "included",
         "merge_sha": "1d4983e3346ed8a58bb57768e1029f403fb27418",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12458,7 +12458,7 @@
         ],
         "status": "included",
         "merge_sha": "25b34718e9d0816e69a9f4385ea1c1ea57546df8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12507,7 +12507,7 @@
         ],
         "status": "included",
         "merge_sha": "46f112833bff2b1c3a1fcd9e8eca7ee6701803a3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12564,7 +12564,7 @@
         ],
         "status": "included",
         "merge_sha": "31647473d9e10e5fbc4a57cdcd42846d9b36d414",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12625,7 +12625,7 @@
         ],
         "status": "included",
         "merge_sha": "0960530cff2f9f0cce639dcf521020cd44a1ad7a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12695,7 +12695,7 @@
         ],
         "status": "included",
         "merge_sha": "588a91490b88f2fd4e775f2f18cd79c32e2c2eb8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12755,7 +12755,7 @@
         ],
         "status": "included",
         "merge_sha": "21fa8858139f90f8a246b8961bb333dc81ee37ea",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12818,7 +12818,7 @@
         ],
         "status": "included",
         "merge_sha": "be540eb209f0ecf4808b06eb62ed9e2473c87100",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12891,7 +12891,7 @@
         ],
         "status": "included",
         "merge_sha": "6c6df023adc18312aaeee4ef1558828636386ced",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -12974,7 +12974,7 @@
         ],
         "status": "included",
         "merge_sha": "6babdd7ad4e81f4d426b468a7228e3932ab26528",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13034,7 +13034,7 @@
         ],
         "status": "included",
         "merge_sha": "eca23131433a1a819cf22890ee02ab2a92c32301",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13095,7 +13095,7 @@
         ],
         "status": "included",
         "merge_sha": "795ffed374492564c3ef567d239624320694a8d6",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13167,7 +13167,7 @@
         ],
         "status": "included",
         "merge_sha": "bc32c76573402eaa681331c675c04c568adb06dd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13242,7 +13242,7 @@
         ],
         "status": "included",
         "merge_sha": "82c9b40bb2a5271f579517e1a9f3bb86851d6c61",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13295,7 +13295,7 @@
         ],
         "status": "included",
         "merge_sha": "ae295554cbc3f29f59f01feb1fcf5bf2a6e8845a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13346,7 +13346,7 @@
         ],
         "status": "included",
         "merge_sha": "5d60041f2952196af893bf57c805a4a78dfdf20d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13425,7 +13425,7 @@
         ],
         "status": "included",
         "merge_sha": "25f0ea38e2c71ef0044935527b88f83577cd8c40",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13486,7 +13486,7 @@
         ],
         "status": "included",
         "merge_sha": "8027a09a6ab4b8eca3c93fc83d8013ab1f83e634",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13557,7 +13557,7 @@
         ],
         "status": "included",
         "merge_sha": "89f07d1248587d667b59cfd7252f0efe48a1c923",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13604,7 +13604,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d147837f3366022a9b6bc1898d4fb3e706d6b8d8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13682,7 +13682,7 @@
         ],
         "status": "included",
         "merge_sha": "ebe51e0b42afd080cfd166433da9387c5c201687",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13739,7 +13739,7 @@
         ],
         "status": "included",
         "merge_sha": "b3febc7941271dcb62fd37f5c3319106cc7d11dd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13800,7 +13800,7 @@
         ],
         "status": "included",
         "merge_sha": "91ef42cb5cc075050758001ffd4c63bdf4caecf2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13865,7 +13865,7 @@
         ],
         "status": "included",
         "merge_sha": "4c91b8ddc9cb78381153e599bf3871b1055415ac",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13924,7 +13924,7 @@
         ],
         "status": "included",
         "merge_sha": "42a04d6e51a5ab0045a28001e64fd56edeb5a57e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -13998,7 +13998,7 @@
         ],
         "status": "included",
         "merge_sha": "0e5ddc82342ffd3b7ed9f4404c3f6175e2913439",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14063,7 +14063,7 @@
         ],
         "status": "included",
         "merge_sha": "c60b4c95400289ec733f0041677f485d83748475",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14118,7 +14118,7 @@
         ],
         "status": "included",
         "merge_sha": "c4b05ae472097efab05f6ec0861d6e80e43159f5",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14179,7 +14179,7 @@
         ],
         "status": "included",
         "merge_sha": "b809ec83f79abfbf0c9609ddf7a86ced21cfd81f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14266,7 +14266,7 @@
         ],
         "status": "included",
         "merge_sha": "765bdf2fc177fadb520552403ea30554f1f8cf64",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14363,7 +14363,7 @@
         ],
         "status": "included",
         "merge_sha": "aac72c4031d7cb525f23d3f9d24ca6dec066b8f8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14446,7 +14446,7 @@
         ],
         "status": "included",
         "merge_sha": "f5f7a3ce40beee8415dbdc35c3ef39c7df7cbe32",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14527,7 +14527,7 @@
         ],
         "status": "included",
         "merge_sha": "161646b074d2cdcc34186c012b83efc525301e75",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14593,7 +14593,7 @@
         ],
         "status": "included",
         "merge_sha": "aba9259b836894f74ba5f42833e76e5b1b9919c2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14672,7 +14672,7 @@
         ],
         "status": "included",
         "merge_sha": "e9830f5e299930450f0e472e45fd467fd524f531",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14808,7 +14808,7 @@
         ],
         "status": "included",
         "merge_sha": "f4c7e47bb0656d27c3e2db58c71682e9968911ef",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14901,7 +14901,7 @@
         ],
         "status": "included",
         "merge_sha": "7e2116c37ca44e3dd8b239c4c8ba6a25c2c73293",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -14992,7 +14992,7 @@
         ],
         "status": "included",
         "merge_sha": "b14d882ed127179e77c5b308e4ac2e219d9bab14",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -15058,7 +15058,7 @@
         ],
         "status": "included",
         "merge_sha": "1c2d11c9e36b020d61dcabd5f90639e638634147",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28301,7 +28301,7 @@
         ],
         "status": "unknown",
         "merge_sha": "b933784709d262c723f01fe0619d83a2d617c0e8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28371,7 +28371,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d73e85869a7d1d9055459a664d70322175bd56ba",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28420,7 +28420,7 @@
         ],
         "status": "unknown",
         "merge_sha": "9c14d18848605c4c2648c33ed1f40e770b26b2a1",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28469,7 +28469,7 @@
         ],
         "status": "unknown",
         "merge_sha": "4b6b5b45d50a28683f8e4b048f09fc2d5597d4ec",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28546,7 +28546,7 @@
         ],
         "status": "unknown",
         "merge_sha": "2d13249aecb664f042dcfb0191be2133441d2220",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28603,7 +28603,7 @@
         ],
         "status": "unknown",
         "merge_sha": "7604ddb4404bdd28d85f4d3f65fb21043449f1f8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28650,7 +28650,7 @@
         ],
         "status": "unknown",
         "merge_sha": "0db0255879e2cad745d61314659abca699a323bd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28736,7 +28736,7 @@
         ],
         "status": "included",
         "merge_sha": "cbb438e2261eb2b669ef08227920f0028253fa5f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28829,7 +28829,7 @@
         ],
         "status": "unknown",
         "merge_sha": "af43f321b0540e18a50af5c645e415dbc75eb163",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -28888,7 +28888,7 @@
         ],
         "status": "included",
         "merge_sha": "1a9411a36414c03d24809fe53804411b98af2c79",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29009,7 +29009,7 @@
         ],
         "status": "included",
         "merge_sha": "6632ee3f768abadf73205ba504edac7588a8bce1",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29060,7 +29060,7 @@
         ],
         "status": "included",
         "merge_sha": "ae595bca73449efb06533ecf950fc2191572f3e7",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29125,7 +29125,7 @@
         ],
         "status": "included",
         "merge_sha": "0445d03caebd2bfeb28202920dca84b544e62a4a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29218,7 +29218,7 @@
         ],
         "status": "unknown",
         "merge_sha": "e4fa98f696324edc0edca1962f5f23a1510a48c6",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29277,7 +29277,7 @@
         ],
         "status": "unknown",
         "merge_sha": "c50c72ffab67e751e04071765a9baf42eb05ffbb",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29336,7 +29336,7 @@
         ],
         "status": "unknown",
         "merge_sha": "8b9ff64a2e6659dcd16a9160fe4c9c84f3a93f59",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29389,7 +29389,7 @@
         ],
         "status": "unknown",
         "merge_sha": "e60ae8332abadca5b2bf41ae9e1e8e84cbc3d18d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -29442,7 +29442,7 @@
         ],
         "status": "unknown",
         "merge_sha": "24214311822c34376a4535d4c221b8b89fed2b11",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32032,7 +32032,7 @@
         ],
         "status": "included",
         "merge_sha": "db4bd949ffca5ec6bc09927326008307bf3a134b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32083,7 +32083,7 @@
         ],
         "status": "included",
         "merge_sha": "611e683334763653b0e8c08bec760298b72c40b2",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32176,7 +32176,7 @@
         ],
         "status": "unknown",
         "merge_sha": "70e6b053e8813da40e08613c2cf7186307ce1024",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32271,7 +32271,7 @@
         ],
         "status": "included",
         "merge_sha": "017405c645b69a2626c397f8221b74ca4f7ef08b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32330,7 +32330,7 @@
         ],
         "status": "included",
         "merge_sha": "36357ece7d938ebff936eb676c6d8e8954e83e7c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32394,7 +32394,7 @@
         ],
         "status": "unknown",
         "merge_sha": "8d514ed3f566a732f15f60ff3aa9c4faeb0262c9",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32451,7 +32451,7 @@
         ],
         "status": "included",
         "merge_sha": "4d47a6143ac616c77ab5b178a89a6f9aa3da8b82",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32514,7 +32514,7 @@
         ],
         "status": "included",
         "merge_sha": "c7aaf34c5207829c1fff0b138e596003d1815821",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32569,7 +32569,7 @@
         ],
         "status": "included",
         "merge_sha": "4e4ddfa08d7efd6c067b53f0a46e867d84c8c9d1",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32620,7 +32620,7 @@
         ],
         "status": "included",
         "merge_sha": "7cc5e6923657883611adb068f1e3722db241f27a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32713,7 +32713,7 @@
         ],
         "status": "unknown",
         "merge_sha": "340de6b910f00d3f417059524bb4a9974012aa65",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32766,7 +32766,7 @@
         ],
         "status": "included",
         "merge_sha": "2c74c76a16270f49deab085c9a44411cf70a2606",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32831,7 +32831,7 @@
         ],
         "status": "included",
         "merge_sha": "22b418d7c92612fdbe1f9404931388422b9021e1",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32880,7 +32880,7 @@
         ],
         "status": "included",
         "merge_sha": "799aebef7e5ee84bb0583a48a8447320d9420b2c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32927,7 +32927,7 @@
         ],
         "status": "included",
         "merge_sha": "427385ec9bdc170781e72f933da1a8e1456ff2e3",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -32986,7 +32986,7 @@
         ],
         "status": "included",
         "merge_sha": "d02c08640d8c069a3b1c0b7cb66fc0c83b22d58c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33043,7 +33043,7 @@
         ],
         "status": "included",
         "merge_sha": "ca65a6d560d7ed781b849f172ce2e16e740088de",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33102,7 +33102,7 @@
         ],
         "status": "included",
         "merge_sha": "eb90014f80787d41ccebc8d201e005e5d5c368ee",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33157,7 +33157,7 @@
         ],
         "status": "included",
         "merge_sha": "36da1b5fa71d03d5fd71a264c688008625a95607",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33208,7 +33208,7 @@
         ],
         "status": "included",
         "merge_sha": "2108781ecb69324bd54d2cbfa9f25ca759c3d3f6",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33257,7 +33257,7 @@
         ],
         "status": "included",
         "merge_sha": "5b4714e8cd4077b9e3897c29fb4f585f3870cbf7",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33318,7 +33318,7 @@
         ],
         "status": "included",
         "merge_sha": "966dd64b6133b47f8c9ac7ca6f7ceaf43add1847",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33369,7 +33369,7 @@
         ],
         "status": "included",
         "merge_sha": "3fc377d17b21a4f3819ff3128bee6a57e6b58120",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33420,7 +33420,7 @@
         ],
         "status": "included",
         "merge_sha": "1fb62352a4098f59c43f0271b64069cbecdc0445",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33477,7 +33477,7 @@
         ],
         "status": "included",
         "merge_sha": "6e813d66a56b6e6d204622a90cd6516b20e22592",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33528,7 +33528,7 @@
         ],
         "status": "included",
         "merge_sha": "a6039e6af8a0901c42fa6caac5947911af70fb45",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33577,7 +33577,7 @@
         ],
         "status": "included",
         "merge_sha": "290bee8c4530fd13766ecb0a360d77b6843a1c06",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33630,7 +33630,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d61a3d693256703ef9765605076ba014d34830bf",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33683,7 +33683,7 @@
         ],
         "status": "unknown",
         "merge_sha": "a2b06871f8fbc0f31024fd9f9d0288490508725d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33738,7 +33738,7 @@
         ],
         "status": "included",
         "merge_sha": "6312dbb6c40a11f0b7623e49d768e77ee04a2692",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33794,7 +33794,7 @@
         ],
         "status": "included",
         "merge_sha": "aa31f7168f847a53dfe04442e0474c7f80f15dd8",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33859,7 +33859,7 @@
         ],
         "status": "included",
         "merge_sha": "f3c3e65ae3541c0c918c25f0abc0ea5066d0e378",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33910,7 +33910,7 @@
         ],
         "status": "included",
         "merge_sha": "7dcb96d6bab569f469dac739dc3c73e8db07eb0b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -33969,7 +33969,7 @@
         ],
         "status": "unknown",
         "merge_sha": "4e2f410e3051806917316b60724239da8d4d1ad5",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34030,7 +34030,7 @@
         ],
         "status": "unknown",
         "merge_sha": "ba37e7adfb9603c79d7fe5efbc93737c12592447",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34091,7 +34091,7 @@
         ],
         "status": "unknown",
         "merge_sha": "c9bf7b0a72eae3928a9796cda5959137d73a4608",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34150,7 +34150,7 @@
         ],
         "status": "included",
         "merge_sha": "b261a3a90c0fe4c184a26a83a189d3884ddd147a",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34219,7 +34219,7 @@
         ],
         "status": "included",
         "merge_sha": "69f17510715bc056bc33f79d713b193dd0a487ad",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34276,7 +34276,7 @@
         ],
         "status": "included",
         "merge_sha": "c36253bfde9c454e3a200e641348e46e19d0db32",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34333,7 +34333,7 @@
         ],
         "status": "included",
         "merge_sha": "23bcd06e6bd4b1c41300f52bfdef8c783a1b9344",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34420,7 +34420,7 @@
         ],
         "status": "included",
         "merge_sha": "774c35867d614724c7c7e19aa4914a2a3570b591",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -34473,7 +34473,7 @@
         ],
         "status": "included",
         "merge_sha": "4a3842dc4b0c6150bd776909fd081fb82051853e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -41696,7 +41696,7 @@
         ],
         "status": "included",
         "merge_sha": "f85c4fb877528d9bb70a83fddd74e02541c8e977",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -41767,7 +41767,7 @@
         ],
         "status": "included",
         "merge_sha": "a9c7f438cc14e6a66dc2b7360d41ff015bba044e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -41824,7 +41824,7 @@
         ],
         "status": "included",
         "merge_sha": "ecf9b59c5e85032d975d0ad6945916e8daa47d78",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -41914,7 +41914,7 @@
         ],
         "status": "included",
         "merge_sha": "107a9fa5d57f919a1df1d419c9fb9253f33dd187",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -41985,7 +41985,7 @@
         ],
         "status": "included",
         "merge_sha": "64651ef4a751f5a03fa12e99bae9930bcdd21531",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42043,7 +42043,7 @@
         ],
         "status": "included",
         "merge_sha": "4d7488b9227de093db519cba8d0960fa9878667d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42183,7 +42183,7 @@
         ],
         "status": "included",
         "merge_sha": "f896e4b6bf00a928888589cb32712c0abd7fc146",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42267,7 +42267,7 @@
         ],
         "status": "included",
         "merge_sha": "7acf09ce2576dd62b949b43ca0edcfe20d66f236",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42314,7 +42314,7 @@
         ],
         "status": "unknown",
         "merge_sha": "dd0f5678c276a54c287e2fa8e55e601ec4ec9c1b",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42373,7 +42373,7 @@
         ],
         "status": "included",
         "merge_sha": "f1c2e1bb2c5902473330362e4b8523abd8ba5332",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42468,7 +42468,7 @@
         ],
         "status": "included",
         "merge_sha": "d0ac4d9fc203e11fa5d057f8fb8d353ca917b0bd",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42535,7 +42535,7 @@
         ],
         "status": "included",
         "merge_sha": "69350840a3b26d07eb469660226fe1418245ab99",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42592,7 +42592,7 @@
         ],
         "status": "included",
         "merge_sha": "a112365133a389d3334ac7eeec1f5da9b9092240",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42663,7 +42663,7 @@
         ],
         "status": "included",
         "merge_sha": "37836d87bf8e2062352f81ee205c5a4e782d0892",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42718,7 +42718,7 @@
         ],
         "status": "included",
         "merge_sha": "1a39c29fce0042b5dc048885461314b87a28318e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42792,7 +42792,7 @@
         ],
         "status": "included",
         "merge_sha": "1394ae6b97471fb41a2315d31fd7883a5518cd77",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42849,7 +42849,7 @@
         ],
         "status": "included",
         "merge_sha": "2b3460f4c3cf4f1333cdf603ae0a65f6366fbe96",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42896,7 +42896,7 @@
         ],
         "status": "unknown",
         "merge_sha": "82df104fb3af7d5f9e678ccecb37d67f44ac6165",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42943,7 +42943,7 @@
         ],
         "status": "unknown",
         "merge_sha": "8508d0c0a8cb34b6a5c76fe4e9c49722911a8ceb",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -42990,7 +42990,7 @@
         ],
         "status": "unknown",
         "merge_sha": "6cd5062041f376f8f724c252560dcc4285fc1058",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43047,7 +43047,7 @@
         ],
         "status": "included",
         "merge_sha": "9aeda47aef33e0051686e1e96f7d7360909f209c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43119,7 +43119,7 @@
         ],
         "status": "included",
         "merge_sha": "db01beccb5aab3f70110c507293716223066a844",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43190,7 +43190,7 @@
         ],
         "status": "included",
         "merge_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43285,7 +43285,7 @@
         ],
         "status": "included",
         "merge_sha": "17b4cb7a51949cc768dfa87e64860fb7b45f7b9f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43367,7 +43367,7 @@
         ],
         "status": "included",
         "merge_sha": "ee25995be5f9d5f712f1fcb3168f6631484f5622",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43439,7 +43439,7 @@
         ],
         "status": "included",
         "merge_sha": "b8ebe660fe0b4ec906e9d9def43569640346358f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43513,7 +43513,7 @@
         ],
         "status": "included",
         "merge_sha": "21f65e0a39c13afbe54ac3ee1474553ee98d3c88",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43576,7 +43576,7 @@
         ],
         "status": "included",
         "merge_sha": "fa51415fea39df85fb56937ed721badb5718a3a9",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43679,7 +43679,7 @@
         ],
         "status": "included",
         "merge_sha": "f9a244ca9f13b4b56c97b121a82ec443380a2b49",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43748,7 +43748,7 @@
         ],
         "status": "included",
         "merge_sha": "cb8b2895c19ab7cceb793989dd2b90f93a75f267",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43816,7 +43816,7 @@
         ],
         "status": "included",
         "merge_sha": "97084743fee1c37318fe9460eba3db07ae9828d4",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43873,7 +43873,7 @@
         ],
         "status": "included",
         "merge_sha": "b00ce9843fe1fa57f70e6f37530ece77d9f05553",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -43948,7 +43948,7 @@
         ],
         "status": "included",
         "merge_sha": "fda188b85097b23175bb9c1192c0fc9d34467ad7",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44005,7 +44005,7 @@
         ],
         "status": "included",
         "merge_sha": "93876d4f33aedfc0e8ff61bb0ccdd744a6d1da4f",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44066,7 +44066,7 @@
         ],
         "status": "included",
         "merge_sha": "ee252c047bd63519ae90ea1c3426d9d181aa53fe",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44128,7 +44128,7 @@
         ],
         "status": "included",
         "merge_sha": "0343066c51999b149b0687f00e737ac832818b9e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44185,7 +44185,7 @@
         ],
         "status": "included",
         "merge_sha": "fbdcf8a46a04ae26800921c032cf1f4d72eb54e5",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44257,7 +44257,7 @@
         ],
         "status": "included",
         "merge_sha": "871ce37de2bfb68c8497e4dc48e336fdda89fa9c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44331,7 +44331,7 @@
         ],
         "status": "included",
         "merge_sha": "7478c53953021540ee7fbe5e3fec1037900a4b67",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44388,7 +44388,7 @@
         ],
         "status": "included",
         "merge_sha": "a9f1d9681426f342fbe03fa85e8aed6dcbfe8b2d",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44457,7 +44457,7 @@
         ],
         "status": "included",
         "merge_sha": "8416af8613a48f2a4e024e9906a838b34eb50b75",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44487,9 +44487,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,43004,null,\"bump axios (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42997 fix https://github.com/brave/brave-browser/issues/63146 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
+      "classification_input_hash": "[5,43004,\"2705caf11f64502fde0574fcf9e7700932846850\",\"bump axios (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42997 fix https://github.com/brave/brave-browser/issues/63146 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
       "first_seen_at": "2026-12-25T21:12:40.956Z",
-      "last_scanned_at": "2026-12-25T21:12:40.956Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
         "version": "v1.104.28",
         "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
@@ -44504,7 +44504,7 @@
         ],
         "status": "unknown",
         "merge_sha": "2705caf11f64502fde0574fcf9e7700932846850",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44534,9 +44534,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,43003,null,\"bump axios (uplift to 1.103.x)\",[],\"1.103.x - Beta\",\"Uplift of #42997 fix https://github.com/brave/brave-browser/issues/63146 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
+      "classification_input_hash": "[5,43003,\"2631ca03a9be93f2a17ffa2292e45fe734e168ce\",\"bump axios (uplift to 1.103.x)\",[],\"1.103.x - Beta\",\"Uplift of #42997 fix https://github.com/brave/brave-browser/issues/63146 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
       "first_seen_at": "2026-12-25T21:12:40.956Z",
-      "last_scanned_at": "2026-12-25T21:12:40.956Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
         "version": "v1.104.28",
         "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
@@ -44551,7 +44551,7 @@
         ],
         "status": "unknown",
         "merge_sha": "2631ca03a9be93f2a17ffa2292e45fe734e168ce",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44581,9 +44581,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,42975,null,\"override es-toolkit (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42963 fix https://github.com/brave/brave-browser/issues/63110 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
+      "classification_input_hash": "[5,42975,\"f5f9bc79c8e18a48527248d9bbabafac3e6cb81e\",\"override es-toolkit (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42963 fix https://github.com/brave/brave-browser/issues/63110 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
       "first_seen_at": "2026-12-25T21:12:40.956Z",
-      "last_scanned_at": "2026-12-25T21:12:40.956Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
         "version": "v1.104.28",
         "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
@@ -44598,7 +44598,7 @@
         ],
         "status": "unknown",
         "merge_sha": "f5f9bc79c8e18a48527248d9bbabafac3e6cb81e",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44628,9 +44628,9 @@
       "is_feature": false,
       "confidence": 0.42,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,42974,null,\"override es-toolkit (uplift to 1.103.x)\",[],\"1.103.x - Beta\",\"Uplift of #42963 fix https://github.com/brave/brave-browser/issues/63110 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
+      "classification_input_hash": "[5,42974,\"f97f7543f9fe3e02364d91b087c38aa4c70dad83\",\"override es-toolkit (uplift to 1.103.x)\",[],\"1.103.x - Beta\",\"Uplift of #42963 fix https://github.com/brave/brave-browser/issues/63110 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR milestone...\",\"\",[],null,\"uplift\",false]",
       "first_seen_at": "2026-12-25T21:12:40.956Z",
-      "last_scanned_at": "2026-12-25T21:12:40.956Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
         "version": "v1.104.28",
         "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
@@ -44645,7 +44645,7 @@
         ],
         "status": "unknown",
         "merge_sha": "f97f7543f9fe3e02364d91b087c38aa4c70dad83",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44715,7 +44715,7 @@
         ],
         "status": "included",
         "merge_sha": "3a48204551018acfb6ec40825d3e0e0b597e025c",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     },
     {
@@ -44800,59 +44800,107 @@
         ],
         "status": "included",
         "merge_sha": "ea6d4a2d9991c5324e18e9edc3e387f61fb64f02",
-        "checked_at": "2026-12-25T21:12:42.109Z"
+        "checked_at": "2026-12-26T19:59:29.460Z"
+      }
+    },
+    {
+      "pr_number": 42984,
+      "title": "[iOS] Re-import legacy quick search prefs on upgrade (uplift to 1.102.x)",
+      "author": "brave-builds",
+      "merged_at": "2026-12-25",
+      "merged_at_full": "2026-12-25T22:21:32.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2026-12-25T22:21:35.000Z",
+      "base_branch": "1.102.x",
+      "merge_commit_sha": "a2200ca35d581ccf4aa7c6ae270e158b553f6bdd",
+      "url": "https://github.com/brave/brave-core/pull/42984",
+      "labels": [],
+      "milestone": "1.102.x - Release",
+      "body_excerpt": "Uplift of #42961 Resolves https://github.com/brave/brave-browser/issues/63105 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR mile...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42984",
+      "file_evidence_complete": false,
+      "files_truncated": false,
+      "changed_files_count": null,
+      "observed_files_count": 0,
+      "key_paths": [],
+      "file_paths": [],
+      "category": "Other",
+      "impact": "low",
+      "summary": "Re-import legacy quick search prefs on upgrade (uplift to 1.102.x).",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[5,42984,null,\"[iOS] Re-import legacy quick search prefs on upgrade (uplift to 1.102.x)\",[],\"1.102.x - Release\",\"Uplift of #42961 Resolves https://github.com/brave/brave-browser/issues/63105 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR mile...\",\"\",[],null,\"uplift\",false]",
+      "first_seen_at": "2026-12-26T19:59:28.662Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
+      "build_evidence": {
+        "version": "v1.104.28",
+        "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
+        "browser_sha": "b20f4b375165c28443b069218658299dc5790e64",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.28",
+        "published_at": "2026-12-25T17:16:56Z",
+        "release_platforms": [
+          "Android",
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "status": "unknown",
+        "merge_sha": "a2200ca35d581ccf4aa7c6ae270e158b553f6bdd",
+        "checked_at": "2026-12-26T19:59:29.460Z"
+      }
+    },
+    {
+      "pr_number": 42983,
+      "title": "[iOS] Re-import legacy quick search prefs on upgrade (uplift to 1.103.x)",
+      "author": "brave-builds",
+      "merged_at": "2026-12-25",
+      "merged_at_full": "2026-12-25T22:21:29.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2026-12-25T22:21:31.000Z",
+      "base_branch": "1.103.x",
+      "merge_commit_sha": "ee871d9ffe8fe69a0701c20cdfdccefbdefe870e",
+      "url": "https://github.com/brave/brave-core/pull/42983",
+      "labels": [],
+      "milestone": "1.103.x - Beta",
+      "body_excerpt": "Uplift of #42961 Resolves https://github.com/brave/brave-browser/issues/63105 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR mile...",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/42983",
+      "file_evidence_complete": false,
+      "files_truncated": false,
+      "changed_files_count": null,
+      "observed_files_count": 0,
+      "key_paths": [],
+      "file_paths": [],
+      "category": "Other",
+      "impact": "low",
+      "summary": "Re-import legacy quick search prefs on upgrade (uplift to 1.103.x).",
+      "is_feature": false,
+      "confidence": 0.42,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[5,42983,null,\"[iOS] Re-import legacy quick search prefs on upgrade (uplift to 1.103.x)\",[],\"1.103.x - Beta\",\"Uplift of #42961 Resolves https://github.com/brave/brave-browser/issues/63105 Pre-approval checklist: You have tested your change on Nightly. This contains text which needs to be translated. There are more than 7 days before the release. I've notified folks in #l10n on Slack that translations are needed. The PR mile...\",\"\",[],null,\"uplift\",false]",
+      "first_seen_at": "2026-12-26T19:59:28.662Z",
+      "last_scanned_at": "2026-12-26T19:59:28.662Z",
+      "build_evidence": {
+        "version": "v1.104.28",
+        "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
+        "browser_sha": "b20f4b375165c28443b069218658299dc5790e64",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.28",
+        "published_at": "2026-12-25T17:16:56Z",
+        "release_platforms": [
+          "Android",
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "status": "unknown",
+        "merge_sha": "ee871d9ffe8fe69a0701c20cdfdccefbdefe870e",
+        "checked_at": "2026-12-26T19:59:29.460Z"
       }
     }
   ],
   "pending_enrichment_pr_numbers": [],
   "pending_enrichment_since": {},
   "scan_history": [
-    {
-      "id": "2026-11-24T02:49:36.692Z",
-      "scanned_at": "2026-11-24T02:49:36.692Z",
-      "total_results": 38,
-      "new_pr_numbers": [
-        40147,
-        41118,
-        41766,
-        41767,
-        41768,
-        41901,
-        41953,
-        41957,
-        41958,
-        41963,
-        41973,
-        41975,
-        41976,
-        41979,
-        41982,
-        41983,
-        41986,
-        41997,
-        41864,
-        41999,
-        41933,
-        41984,
-        41964,
-        41918,
-        41919,
-        41962,
-        41970,
-        40717,
-        41761,
-        41764,
-        41771,
-        41869,
-        41880,
-        41971,
-        41080,
-        41941,
-        41966,
-        41878
-      ],
-      "updated_pr_numbers": []
-    },
     {
       "id": "2026-11-25T00:29:35.737Z",
       "scanned_at": "2026-11-25T00:29:35.737Z",
@@ -45986,25 +46034,38 @@
         42993,
         42997
       ]
+    },
+    {
+      "id": "2026-12-26T19:59:28.662Z",
+      "scanned_at": "2026-12-26T19:59:28.662Z",
+      "total_results": 6,
+      "new_pr_numbers": [
+        42984,
+        42983
+      ],
+      "updated_pr_numbers": [
+        43004,
+        43003,
+        42975,
+        42974
+      ]
     }
   ],
   "last_run": {
-    "scan_at": "2026-12-25T21:12:40.956Z",
-    "merged_since": "2026-12-24T15:11:38.661Z",
-    "incoming_count": 8,
-    "total_cached_records": 818,
-    "total_results": 8,
+    "scan_at": "2026-12-26T19:59:28.662Z",
+    "merged_since": "2026-12-25T15:12:40.956Z",
+    "incoming_count": 6,
+    "total_cached_records": 820,
+    "total_results": 6,
     "new_pr_numbers": [
+      42984,
+      42983
+    ],
+    "updated_pr_numbers": [
       43004,
       43003,
       42975,
-      42974,
-      42955,
-      42867
-    ],
-    "updated_pr_numbers": [
-      42993,
-      42997
+      42974
     ],
     "checkpoint_safe": true,
     "checkpoint_advanced": true,
@@ -46014,13 +46075,13 @@
   },
   "upstream_report": {
     "schema": 2,
-    "batch_id": "brave/brave-core:v1:2026-12-12T00:00:00.000Z..2026-12-25T21:12:40.956Z",
+    "batch_id": "brave/brave-core:v1:2026-12-13T00:00:00.000Z..2026-12-26T19:59:28.662Z",
     "version": "v1.104.28",
     "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
     "browser_sha": "b20f4b375165c28443b069218658299dc5790e64",
-    "run_id": "51848728544",
+    "run_id": "52000708622",
     "attempt": "1",
-    "checked_at": "2026-12-25T21:14:06.652Z",
+    "checked_at": "2026-12-26T20:00:57.502Z",
     "results": [
       {
         "pr": 42997,
@@ -51169,42 +51230,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42653,
-        "merge": "1a0bbcd3564ea8519f850c5ad41c664725ce679e",
-        "head": "5c465ffd43886c4215eb1e3b0ca282857439fcc0",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "components/brave_account/flows/cancel_verification.cc",
-            "status": "same",
-            "mergeBlob": "6f55df980253c9b5bdb29b4dffed654c35e8d2d7",
-            "tagBlob": "6f55df980253c9b5bdb29b4dffed654c35e8d2d7"
-          },
-          {
-            "path": "components/brave_account/flows/change_password.cc",
-            "status": "edited",
-            "mergeBlob": "40b540daaec73bde9d1983da1f4c7c3c0e66a24e",
-            "tagBlob": "76d851fc4b7722a8b989f56f5413684d7599752c"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42652,
         "merge": "4a3842dc4b0c6150bd776909fd081fb82051853e",
         "head": "cc66fcb1a2bf27067b8a9ecf9de52097ebb31576",
@@ -51718,42 +51743,6 @@
             "status": "same",
             "mergeBlob": "2b22c689be3cd907d533bb38899130fbfeb19347",
             "tagBlob": "2b22c689be3cd907d533bb38899130fbfeb19347"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42583,
-        "merge": "efa48a1552755a51b588b9a42998efad685f8d4f",
-        "head": "f224ebb92fb4b2663461005333d70554c72eb421",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 0,
-        "compared": 0,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "components/brave_account/brave_account_service.cc",
-            "status": "same",
-            "mergeBlob": "2b36f565c6f94d8a9f03de99865f2df1d42301a7",
-            "tagBlob": "2b36f565c6f94d8a9f03de99865f2df1d42301a7"
-          },
-          {
-            "path": "components/brave_account/initializing_state.cc",
-            "status": "same",
-            "mergeBlob": "9da21ffac34faa9d2b426d5a8f618ed10bcbd832",
-            "tagBlob": "9da21ffac34faa9d2b426d5a8f618ed10bcbd832"
           }
         ],
         "dataChecks": [],
@@ -52414,42 +52403,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42184,
-        "merge": "c6d883b7d2c8514a7fa85d1952a0330eeb3985f1",
-        "head": "6c5ba49cd0022b7160fcda810a20b2b9d2863cfa",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "DEPS",
-            "status": "edited",
-            "mergeBlob": "cdbb3763c3e4bf6fb0cd10e3b1024924694b87d1",
-            "tagBlob": "f34cefbaa68394c2cf87d538384b98c07187ef30"
-          },
-          {
-            "path": "agents/skills/setup.py",
-            "status": "same",
-            "mergeBlob": "c4664fa811da0bad811a8fc02f8ebb3c20fcbb11",
-            "tagBlob": "c4664fa811da0bad811a8fc02f8ebb3c20fcbb11"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42143,
         "merge": "13eaca92f4e1908cca5528db1fe1d5df6d818b68",
         "head": "350e6d37599c564d45bffefcc7c373ecd98d302c",
@@ -52995,123 +52948,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42128,
-        "merge": "4760e2af3dc2b57220bb21f70fa26e9973aa71d5",
-        "head": "5a008d45ba3038d46acdcb84ab63137ed2b33219",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 45,
-        "examples": [
-          "BraveAdsOrderExtractionPatternsJsonReaderTest.ReadsOrderExtractionConfigurationFromResource",
-          "BraveAdsOrderExtractionPatternsJsonReaderTest.ReadsEmptyPatternsWhenIdAndValueAreMissing"
-        ],
-        "sources": [
-          {
-            "path": "components/brave_ads/core/internal/creatives/conversions/order/order_extraction_patterns_json_reader.cc",
-            "status": "same",
-            "mergeBlob": "3b9a525e97ef83999a493e70b86fb0a2f6b4c2e1",
-            "tagBlob": "3b9a525e97ef83999a493e70b86fb0a2f6b4c2e1"
-          },
-          {
-            "path": "components/brave_ads/core/internal/creatives/conversions/order/order_extraction_patterns_json_reader_util.cc",
-            "status": "same",
-            "mergeBlob": "79b3b3c6591c49c9ed03a14ad7da4a0702727339",
-            "tagBlob": "79b3b3c6591c49c9ed03a14ad7da4a0702727339"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42127,
-        "merge": "4280a7c218efd72eb03b41309fa280f3548f9761",
-        "head": "dcc4f5ca1ec8de5a1a1f8a5ea889a8161ab321d6",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 3,
-        "examples": [
-          "BraveAdsAdsServiceImplTest.DoesNotRegisterSponsoredContentComponentWhenNeitherAdUnitIsEnabled",
-          "BraveAdsAdsServiceImplTest.RegistersSponsoredContentComponentWhenSponsoredAdsBecomeEnabledWhileRunning"
-        ],
-        "sources": [
-          {
-            "path": "browser/brave_ads/ads_service_factory.cc",
-            "status": "same",
-            "mergeBlob": "03155cfdb863a848e61f26aeb0e597fea588fe06",
-            "tagBlob": "03155cfdb863a848e61f26aeb0e597fea588fe06"
-          },
-          {
-            "path": "components/brave_ads/browser/ads_service_impl.cc",
-            "status": "edited",
-            "mergeBlob": "eb3ef395b328aebc37901cc9c75b18ef80d64ac4",
-            "tagBlob": "f62f20cc5b94cc15492b91ef221353138a06aa13"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42126,
-        "merge": "990a2622ab6b603f9631ee35e6263e39144667f6",
-        "head": "749eaf97f641fee27698deb126430f20af2d8300",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 15,
-        "examples": [
-          "BraveAdsCreativeSearchResultAdMojomWebPageEntitiesExtractorTest.DoesNotExtractForUnsupportedWebPageEntityType",
-          "BraveAdsCreativeSearchResultAdMojomWebPageEntitiesExtractorTest.DoesNotExtractForEmptyWebPageEntityProperties"
-        ],
-        "sources": [
-          {
-            "path": "browser/brave_ads/creatives/search_result_ad/creative_search_result_ad_tab_helper.cc",
-            "status": "same",
-            "mergeBlob": "478d1ad8e0c53eb01a08890510a1c2e7eeb0f5b1",
-            "tagBlob": "478d1ad8e0c53eb01a08890510a1c2e7eeb0f5b1"
-          },
-          {
-            "path": "components/brave_ads/content/browser/creatives/search_result_ad/creative_search_result_ad_handler.cc",
-            "status": "same",
-            "mergeBlob": "55875267d8ccb22a96c0b54f8e20f1c93fa0ca66",
-            "tagBlob": "55875267d8ccb22a96c0b54f8e20f1c93fa0ca66"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 41994,
         "merge": "5cecc51f85dcace070f76c880550a7c8bb985aeb",
         "head": "4e308e8d8b48578f798310d245aff1fb7ced4d5e",
@@ -53343,48 +53179,6 @@
         ]
       },
       {
-        "pr": 41484,
-        "merge": "d4a71233b5139f09d893ba504a1bd7a625d7a230",
-        "head": "587daa9c57c15373f8a06b4f8296f8c0cad98e95",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 5,
-        "compared": 5,
-        "matched": 2,
-        "added": 4,
-        "examples": [
-          "starts visible when the page is visible",
-          "starts hidden when the page is hidden"
-        ],
-        "sources": [
-          {
-            "path": "components/ai_chat/core/browser/ai_chat_service.cc",
-            "status": "same",
-            "mergeBlob": "ac90fa717755a58be6f4f38a01067ffb6eaa487e",
-            "tagBlob": "ac90fa717755a58be6f4f38a01067ffb6eaa487e"
-          },
-          {
-            "path": "components/ai_chat/core/browser/conversation_handler.cc",
-            "status": "edited",
-            "mergeBlob": "1acc20056d93a1debcb30364b1e5f746699cd7f2",
-            "tagBlob": "b9d70049204d618158f73fc9304db0354364bb8f"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 5,
-        "retainedExamples": [
-          "AIChatGenerationStatusBrowserTest.HiddenFullPageDoesNotViewConversation",
-          "AIChatGenerationStatusBrowserTest.HiddenSidePanelDoesNotViewConversation"
-        ]
-      },
-      {
         "pr": 41250,
         "merge": "5f063ae108e432802530198d5788fafb7a7f897c",
         "head": "ef4b9917dd17811d861711981bd23c4f303ac07d",
@@ -53599,22 +53393,14 @@
   },
   "portable_report": {
     "schema": 3,
-    "batch_id": "brave/brave-core:v1:2026-12-12T00:00:00.000Z..2026-12-25T21:12:40.956Z",
+    "batch_id": "brave/brave-core:v1:2026-12-13T00:00:00.000Z..2026-12-26T19:59:28.662Z",
     "version": "v1.104.28",
     "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
     "browser_sha": "b20f4b375165c28443b069218658299dc5790e64",
-    "run_id": "51848728544",
+    "run_id": "52000708622",
     "attempt": "1",
-    "checked_at": "2026-12-25T21:14:57.852Z",
+    "checked_at": "2026-12-26T20:01:50.298Z",
     "results": [
-      {
-        "pr_number": 41484,
-        "merge_sha": "d4a71233b5139f09d893ba504a1bd7a625d7a230",
-        "suite": "leo-visibility",
-        "total": 4,
-        "passed": 4,
-        "status": "passed"
-      },
       {
         "pr_number": 41530,
         "merge_sha": "6c81793807db3741be6867cfcb26c4c39a5dfbfc",
@@ -54239,14 +54025,14 @@
     "version": "v1.104.28",
     "tag_sha": "ae3cd857c10bb0a07832a335217738b8df912dbd",
     "browser_sha": "b20f4b375165c28443b069218658299dc5790e64",
-    "batch_id": "brave/brave-core:v1:2026-12-12T00:00:00.000Z..2026-12-25T21:12:40.956Z",
+    "batch_id": "brave/brave-core:v1:2026-12-13T00:00:00.000Z..2026-12-26T19:59:28.662Z",
     "platform": "Linux",
     "arch": "x64",
     "profile": "fresh-en-US",
-    "run_id": "51848728544",
+    "run_id": "52000708622",
     "attempt": "1",
     "sha256": "7d414d134bc18cb44936277708311e949dedfda548df65fb40ba072cb5b91d01",
-    "checked_at": "2026-12-25T21:25:43.741Z",
+    "checked_at": "2026-12-26T20:11:35.657Z",
     "results": [
       {
         "id": "welcome",
