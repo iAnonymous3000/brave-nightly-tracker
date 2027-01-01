@@ -2,8 +2,8 @@
   "schema_version": 1,
   "owner": "brave",
   "repo": "brave-core",
-  "last_attempted_scan_at": "2026-12-31T21:46:25.258Z",
-  "last_successful_scan_at": "2026-12-31T21:46:25.258Z",
+  "last_attempted_scan_at": "2027-01-01T22:02:33.436Z",
+  "last_successful_scan_at": "2027-01-01T22:02:33.436Z",
   "coverage_since": "2026-11-13T21:52:14.280Z",
   "records": [
     {
@@ -46,11 +46,11 @@
       "merge_commit_sha": "ab2420750d56518de88948d4673465f65566225a",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -59,7 +59,7 @@
         ],
         "status": "included",
         "merge_sha": "ab2420750d56518de88948d4673465f65566225a",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -160,11 +160,11 @@
       "merge_commit_sha": "1796d971afa51f46ecf1c3729f94331d78165d1c",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -173,7 +173,7 @@
         ],
         "status": "included",
         "merge_sha": "1796d971afa51f46ecf1c3729f94331d78165d1c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -245,11 +245,11 @@
       "merge_commit_sha": "c768516941faabb51a3d123ab3c808775eb984ee",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -258,7 +258,7 @@
         ],
         "status": "included",
         "merge_sha": "c768516941faabb51a3d123ab3c808775eb984ee",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -294,11 +294,11 @@
       "merge_commit_sha": "f7b303c79cbae7281a85da2c5f62a475c865b5e5",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -307,7 +307,7 @@
         ],
         "status": "included",
         "merge_sha": "f7b303c79cbae7281a85da2c5f62a475c865b5e5",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -347,11 +347,11 @@
       "merge_commit_sha": "a52aa49736e3e2f1ca5767ed83683fe3fff807c3",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -360,7 +360,7 @@
         ],
         "status": "included",
         "merge_sha": "a52aa49736e3e2f1ca5767ed83683fe3fff807c3",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -426,11 +426,11 @@
       "merge_commit_sha": "95ab0cf073476dc61488fff1822fe0f9c8c45b83",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -439,7 +439,7 @@
         ],
         "status": "included",
         "merge_sha": "95ab0cf073476dc61488fff1822fe0f9c8c45b83",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -500,11 +500,11 @@
       "merge_commit_sha": "438c9624d4212ab36661f61b1a2a501553121bbe",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -513,7 +513,7 @@
         ],
         "status": "included",
         "merge_sha": "438c9624d4212ab36661f61b1a2a501553121bbe",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9210,11 +9210,11 @@
       "merge_commit_sha": "3c9858fea57dbb949f8ff7f68a944e3fe23cef97",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9223,7 +9223,7 @@
         ],
         "status": "included",
         "merge_sha": "3c9858fea57dbb949f8ff7f68a944e3fe23cef97",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9265,11 +9265,11 @@
       "merge_commit_sha": "5c13650aeddfe3a6358a5ef33b4c40cac89c7a19",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9278,7 +9278,7 @@
         ],
         "status": "included",
         "merge_sha": "5c13650aeddfe3a6358a5ef33b4c40cac89c7a19",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9316,11 +9316,11 @@
       "merge_commit_sha": "6b2e723db42a45b58c63f788e28c3bbdd033a2a3",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9329,7 +9329,7 @@
         ],
         "status": "included",
         "merge_sha": "6b2e723db42a45b58c63f788e28c3bbdd033a2a3",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9369,11 +9369,11 @@
       "merge_commit_sha": "251ca2bb022eebcced3158ad4d742a4fc64444c0",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9382,7 +9382,7 @@
         ],
         "status": "included",
         "merge_sha": "251ca2bb022eebcced3158ad4d742a4fc64444c0",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9420,11 +9420,11 @@
       "merge_commit_sha": "741ace1248709a88b9424c4afad3f57f3fae4434",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9433,7 +9433,7 @@
         ],
         "status": "included",
         "merge_sha": "741ace1248709a88b9424c4afad3f57f3fae4434",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9479,11 +9479,11 @@
       "merge_commit_sha": "797b3bc0dc392629d27af872f125019727f87d04",
       "base_branch": "1.101.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9492,7 +9492,7 @@
         ],
         "status": "unknown",
         "merge_sha": "797b3bc0dc392629d27af872f125019727f87d04",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9538,11 +9538,11 @@
       "merge_commit_sha": "b037e0929ba980e0fb6b4b3674211fd80c991262",
       "base_branch": "1.102.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9551,7 +9551,7 @@
         ],
         "status": "unknown",
         "merge_sha": "b037e0929ba980e0fb6b4b3674211fd80c991262",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9597,11 +9597,11 @@
       "merge_commit_sha": "d8d83d572e76e20286850e2d8c1bff7dcf00ba79",
       "base_branch": "1.103.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9610,7 +9610,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d8d83d572e76e20286850e2d8c1bff7dcf00ba79",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9648,11 +9648,11 @@
       "merge_commit_sha": "c76611c3223dc2efcdcc90eeec60216bdd2d6c6c",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9661,7 +9661,7 @@
         ],
         "status": "included",
         "merge_sha": "c76611c3223dc2efcdcc90eeec60216bdd2d6c6c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9701,11 +9701,11 @@
       "merge_commit_sha": "5416e231ec0d0b67ef77206373d6cbf61e6bb803",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9714,7 +9714,7 @@
         ],
         "status": "included",
         "merge_sha": "5416e231ec0d0b67ef77206373d6cbf61e6bb803",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9772,11 +9772,11 @@
       "merge_commit_sha": "49a7167e4aa86aea1c816208bdd8bae9919c5b9d",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9785,7 +9785,7 @@
         ],
         "status": "included",
         "merge_sha": "49a7167e4aa86aea1c816208bdd8bae9919c5b9d",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -9827,11 +9827,11 @@
       "merge_commit_sha": "8e01dde4e49e757083a8e308536d7d17884fcf8c",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -9840,7 +9840,7 @@
         ],
         "status": "included",
         "merge_sha": "8e01dde4e49e757083a8e308536d7d17884fcf8c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -28275,11 +28275,11 @@
       "merge_commit_sha": "b933784709d262c723f01fe0619d83a2d617c0e8",
       "base_branch": "1.101.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -28288,7 +28288,7 @@
         ],
         "status": "unknown",
         "merge_sha": "b933784709d262c723f01fe0619d83a2d617c0e8",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -28345,11 +28345,11 @@
       "merge_commit_sha": "d73e85869a7d1d9055459a664d70322175bd56ba",
       "base_branch": "1.102.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -28358,7 +28358,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d73e85869a7d1d9055459a664d70322175bd56ba",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -28394,11 +28394,11 @@
       "merge_commit_sha": "9c14d18848605c4c2648c33ed1f40e770b26b2a1",
       "base_branch": "1.102.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -28407,7 +28407,7 @@
         ],
         "status": "unknown",
         "merge_sha": "9c14d18848605c4c2648c33ed1f40e770b26b2a1",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -28443,11 +28443,11 @@
       "merge_commit_sha": "4b6b5b45d50a28683f8e4b048f09fc2d5597d4ec",
       "base_branch": "1.103.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -28456,7 +28456,7 @@
         ],
         "status": "unknown",
         "merge_sha": "4b6b5b45d50a28683f8e4b048f09fc2d5597d4ec",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -32000,11 +32000,11 @@
       "merge_commit_sha": "db4bd949ffca5ec6bc09927326008307bf3a134b",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -32013,7 +32013,7 @@
         ],
         "status": "included",
         "merge_sha": "db4bd949ffca5ec6bc09927326008307bf3a134b",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -32051,11 +32051,11 @@
       "merge_commit_sha": "611e683334763653b0e8c08bec760298b72c40b2",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -32064,7 +32064,7 @@
         ],
         "status": "included",
         "merge_sha": "611e683334763653b0e8c08bec760298b72c40b2",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -41657,11 +41657,11 @@
       "merge_commit_sha": "f85c4fb877528d9bb70a83fddd74e02541c8e977",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -41670,7 +41670,7 @@
         ],
         "status": "included",
         "merge_sha": "f85c4fb877528d9bb70a83fddd74e02541c8e977",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -41728,11 +41728,11 @@
       "merge_commit_sha": "a9c7f438cc14e6a66dc2b7360d41ff015bba044e",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -41741,7 +41741,7 @@
         ],
         "status": "included",
         "merge_sha": "a9c7f438cc14e6a66dc2b7360d41ff015bba044e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -41785,11 +41785,11 @@
       "merge_commit_sha": "ecf9b59c5e85032d975d0ad6945916e8daa47d78",
       "base_branch": "szilard/63021-wallet-port-idl-schemas-to-webidl",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -41798,7 +41798,7 @@
         ],
         "status": "included",
         "merge_sha": "ecf9b59c5e85032d975d0ad6945916e8daa47d78",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -41875,11 +41875,11 @@
       "merge_commit_sha": "107a9fa5d57f919a1df1d419c9fb9253f33dd187",
       "base_branch": "szilard/63018-news-port-idl-schemas-to-webidl",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -41888,7 +41888,7 @@
         ],
         "status": "included",
         "merge_sha": "107a9fa5d57f919a1df1d419c9fb9253f33dd187",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -41946,11 +41946,11 @@
       "merge_commit_sha": "64651ef4a751f5a03fa12e99bae9930bcdd21531",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -41959,7 +41959,7 @@
         ],
         "status": "included",
         "merge_sha": "64651ef4a751f5a03fa12e99bae9930bcdd21531",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42004,11 +42004,11 @@
       "merge_commit_sha": "4d7488b9227de093db519cba8d0960fa9878667d",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42017,7 +42017,7 @@
         ],
         "status": "included",
         "merge_sha": "4d7488b9227de093db519cba8d0960fa9878667d",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42144,11 +42144,11 @@
       "merge_commit_sha": "f896e4b6bf00a928888589cb32712c0abd7fc146",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42157,7 +42157,7 @@
         ],
         "status": "included",
         "merge_sha": "f896e4b6bf00a928888589cb32712c0abd7fc146",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42228,11 +42228,11 @@
       "merge_commit_sha": "7acf09ce2576dd62b949b43ca0edcfe20d66f236",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42241,7 +42241,7 @@
         ],
         "status": "included",
         "merge_sha": "7acf09ce2576dd62b949b43ca0edcfe20d66f236",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42275,11 +42275,11 @@
       "merge_commit_sha": "dd0f5678c276a54c287e2fa8e55e601ec4ec9c1b",
       "base_branch": "1.103.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42288,7 +42288,7 @@
         ],
         "status": "unknown",
         "merge_sha": "dd0f5678c276a54c287e2fa8e55e601ec4ec9c1b",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42334,11 +42334,11 @@
       "merge_commit_sha": "f1c2e1bb2c5902473330362e4b8523abd8ba5332",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42347,7 +42347,7 @@
         ],
         "status": "included",
         "merge_sha": "f1c2e1bb2c5902473330362e4b8523abd8ba5332",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42429,11 +42429,11 @@
       "merge_commit_sha": "d0ac4d9fc203e11fa5d057f8fb8d353ca917b0bd",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42442,7 +42442,7 @@
         ],
         "status": "included",
         "merge_sha": "d0ac4d9fc203e11fa5d057f8fb8d353ca917b0bd",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42496,11 +42496,11 @@
       "merge_commit_sha": "69350840a3b26d07eb469660226fe1418245ab99",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42509,7 +42509,7 @@
         ],
         "status": "included",
         "merge_sha": "69350840a3b26d07eb469660226fe1418245ab99",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42553,11 +42553,11 @@
       "merge_commit_sha": "a112365133a389d3334ac7eeec1f5da9b9092240",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42566,7 +42566,7 @@
         ],
         "status": "included",
         "merge_sha": "a112365133a389d3334ac7eeec1f5da9b9092240",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42624,11 +42624,11 @@
       "merge_commit_sha": "37836d87bf8e2062352f81ee205c5a4e782d0892",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42637,7 +42637,7 @@
         ],
         "status": "included",
         "merge_sha": "37836d87bf8e2062352f81ee205c5a4e782d0892",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42679,11 +42679,11 @@
       "merge_commit_sha": "1a39c29fce0042b5dc048885461314b87a28318e",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42692,7 +42692,7 @@
         ],
         "status": "included",
         "merge_sha": "1a39c29fce0042b5dc048885461314b87a28318e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42753,11 +42753,11 @@
       "merge_commit_sha": "1394ae6b97471fb41a2315d31fd7883a5518cd77",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42766,7 +42766,7 @@
         ],
         "status": "included",
         "merge_sha": "1394ae6b97471fb41a2315d31fd7883a5518cd77",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42810,11 +42810,11 @@
       "merge_commit_sha": "2b3460f4c3cf4f1333cdf603ae0a65f6366fbe96",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42823,7 +42823,7 @@
         ],
         "status": "included",
         "merge_sha": "2b3460f4c3cf4f1333cdf603ae0a65f6366fbe96",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42857,11 +42857,11 @@
       "merge_commit_sha": "82df104fb3af7d5f9e678ccecb37d67f44ac6165",
       "base_branch": "1.103.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42870,7 +42870,7 @@
         ],
         "status": "unknown",
         "merge_sha": "82df104fb3af7d5f9e678ccecb37d67f44ac6165",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42904,11 +42904,11 @@
       "merge_commit_sha": "8508d0c0a8cb34b6a5c76fe4e9c49722911a8ceb",
       "base_branch": "1.101.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42917,7 +42917,7 @@
         ],
         "status": "unknown",
         "merge_sha": "8508d0c0a8cb34b6a5c76fe4e9c49722911a8ceb",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -42951,11 +42951,11 @@
       "merge_commit_sha": "6cd5062041f376f8f724c252560dcc4285fc1058",
       "base_branch": "1.102.x",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -42964,7 +42964,7 @@
         ],
         "status": "unknown",
         "merge_sha": "6cd5062041f376f8f724c252560dcc4285fc1058",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43008,11 +43008,11 @@
       "merge_commit_sha": "9aeda47aef33e0051686e1e96f7d7360909f209c",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43021,7 +43021,7 @@
         ],
         "status": "included",
         "merge_sha": "9aeda47aef33e0051686e1e96f7d7360909f209c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43080,11 +43080,11 @@
       "merge_commit_sha": "db01beccb5aab3f70110c507293716223066a844",
       "base_branch": "master",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43093,7 +43093,7 @@
         ],
         "status": "included",
         "merge_sha": "db01beccb5aab3f70110c507293716223066a844",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43151,11 +43151,11 @@
       "first_seen_at": "2026-12-22T21:49:39.631Z",
       "last_scanned_at": "2026-12-23T03:44:39.473Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43164,7 +43164,7 @@
         ],
         "status": "included",
         "merge_sha": "d24f0bab22883db6d59b981d5ab9fd3bbe500a43",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43246,11 +43246,11 @@
       "first_seen_at": "2026-12-22T23:10:09.933Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43259,7 +43259,7 @@
         ],
         "status": "included",
         "merge_sha": "17b4cb7a51949cc768dfa87e64860fb7b45f7b9f",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43328,11 +43328,11 @@
       "first_seen_at": "2026-12-23T00:04:35.962Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43341,7 +43341,7 @@
         ],
         "status": "included",
         "merge_sha": "ee25995be5f9d5f712f1fcb3168f6631484f5622",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43400,11 +43400,11 @@
       "first_seen_at": "2026-12-23T00:30:25.506Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43413,7 +43413,7 @@
         ],
         "status": "included",
         "merge_sha": "b8ebe660fe0b4ec906e9d9def43569640346358f",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43474,11 +43474,11 @@
       "first_seen_at": "2026-12-23T01:17:14.556Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43487,7 +43487,7 @@
         ],
         "status": "included",
         "merge_sha": "21f65e0a39c13afbe54ac3ee1474553ee98d3c88",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43537,11 +43537,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43550,7 +43550,7 @@
         ],
         "status": "included",
         "merge_sha": "fa51415fea39df85fb56937ed721badb5718a3a9",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43640,11 +43640,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43653,7 +43653,7 @@
         ],
         "status": "included",
         "merge_sha": "f9a244ca9f13b4b56c97b121a82ec443380a2b49",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43709,11 +43709,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43722,7 +43722,7 @@
         ],
         "status": "included",
         "merge_sha": "cb8b2895c19ab7cceb793989dd2b90f93a75f267",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43777,11 +43777,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43790,7 +43790,7 @@
         ],
         "status": "included",
         "merge_sha": "97084743fee1c37318fe9460eba3db07ae9828d4",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43834,11 +43834,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43847,7 +43847,7 @@
         ],
         "status": "included",
         "merge_sha": "b00ce9843fe1fa57f70e6f37530ece77d9f05553",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43909,11 +43909,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43922,7 +43922,7 @@
         ],
         "status": "included",
         "merge_sha": "fda188b85097b23175bb9c1192c0fc9d34467ad7",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -43966,11 +43966,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -43979,7 +43979,7 @@
         ],
         "status": "included",
         "merge_sha": "93876d4f33aedfc0e8ff61bb0ccdd744a6d1da4f",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44027,11 +44027,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44040,7 +44040,7 @@
         ],
         "status": "included",
         "merge_sha": "ee252c047bd63519ae90ea1c3426d9d181aa53fe",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44089,11 +44089,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44102,7 +44102,7 @@
         ],
         "status": "included",
         "merge_sha": "0343066c51999b149b0687f00e737ac832818b9e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44146,11 +44146,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44159,7 +44159,7 @@
         ],
         "status": "included",
         "merge_sha": "fbdcf8a46a04ae26800921c032cf1f4d72eb54e5",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44218,11 +44218,11 @@
       "first_seen_at": "2026-12-23T21:09:40.348Z",
       "last_scanned_at": "2026-12-23T21:09:40.348Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44231,7 +44231,7 @@
         ],
         "status": "included",
         "merge_sha": "871ce37de2bfb68c8497e4dc48e336fdda89fa9c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44292,11 +44292,11 @@
       "first_seen_at": "2026-12-24T21:11:38.661Z",
       "last_scanned_at": "2026-12-25T21:12:40.956Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44305,7 +44305,7 @@
         ],
         "status": "included",
         "merge_sha": "7478c53953021540ee7fbe5e3fec1037900a4b67",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44349,11 +44349,11 @@
       "first_seen_at": "2026-12-24T21:11:38.661Z",
       "last_scanned_at": "2026-12-25T21:12:40.956Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44362,7 +44362,7 @@
         ],
         "status": "included",
         "merge_sha": "a9f1d9681426f342fbe03fa85e8aed6dcbfe8b2d",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44418,11 +44418,11 @@
       "first_seen_at": "2026-12-24T21:11:38.661Z",
       "last_scanned_at": "2026-12-24T21:11:38.661Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44431,7 +44431,7 @@
         ],
         "status": "included",
         "merge_sha": "8416af8613a48f2a4e024e9906a838b34eb50b75",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44465,11 +44465,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44478,7 +44478,7 @@
         ],
         "status": "unknown",
         "merge_sha": "2705caf11f64502fde0574fcf9e7700932846850",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44512,11 +44512,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44525,7 +44525,7 @@
         ],
         "status": "unknown",
         "merge_sha": "2631ca03a9be93f2a17ffa2292e45fe734e168ce",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44559,11 +44559,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44572,7 +44572,7 @@
         ],
         "status": "unknown",
         "merge_sha": "f5f9bc79c8e18a48527248d9bbabafac3e6cb81e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44606,11 +44606,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44619,7 +44619,7 @@
         ],
         "status": "unknown",
         "merge_sha": "f97f7543f9fe3e02364d91b087c38aa4c70dad83",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44676,11 +44676,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-25T21:12:40.956Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44689,7 +44689,7 @@
         ],
         "status": "included",
         "merge_sha": "3a48204551018acfb6ec40825d3e0e0b597e025c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44761,11 +44761,11 @@
       "first_seen_at": "2026-12-25T21:12:40.956Z",
       "last_scanned_at": "2026-12-25T21:12:40.956Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44774,7 +44774,7 @@
         ],
         "status": "included",
         "merge_sha": "ea6d4a2d9991c5324e18e9edc3e387f61fb64f02",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44808,11 +44808,11 @@
       "first_seen_at": "2026-12-26T19:59:28.662Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44821,7 +44821,7 @@
         ],
         "status": "unknown",
         "merge_sha": "a2200ca35d581ccf4aa7c6ae270e158b553f6bdd",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44855,11 +44855,11 @@
       "first_seen_at": "2026-12-26T19:59:28.662Z",
       "last_scanned_at": "2026-12-26T19:59:28.662Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44868,7 +44868,7 @@
         ],
         "status": "unknown",
         "merge_sha": "ee871d9ffe8fe69a0701c20cdfdccefbdefe870e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -44929,11 +44929,11 @@
       "first_seen_at": "2026-12-29T00:33:07.124Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -44942,7 +44942,7 @@
         ],
         "status": "included",
         "merge_sha": "8df79c1fc2bef6512443058079b0e6687e0aa9e3",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45000,11 +45000,11 @@
       "first_seen_at": "2026-12-29T00:33:07.124Z",
       "last_scanned_at": "2026-12-29T00:33:07.124Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45013,7 +45013,7 @@
         ],
         "status": "included",
         "merge_sha": "77d2de02334ce45708ae98c4fbb5d88781742c1c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45059,11 +45059,11 @@
       "first_seen_at": "2026-12-29T00:33:07.124Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45072,7 +45072,7 @@
         ],
         "status": "included",
         "merge_sha": "5289c1145af45d9d631c727cda0e7f4589a0fcde",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45135,11 +45135,11 @@
       "first_seen_at": "2026-12-29T00:33:07.124Z",
       "last_scanned_at": "2026-12-29T00:33:07.124Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45148,7 +45148,7 @@
         ],
         "status": "included",
         "merge_sha": "271e27608e78c8e6996c37945d81889b8a1ea0a0",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45194,11 +45194,11 @@
       "first_seen_at": "2026-12-29T00:33:07.124Z",
       "last_scanned_at": "2026-12-29T00:33:07.124Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45207,7 +45207,7 @@
         ],
         "status": "included",
         "merge_sha": "e7307883c7dc12088bba65cc8b2f777095c5801c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45249,11 +45249,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45262,7 +45262,7 @@
         ],
         "status": "included",
         "merge_sha": "9a46711d60927df16f07ed4aac23aef2e064cc8a",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45306,11 +45306,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45319,7 +45319,7 @@
         ],
         "status": "included",
         "merge_sha": "12a0fc1ae90520fd30c333799c8c1a4c2cfd370a",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45378,11 +45378,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45391,7 +45391,7 @@
         ],
         "status": "included",
         "merge_sha": "feff5158dcdd8895c257ce4f27e9730b482100be",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45451,11 +45451,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45464,7 +45464,7 @@
         ],
         "status": "included",
         "merge_sha": "f650bfa3c1a8ed96c6ac49b9ea757330dd4658b4",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45521,11 +45521,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45534,7 +45534,7 @@
         ],
         "status": "included",
         "merge_sha": "e5d0e2ff5757c49adeb8d053615e895676d7d3f8",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45582,11 +45582,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45595,7 +45595,7 @@
         ],
         "status": "included",
         "merge_sha": "472c9a3dc4b520a129f2aad18ca888897c16a9d1",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45629,11 +45629,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45642,7 +45642,7 @@
         ],
         "status": "unknown",
         "merge_sha": "ce7bd954f6a1c94f2492aa89d0aa4239f889deb2",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45676,11 +45676,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45689,7 +45689,7 @@
         ],
         "status": "unknown",
         "merge_sha": "7427a7636951f3e3e662ba36afc9d177413d6caf",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45723,11 +45723,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45736,7 +45736,7 @@
         ],
         "status": "unknown",
         "merge_sha": "55aa6705f3ece9d46abd454303df63a902f18e29",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45770,11 +45770,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45783,7 +45783,7 @@
         ],
         "status": "unknown",
         "merge_sha": "86b5d66f0021ecf66b45685dc7743942e911cb57",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45817,11 +45817,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45830,7 +45830,7 @@
         ],
         "status": "unknown",
         "merge_sha": "da8debfc7b14fee0fbb4fa5b64b9a7101ed288b5",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45864,11 +45864,11 @@
       "first_seen_at": "2026-12-29T22:05:09.899Z",
       "last_scanned_at": "2026-12-29T22:05:09.899Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45877,7 +45877,7 @@
         ],
         "status": "unknown",
         "merge_sha": "d978ee63cf98a9872e2b0e096025d15d6b1002e5",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45923,11 +45923,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45936,7 +45936,7 @@
         ],
         "status": "included",
         "merge_sha": "62a3f66b73909538299002e867c491dce356b7b8",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -45980,11 +45980,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -45993,7 +45993,7 @@
         ],
         "status": "included",
         "merge_sha": "2caee8ae4d99ff708ec05e20de0f2e8016641e61",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46039,11 +46039,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46052,7 +46052,7 @@
         ],
         "status": "included",
         "merge_sha": "e4f465c0b78d15f64f8f37ea56b71b70d90843e0",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46100,11 +46100,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46113,7 +46113,7 @@
         ],
         "status": "included",
         "merge_sha": "5599e75b77eca69820c419973f98dda9b88777bd",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46159,11 +46159,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46172,7 +46172,7 @@
         ],
         "status": "included",
         "merge_sha": "84048c83b5899d49818cd9e17ceafb53607bfba4",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46216,11 +46216,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46229,7 +46229,7 @@
         ],
         "status": "included",
         "merge_sha": "0a1a56fab8eba21c98d4dab9a618fb44c10f5de8",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46299,11 +46299,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46312,7 +46312,7 @@
         ],
         "status": "included",
         "merge_sha": "b5f20e991ee928f02e1280c3c40d49b1e5400c11",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46368,11 +46368,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46381,7 +46381,7 @@
         ],
         "status": "included",
         "merge_sha": "992df0640ede2e7a1ebf4a1158c0163457e93a8c",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46441,11 +46441,11 @@
       "first_seen_at": "2026-12-30T21:56:23.059Z",
       "last_scanned_at": "2026-12-30T21:56:23.059Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46454,7 +46454,7 @@
         ],
         "status": "included",
         "merge_sha": "b5440d0ba59a0be8564ff7c593570feec3d04dd1",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46464,7 +46464,7 @@
       "merged_at": "2026-12-31",
       "merged_at_full": "2026-12-31T17:51:21.000Z",
       "merged_at_from_search": true,
-      "updated_at": "2026-12-31T17:51:32.000Z",
+      "updated_at": "2027-01-01T00:04:26.000Z",
       "base_branch": "master",
       "merge_commit_sha": "2f9af3267a7fff2c81bacc4998241c7d263148db",
       "url": "https://github.com/brave/brave-core/pull/43053",
@@ -46494,24 +46494,24 @@
       "is_feature": false,
       "confidence": 0.69,
       "classifier_source": "heuristic",
-      "classification_input_hash": "[5,43053,null,\"Add a netzenbot-reviewer-approval commit status\",[\"no-browser-changes\",\"pr/risk/security\",\"pr/risk/network-calls\"],\"1.104.x - Nightly\",\"netzenbot-reviewer has read access only, so GitHub doesn't count its approvals toward required reviews, and its \\\"Request changes\\\" doesn't block merging. This workflow copies netzenbot-reviewer's latest review into a commit status on the PR's latest commit. That status can then be made a required check, like the Chro...\",\"1\",[\".github/workflows/netzenbot-reviewer-approval.yml\"],null,\"maintenance\",true]",
+      "classification_input_hash": "[5,43053,\"2f9af3267a7fff2c81bacc4998241c7d263148db\",\"Add a netzenbot-reviewer-approval commit status\",[\"no-browser-changes\",\"pr/risk/security\",\"pr/risk/network-calls\"],\"1.104.x - Nightly\",\"netzenbot-reviewer has read access only, so GitHub doesn't count its approvals toward required reviews, and its \\\"Request changes\\\" doesn't block merging. This workflow copies netzenbot-reviewer's latest review into a commit status on the PR's latest commit. That status can then be made a required check, like the Chro...\",\"1\",[\".github/workflows/netzenbot-reviewer-approval.yml\"],null,\"maintenance\",true]",
       "first_seen_at": "2026-12-31T21:46:25.258Z",
-      "last_scanned_at": "2026-12-31T21:46:25.258Z",
+      "last_scanned_at": "2027-01-01T22:02:33.436Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
           "macOS",
           "Windows"
         ],
-        "status": "after",
+        "status": "included",
         "merge_sha": "2f9af3267a7fff2c81bacc4998241c7d263148db",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46545,11 +46545,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46558,7 +46558,7 @@
         ],
         "status": "unknown",
         "merge_sha": "91e0c10e4adcb5e1b5466633d8e1cce97cfd4cb4",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46592,11 +46592,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46605,7 +46605,7 @@
         ],
         "status": "unknown",
         "merge_sha": "1201d620d90e1749a3d3609454ee46be6d974883",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46639,11 +46639,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46652,7 +46652,7 @@
         ],
         "status": "unknown",
         "merge_sha": "485e0bc72bfff23b1b6fb5762d778ddbef76203a",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46686,11 +46686,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46699,7 +46699,7 @@
         ],
         "status": "unknown",
         "merge_sha": "5911e2308edb3d384c4a3d81efff0aadc6a2fa41",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46733,11 +46733,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46746,7 +46746,7 @@
         ],
         "status": "unknown",
         "merge_sha": "b8afdd452a345d7b270079836ad4fa1881a70e9b",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46780,11 +46780,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46793,7 +46793,7 @@
         ],
         "status": "unknown",
         "merge_sha": "43a844c1b6fd45db44471ca5d190d20f97995141",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46827,11 +46827,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46840,7 +46840,7 @@
         ],
         "status": "unknown",
         "merge_sha": "45eee47d3fbf01aaabb8aaac72471a228955572e",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46904,11 +46904,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46917,7 +46917,7 @@
         ],
         "status": "included",
         "merge_sha": "e4d094ef2e5babf193028e801154d38575da7107",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     },
     {
@@ -46977,11 +46977,11 @@
       "first_seen_at": "2026-12-31T21:46:25.258Z",
       "last_scanned_at": "2026-12-31T21:46:25.258Z",
       "build_evidence": {
-        "version": "v1.104.44",
-        "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-        "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.44",
-        "published_at": "2026-12-31T17:15:56Z",
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
         "release_platforms": [
           "Android",
           "Linux",
@@ -46990,26 +46990,87 @@
         ],
         "status": "included",
         "merge_sha": "58b173f8e84dba73a2e6f672ef50eb2f57efa287",
-        "checked_at": "2026-12-31T21:46:26.834Z"
+        "checked_at": "2027-01-01T22:02:34.720Z"
+      }
+    },
+    {
+      "pr_number": 43033,
+      "title": "Capture safe builtins when the script context is created",
+      "author": "diracdeltas",
+      "merged_at": "2027-01-01",
+      "merged_at_full": "2027-01-01T21:12:54.000Z",
+      "merged_at_from_search": true,
+      "updated_at": "2027-01-01T21:13:04.000Z",
+      "base_branch": "master",
+      "merge_commit_sha": "ebbf67e8a78fb101db6f0174c45d688644c4d702",
+      "url": "https://github.com/brave/brave-core/pull/43033",
+      "labels": [
+        "feature/web3/wallet",
+        "feature/web3/wallet/core",
+        "pr/risk/dependencies",
+        "pr/risk/funds",
+        "pr/risk/security"
+      ],
+      "milestone": "1.104.x - Nightly",
+      "body_excerpt": "They were captured on first use, from the globals as they were then. A window reused from its initial empty document keeps its context, so its globals may no longer be the builtins by the time Brave loads a script. - Resolves https://github.com/brave/brave-browser/issues/63240",
+      "api_url": "https://api.github.com/repos/brave/brave-core/pulls/43033",
+      "file_evidence_complete": true,
+      "files_truncated": false,
+      "nightly_intent_observed_at": "2027-01-01T22:02:33.436Z",
+      "nightly_intent_milestone": "1.104.x - Nightly",
+      "changed_files_count": 9,
+      "observed_files_count": 9,
+      "key_paths": [
+        "components/brave_wallet/renderer/v8_helper.cc",
+        "components/safe_builtins/renderer/safe_builtins_render_frame_observer.h",
+        "components/safe_builtins/renderer/safe_builtins_render_frame_observer.cc",
+        "components/safe_builtins/renderer/safe_builtins_helpers.cc",
+        "components/safe_builtins/renderer/safe_builtins_helpers.h",
+        "components/safe_builtins/renderer/BUILD.gn",
+        "components/safe_builtins/renderer/DEPS",
+        "renderer/brave_content_renderer_client.cc"
+      ],
+      "file_paths": [
+        "components/brave_wallet/renderer/v8_helper.cc",
+        "components/safe_builtins/renderer/BUILD.gn",
+        "components/safe_builtins/renderer/DEPS",
+        "components/safe_builtins/renderer/safe_builtins_helpers.cc",
+        "components/safe_builtins/renderer/safe_builtins_helpers.h",
+        "components/safe_builtins/renderer/safe_builtins_render_frame_observer.cc",
+        "components/safe_builtins/renderer/safe_builtins_render_frame_observer.h",
+        "renderer/DEPS",
+        "renderer/brave_content_renderer_client.cc"
+      ],
+      "category": "Brave Wallet",
+      "impact": "medium",
+      "summary": "Capture safe builtins when the script context is created.",
+      "is_feature": false,
+      "confidence": 0.94,
+      "classifier_source": "heuristic",
+      "classification_input_hash": "[5,43033,null,\"Capture safe builtins when the script context is created\",[\"feature/web3/wallet\",\"feature/web3/wallet/core\",\"pr/risk/dependencies\",\"pr/risk/funds\",\"pr/risk/security\"],\"1.104.x - Nightly\",\"They were captured on first use, from the globals as they were then. A window reused from its initial empty document keeps its context, so its globals may no longer be the builtins by the time Brave loads a script. - Resolves https://github.com/brave/brave-browser/issues/63240\",\"9\",[\"components/brave_wallet/renderer/v8_helper.cc\",\"components/safe_builtins/renderer/safe_builtins_render_frame_observer.h\",\"components/safe_builtins/renderer/safe_builtins_render_frame_observer.cc\",\"components/safe_builtins/renderer/safe_builtins_helpers.cc\",\"components/safe_builtins/renderer/safe_builtins_helpers.h\",\"components/safe_builtins/renderer/BUILD.gn\",\"components/safe_builtins/renderer/DEPS\",\"renderer/brave_content_renderer_client.cc\"],null,\"change\",true]",
+      "first_seen_at": "2027-01-01T22:02:33.436Z",
+      "last_scanned_at": "2027-01-01T22:02:33.436Z",
+      "build_evidence": {
+        "version": "v1.104.48",
+        "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+        "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+        "release_url": "https://github.com/brave/brave-browser/releases/tag/v1.104.48",
+        "published_at": "2027-01-01T17:16:21Z",
+        "release_platforms": [
+          "Android",
+          "Linux",
+          "macOS",
+          "Windows"
+        ],
+        "status": "after",
+        "merge_sha": "ebbf67e8a78fb101db6f0174c45d688644c4d702",
+        "checked_at": "2027-01-01T22:02:34.720Z"
       }
     }
   ],
   "pending_enrichment_pr_numbers": [],
   "pending_enrichment_since": {},
   "scan_history": [
-    {
-      "id": "2026-11-29T22:36:02.358Z",
-      "scanned_at": "2026-11-29T22:36:02.358Z",
-      "total_results": 5,
-      "new_pr_numbers": [
-        42083,
-        42179,
-        42150,
-        42149,
-        42181
-      ],
-      "updated_pr_numbers": []
-    },
     {
       "id": "2026-12-01T06:36:30.669Z",
       "scanned_at": "2026-12-01T06:36:30.669Z",
@@ -48068,29 +48129,30 @@
         43034,
         43035
       ]
+    },
+    {
+      "id": "2027-01-01T22:02:33.436Z",
+      "scanned_at": "2027-01-01T22:02:33.436Z",
+      "total_results": 2,
+      "new_pr_numbers": [
+        43033
+      ],
+      "updated_pr_numbers": [
+        43053
+      ]
     }
   ],
   "last_run": {
-    "scan_at": "2026-12-31T21:46:25.258Z",
-    "merged_since": "2026-12-30T15:56:23.059Z",
-    "incoming_count": 12,
-    "total_cached_records": 856,
-    "total_results": 12,
+    "scan_at": "2027-01-01T22:02:33.436Z",
+    "merged_since": "2026-12-31T15:46:25.258Z",
+    "incoming_count": 2,
+    "total_cached_records": 857,
+    "total_results": 2,
     "new_pr_numbers": [
-      43053,
-      43024,
-      43030,
-      43050,
-      43023,
-      43029,
-      43045,
-      43049,
-      42778,
-      43026
+      43033
     ],
     "updated_pr_numbers": [
-      43034,
-      43035
+      43053
     ],
     "checkpoint_safe": true,
     "checkpoint_advanced": true,
@@ -48100,14 +48162,33 @@
   },
   "upstream_report": {
     "schema": 2,
-    "batch_id": "brave/brave-core:v1:2026-12-18T00:00:00.000Z..2026-12-31T21:46:25.258Z",
-    "version": "v1.104.44",
-    "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-    "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-    "run_id": "53043368814",
+    "batch_id": "brave/brave-core:v1:2026-12-19T00:00:00.000Z..2027-01-01T22:02:33.436Z",
+    "version": "v1.104.48",
+    "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+    "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+    "run_id": "53206279413",
     "attempt": "1",
-    "checked_at": "2026-12-31T21:47:11.180Z",
+    "checked_at": "2027-01-01T22:03:09.415Z",
     "results": [
+      {
+        "pr": 43053,
+        "merge": "2f9af3267a7fff2c81bacc4998241c7d263148db",
+        "head": "831cb5074bf6ccc50d7f20219287660227baf59c",
+        "jobs": {
+          "winArm": "skipped",
+          "win64": "skipped",
+          "win32": "skipped"
+        },
+        "paths": 0,
+        "compared": 0,
+        "matched": 0,
+        "added": 0,
+        "examples": [],
+        "sources": [],
+        "dataChecks": [],
+        "retained": 0,
+        "retainedExamples": []
+      },
       {
         "pr": 43040,
         "merge": "5599e75b77eca69820c419973f98dda9b88777bd",
@@ -50048,42 +50129,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42879,
-        "merge": "607486ea71f324a7978e24fd9f321a876a46cd19",
-        "head": "b57bb239f1f3c132215e54348ac1eb4e09315f80",
-        "jobs": {
-          "android": "success",
-          "linux": "success",
-          "winArm": "skipped",
-          "win64": "skipped",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 1,
-        "matched": 1,
-        "added": 1,
-        "examples": [
-          "testExtensions_InternalPage_Enabled"
-        ],
-        "sources": [
-          {
-            "path": "android/java/org/chromium/chrome/browser/app/appmenu/BraveExtensionsMenuItemSubtitleView.java",
-            "status": "unknown",
-            "mergeBlob": null,
-            "tagBlob": null
-          },
-          {
-            "path": "android/java/org/chromium/chrome/browser/app/appmenu/BraveExtensionsMenuItemViewBinder.java",
-            "status": "unknown",
-            "mergeBlob": null,
-            "tagBlob": null
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42878,
         "merge": "49a7167e4aa86aea1c816208bdd8bae9919c5b9d",
         "head": "26c74140c4237f971c0acaa70b5001f12e0d0873",
@@ -50113,34 +50158,6 @@
             "status": "same",
             "mergeBlob": "bdf1feeb1ec48500b72c057412d103f010409f2b",
             "tagBlob": "bdf1feeb1ec48500b72c057412d103f010409f2b"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42876,
-        "merge": "15c1deebd4d43e5e29921ec4afcfb17c2ca03ac3",
-        "head": "6660834473c96d39f305710a17dcf094794e0952",
-        "jobs": {
-          "android": "success",
-          "linux": "success",
-          "winArm": "skipped",
-          "win64": "skipped",
-          "win32": "skipped"
-        },
-        "paths": 0,
-        "compared": 0,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupSheet.java",
-            "status": "same",
-            "mergeBlob": "19aed6961433947192836d576a3b7924d87a7d29",
-            "tagBlob": "19aed6961433947192836d576a3b7924d87a7d29"
           }
         ],
         "dataChecks": [],
@@ -50183,38 +50200,6 @@
         "dataChecks": [],
         "retained": 0,
         "retainedExamples": []
-      },
-      {
-        "pr": 42874,
-        "merge": "4ec87188c0e125f42ab5dc321f17bea14141b2ec",
-        "head": "779cc1dd91a755158fc73ed9bbbb413ec854e2ea",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "browser/net/brave_proxying_url_loader_factory.cc",
-            "status": "edited",
-            "mergeBlob": "08e50121afd81103aa66343893f4ae1fe6a0a042",
-            "tagBlob": "68ef0b190ee1ccb4d688139e7dfc635a96aaba0c"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 1,
-        "retainedExamples": [
-          "BraveSiteHacksNetworkDelegateBrowserTest.QueryStringFilterDoesNotSendThirdPartyCookies"
-        ]
       },
       {
         "pr": 42869,
@@ -50328,36 +50313,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42864,
-        "merge": "442e7f3bb2826cd609f1b12ac79c6cfc4f30803e",
-        "head": "51311a65a022d182ae2d1060b912c35f2bf22575",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 0,
-        "compared": 0,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "android/java/org/chromium/chrome/browser/notifications/retention/RetentionNotificationUtil.java",
-            "status": "edited",
-            "mergeBlob": "e3abf2c957871833b267f13f2689c0c8f1b4e6ce",
-            "tagBlob": "a1be7b59361738a760dbfe81c558379f41c6a9b2"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42863,
         "merge": "37836d87bf8e2062352f81ee205c5a4e782d0892",
         "head": "da876c4348e0b1534c03ef31e5a5d6d9bea21f96",
@@ -50391,45 +50346,6 @@
         "dataChecks": [],
         "retained": 0,
         "retainedExamples": []
-      },
-      {
-        "pr": 42862,
-        "merge": "c4c749b5b54d533a9c083a6dd4bf1a08118f0ca2",
-        "head": "13035ae25b23ee8bde26b7203a5841a67ec8bb47",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "android/java/org/chromium/chrome/browser/custom_layout/popup_window_tooltip/PopupWindowTooltip.java",
-            "status": "edited",
-            "mergeBlob": "60746e5601e92d4d15978f08d6e30046940d3105",
-            "tagBlob": "617e50294e6d709288432125b750a044ce58775e"
-          },
-          {
-            "path": "android/java/org/chromium/chrome/browser/ntp/BraveNewTabPageLayout.java",
-            "status": "edited",
-            "mergeBlob": "f62d9bf92f7e09e31d9a4318bd69eb6c7044c331",
-            "tagBlob": "5ebabafb428b94fded64e8084bee57dfbb7bdfcc"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 3,
-        "retainedExamples": [
-          "testShowsTooltipAfterPostedShowRuns",
-          "testDoesNotShowTooltipWhenDismissedBeforePostedShowRuns"
-        ]
       },
       {
         "pr": 42861,
@@ -50469,45 +50385,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42858,
-        "merge": "7f5b52cbf3827af99c609ff1ec67387f736741bf",
-        "head": "a0aaa7146307aedc7fdb4b41db75e22f64de5e94",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 4,
-        "examples": [
-          "SharedPinnedTabServiceBrowserTest.DuplicatePinnedTab_AddsSharedPinnedTab",
-          "SharedPinnedTabServiceBrowserTest.MovePinnedTabToNewWindow"
-        ],
-        "sources": [
-          {
-            "path": "browser/ui/tabs/shared_pinned_tab_service.cc",
-            "status": "same",
-            "mergeBlob": "876a56a94537d0e905b18055ac2ae0fe0d19942d",
-            "tagBlob": "876a56a94537d0e905b18055ac2ae0fe0d19942d"
-          },
-          {
-            "path": "browser/ui/tabs/shared_pinned_tab_service.h",
-            "status": "same",
-            "mergeBlob": "14c032fc6a1015f682d17bb53dd2822382bc6e69",
-            "tagBlob": "14c032fc6a1015f682d17bb53dd2822382bc6e69"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42856,
         "merge": "611e683334763653b0e8c08bec760298b72c40b2",
         "head": "caf842f13dafe916551a694984a9d6ddd559d48d",
@@ -50537,153 +50414,6 @@
             "status": "same",
             "mergeBlob": "17b2898b4f8d95cb46dba47d356bd80d88b00a98",
             "tagBlob": "17b2898b4f8d95cb46dba47d356bd80d88b00a98"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42855,
-        "merge": "c7aaf34c5207829c1fff0b138e596003d1815821",
-        "head": "1eeb584a047f8c6fc5b6c1b3b5906f0fedb04009",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 4,
-        "compared": 4,
-        "matched": 4,
-        "added": 10,
-        "examples": [
-          "closes when text is pasted while it is open",
-          "should start the query at the last trigger when not just at the start"
-        ],
-        "sources": [
-          {
-            "path": "components/ai_chat/resources/page/components/filter_menu/attachments_menu.tsx",
-            "status": "same",
-            "mergeBlob": "047be3a8936a938a99f133eb9225531f6b0d3cb8",
-            "tagBlob": "047be3a8936a938a99f133eb9225531f6b0d3cb8"
-          },
-          {
-            "path": "components/ai_chat/resources/page/components/filter_menu/query.ts",
-            "status": "same",
-            "mergeBlob": "6959fb95a63a1a1a0f1117277093cc25b463e131",
-            "tagBlob": "6959fb95a63a1a1a0f1117277093cc25b463e131"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42853,
-        "merge": "017405c645b69a2626c397f8221b74ca4f7ef08b",
-        "head": "d37281c2ee32268d1dbfebe6e8d37c202d2516cd",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 0,
-        "compared": 0,
-        "matched": 0,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_af.xtb",
-            "status": "same",
-            "mergeBlob": "af695de4ffa7ea7e22d9a83ee99fa4a93067acec",
-            "tagBlob": "af695de4ffa7ea7e22d9a83ee99fa4a93067acec"
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_ar.xtb",
-            "status": "same",
-            "mergeBlob": "ee714e318c9857ab9fa539be20fa1f392f8aedb8",
-            "tagBlob": "ee714e318c9857ab9fa539be20fa1f392f8aedb8"
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_fr.xtb",
-            "status": "same",
-            "mergeBlob": "644188f3532470029d683ffa3b9325774803cc39",
-            "tagBlob": "644188f3532470029d683ffa3b9325774803cc39"
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_ja.xtb",
-            "status": "same",
-            "mergeBlob": "e1f6b02d0a9dcaf3c246df973985e0027a049cfb",
-            "tagBlob": "e1f6b02d0a9dcaf3c246df973985e0027a049cfb"
-          }
-        ],
-        "dataChecks": [
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_af.xtb",
-            "status": "passed",
-            "entries": 253
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_ar.xtb",
-            "status": "passed",
-            "entries": 253
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_fr.xtb",
-            "status": "passed",
-            "entries": 253
-          },
-          {
-            "path": "android/features/tab_ui/java/strings/translations/android_chrome_tab_ui_strings_ja.xtb",
-            "status": "passed",
-            "entries": 253
-          }
-        ],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42851,
-        "merge": "8a40295f6608db23071759d750762fe1fd1297f8",
-        "head": "9425c75524b5fbde7c0e1e5ce6d1918c4d62c475",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 9,
-        "examples": [
-          "ExtensionSidePanelPopupBrowserTest.ToggleShowsSidePanelInPopup",
-          "ExtensionSidePanelPopupBrowserTest.HidingPopupDispatchesOnClosed"
-        ],
-        "sources": [
-          {
-            "path": "browser/ui/android/extensions/brave_extension_popup_bounds.cc",
-            "status": "same",
-            "mergeBlob": "29dc6f60a9b4ffe5b8705e913bca132ce71be222",
-            "tagBlob": "29dc6f60a9b4ffe5b8705e913bca132ce71be222"
-          },
-          {
-            "path": "browser/ui/android/extensions/java/src/org/chromium/brave/browser/extensions/BraveExtensionPopupBounds.java",
-            "status": "same",
-            "mergeBlob": "a193bc725da5e3c3b7fe60e48cd6c0b320d13666",
-            "tagBlob": "a193bc725da5e3c3b7fe60e48cd6c0b320d13666"
           }
         ],
         "dataChecks": [],
@@ -50731,82 +50461,6 @@
           "WalletPanelHandlerOpenCrossSiteUrlBrowserTest.OpenCrossSiteUrl_WithholdsStrictCookies",
           "WalletPanelHandlerOpenCrossSiteUrlBrowserTest.OpenCrossSiteUrl_NoControllerOpensNothing"
         ]
-      },
-      {
-        "pr": 42849,
-        "merge": "4e4ddfa08d7efd6c067b53f0a46e867d84c8c9d1",
-        "head": "5da59bb09f37ae6fcd0cc7d956bb571fa288db04",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 4,
-        "examples": [
-          "keeps the wide card at full size when it fits",
-          "zooms the wide card down to fit a short viewport"
-        ],
-        "sources": [
-          {
-            "path": "browser/resources/brave_recap/components/app.style.ts",
-            "status": "same",
-            "mergeBlob": "0d987575cbab8a84258e12938084059a541c0953",
-            "tagBlob": "0d987575cbab8a84258e12938084059a541c0953"
-          },
-          {
-            "path": "browser/resources/brave_recap/components/app.tsx",
-            "status": "same",
-            "mergeBlob": "e1d19e2c947dcfc0966ca35705a7e65a2c5c9ef0",
-            "tagBlob": "e1d19e2c947dcfc0966ca35705a7e65a2c5c9ef0"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42847,
-        "merge": "6189ebc2de88655c533cdf3d7487a793f090ea2f",
-        "head": "6eb65bbf84e53208deab4595246ee06284043803",
-        "jobs": {
-          "android": "success",
-          "linux": "success",
-          "winArm": "skipped",
-          "win64": "skipped",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 2,
-        "examples": [
-          "testMenuStepShowsSettingsItems",
-          "testMenuStepReportsSwitchedItems"
-        ],
-        "sources": [
-          {
-            "path": "android/java/org/chromium/chrome/browser/firstrun/BraveAppearanceCustomizerActivity.java",
-            "status": "same",
-            "mergeBlob": "0ddc3714895db192ad8fe211f45819d063eb7e9f",
-            "tagBlob": "0ddc3714895db192ad8fe211f45819d063eb7e9f"
-          },
-          {
-            "path": "android/java/org/chromium/chrome/browser/firstrun/WelcomeOnboardingActivity.java",
-            "status": "same",
-            "mergeBlob": "7a5e9abd47931c9950bd22f27dc7cac3139b813c",
-            "tagBlob": "7a5e9abd47931c9950bd22f27dc7cac3139b813c"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
       },
       {
         "pr": 42840,
@@ -50881,120 +50535,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42836,
-        "merge": "a5b4c2d1779527a2c9bb85d1abdfcfeee4f733b4",
-        "head": "81f6af9a9d7b706c6629dd8983c30a8ef4584bdd",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 0,
-        "examples": [],
-        "sources": [
-          {
-            "path": "components/brave_wallet/browser/asset_ratio_response_parser.cc",
-            "status": "same",
-            "mergeBlob": "eda86362787f967690ecbb57ae4317911b7e8c12",
-            "tagBlob": "eda86362787f967690ecbb57ae4317911b7e8c12"
-          },
-          {
-            "path": "components/brave_wallet/api/asset_ratio.idl",
-            "status": "unknown",
-            "mergeBlob": "ec96dbbea53e7b7da1082df293216d196e5fc972",
-            "tagBlob": null
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42834,
-        "merge": "cda962dbd9ab0f1cad64ebb89b4c1fdf43756bac",
-        "head": "df0d290d57085bbf2b0bbcab64a15e0bbd8ced84",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 2,
-        "examples": [
-          "ProxyConfigServiceTorTest.SetProxyAuthorizationOpaqueWithPrecursor",
-          "ProxyConfigServiceTorTest.SetProxyAuthorizationOpaqueNoPrecursor"
-        ],
-        "sources": [
-          {
-            "path": "net/proxy_resolution/proxy_config_service_tor.cc",
-            "status": "same",
-            "mergeBlob": "2678502bb57cb77efefbc7c86f993e36ea368061",
-            "tagBlob": "2678502bb57cb77efefbc7c86f993e36ea368061"
-          },
-          {
-            "path": "chromium_src/net/base/schemeful_site.h",
-            "status": "same",
-            "mergeBlob": "1cec4e1d8dfe1ea24d2dd82da6ae8b98c2cc463f",
-            "tagBlob": "1cec4e1d8dfe1ea24d2dd82da6ae8b98c2cc463f"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42832,
-        "merge": "988a36408fef9c6dc17ad404c572780f17068617",
-        "head": "a457e3d9b513578f793dfb5727f34d0741b18b3d",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 2,
-        "examples": [
-          "SpeedReaderContentSpoofBrowserTest.DistilledContentIsNotSentToReloadStartedBeforeIt",
-          "SpeedReaderContentSpoofBrowserTest.DistilledContentIsNotSentToSelfRedirectedReload"
-        ],
-        "sources": [
-          {
-            "path": "browser/brave_content_browser_client.cc",
-            "status": "edited",
-            "mergeBlob": "6c15a7022fd6d599dbb33bda57ede0bb395b40a3",
-            "tagBlob": "bf3c6d15562008ccb2f3b3a05f99b5755d720717"
-          },
-          {
-            "path": "browser/ui/speedreader/speedreader_tab_helper.cc",
-            "status": "same",
-            "mergeBlob": "e76ea4187cffcbdccfb4a5129472502b79bd607e",
-            "tagBlob": "e76ea4187cffcbdccfb4a5129472502b79bd607e"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42831,
         "merge": "a112365133a389d3334ac7eeec1f5da9b9092240",
         "head": "7434cf55a173840d7fd3856d0dd7e22b30ce6bb6",
@@ -51026,86 +50566,6 @@
             "status": "same",
             "mergeBlob": "3ef9f41ac09d6f0e154f6128e4206a98ff2047dd",
             "tagBlob": "3ef9f41ac09d6f0e154f6128e4206a98ff2047dd"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
-        "pr": 42829,
-        "merge": "92caa10cda6e672b898ee8004f1528540418d1ac",
-        "head": "057be8ecb695a99db2fe7e283d19d8a2c81f7462",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 5,
-        "compared": 5,
-        "matched": 4,
-        "added": 3,
-        "examples": [
-          "SidebarModelTest.GetDefaultPanelItemTest",
-          "SidebarServiceTest.ItemRemovedWhenNoLongerAvailable"
-        ],
-        "sources": [
-          {
-            "path": "browser/ui/brave_pages.cc",
-            "status": "same",
-            "mergeBlob": "af7acccb5cb6e3b4e18ac20a562d63182fce651c",
-            "tagBlob": "af7acccb5cb6e3b4e18ac20a562d63182fce651c"
-          },
-          {
-            "path": "browser/ui/sidebar/profile_built_in_item_provider.cc",
-            "status": "edited",
-            "mergeBlob": "217199a3ef3ec847a00e2ee8cf7b32d0a6d677be",
-            "tagBlob": "579de206f5cad34aefd7c722a4278c0c6963d7e5"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 9,
-        "retainedExamples": [
-          "ProfileBuiltInItemProviderTest.DefaultOrder",
-          "ProfileBuiltInItemProviderTest.ItemsAreValid"
-        ]
-      },
-      {
-        "pr": 42826,
-        "merge": "77dd493ec0f4b1a6a17ed89acfc151c1adc6105d",
-        "head": "5d5257b3d7cf1a93eb033528ebce3d369d4ba043",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 1,
-        "compared": 1,
-        "matched": 1,
-        "added": 1,
-        "examples": [
-          "PsstTabWebContentsObserverUnitTest.PolicyScriptNextUrlValidation"
-        ],
-        "sources": [
-          {
-            "path": "browser/psst/psst_tab_web_contents_observer.cc",
-            "status": "same",
-            "mergeBlob": "268baa7e464100e2a035d4656759fa60eec9dfb2",
-            "tagBlob": "268baa7e464100e2a035d4656759fa60eec9dfb2"
-          },
-          {
-            "path": "components/psst/core/browser/matched_rule.cc",
-            "status": "same",
-            "mergeBlob": "243fccb04ac60be644e2d08a02ccb29a768db065",
-            "tagBlob": "243fccb04ac60be644e2d08a02ccb29a768db065"
           }
         ],
         "dataChecks": [],
@@ -51303,41 +50763,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42684,
-        "merge": "36357ece7d938ebff936eb676c6d8e8954e83e7c",
-        "head": "d20d8b480100c9413bae6ce90471fb6a91898c1e",
-        "jobs": {
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 3,
-        "compared": 2,
-        "matched": 2,
-        "added": 7,
-        "examples": [
-          "TabCyclingBrowserTest.FallsBackToAdjacentTabWhenOff",
-          "TabCyclingBrowserTest.CyclesInMRUOrder"
-        ],
-        "sources": [
-          {
-            "path": "browser/ui/tabs/tab_cycling_controller.cc",
-            "status": "same",
-            "mergeBlob": "67c316fba38d313af0c96961c814842e27d99f70",
-            "tagBlob": "67c316fba38d313af0c96961c814842e27d99f70"
-          },
-          {
-            "path": "browser/ui/tabs/public/tab_cycling_controller.h",
-            "status": "same",
-            "mergeBlob": "d062f8a5ed1296a05f57e9db0234d37684fba6cb",
-            "tagBlob": "d062f8a5ed1296a05f57e9db0234d37684fba6cb"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42680,
         "merge": "271e27608e78c8e6996c37945d81889b8a1ea0a0",
         "head": "e3c499879b88e44def8ce5cc9e990251d4d5c29e",
@@ -51446,45 +50871,6 @@
         "retainedExamples": []
       },
       {
-        "pr": 42631,
-        "merge": "a2e23dd5c3c36f7813e2b14548686ce73cd7d200",
-        "head": "6a3acf0018ea980af9af76ee06c7fdfbd7d941fb",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 6,
-        "compared": 6,
-        "matched": 6,
-        "added": 26,
-        "examples": [
-          "testJoinsPagesAndTextBlocksWithNewlines",
-          "testPagesWithoutTextStillGetASeparator"
-        ],
-        "sources": [
-          {
-            "path": "android/modules/on_demand/java/src/org/chromium/chrome/modules/on_demand/BraveOnDemandModule.java",
-            "status": "same",
-            "mergeBlob": "f5e419349979ce3081271e432ff562bfeb2ffb45",
-            "tagBlob": "f5e419349979ce3081271e432ff562bfeb2ffb45"
-          },
-          {
-            "path": "android/modules/on_demand/java/src/org/chromium/chrome/modules/on_demand/BraveOnDemandModuleEntryPoints.java",
-            "status": "same",
-            "mergeBlob": "65b58903e5218468726748f9437077c18dce1fee",
-            "tagBlob": "65b58903e5218468726748f9437077c18dce1fee"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
-      },
-      {
         "pr": 42605,
         "merge": "d0ac4d9fc203e11fa5d057f8fb8d353ca917b0bd",
         "head": "45de39cee201bb3ee9e63ea347a5efa87abfbf77",
@@ -51525,45 +50911,6 @@
           "WalletPanelHandlerBrowserTest.AddObserver_StartsWithNotOccludedWithoutAPanel",
           "WalletPanelHandlerBrowserTest.OccludedChanged_ReachesEveryObserver"
         ]
-      },
-      {
-        "pr": 42603,
-        "merge": "4d47a6143ac616c77ab5b178a89a6f9aa3da8b82",
-        "head": "15561b755f4f5115fff258c4736cd53b2d8d7bc2",
-        "jobs": {
-          "android": "success",
-          "ios": "success",
-          "linux": "success",
-          "mac": "success",
-          "winArm": "skipped",
-          "win64": "success",
-          "win32": "skipped"
-        },
-        "paths": 2,
-        "compared": 2,
-        "matched": 2,
-        "added": 4,
-        "examples": [
-          "DebounceBrowserTest.BackDebouncedDoesNotSpoofOmnibox",
-          "DebounceBrowserTest.ReloadDebouncedDoesNotSpoofOmnibox"
-        ],
-        "sources": [
-          {
-            "path": "components/de_amp/browser/de_amp_body_handler.cc",
-            "status": "same",
-            "mergeBlob": "732533f970cddc011766d3e9a8dbd781a53d5db8",
-            "tagBlob": "732533f970cddc011766d3e9a8dbd781a53d5db8"
-          },
-          {
-            "path": "components/debounce/content/browser/debounce_navigation_throttle.cc",
-            "status": "same",
-            "mergeBlob": "e664e76f02e603ff4382921fd8d5d4ce47abeb24",
-            "tagBlob": "e664e76f02e603ff4382921fd8d5d4ce47abeb24"
-          }
-        ],
-        "dataChecks": [],
-        "retained": 0,
-        "retainedExamples": []
       },
       {
         "pr": 42553,
@@ -51725,13 +51072,13 @@
   },
   "portable_report": {
     "schema": 3,
-    "batch_id": "brave/brave-core:v1:2026-12-18T00:00:00.000Z..2026-12-31T21:46:25.258Z",
-    "version": "v1.104.44",
-    "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-    "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-    "run_id": "53043368814",
+    "batch_id": "brave/brave-core:v1:2026-12-19T00:00:00.000Z..2027-01-01T22:02:33.436Z",
+    "version": "v1.104.48",
+    "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+    "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+    "run_id": "53206279413",
     "attempt": "1",
-    "checked_at": "2026-12-31T21:47:54.875Z",
+    "checked_at": "2027-01-01T22:03:49.707Z",
     "results": [
       {
         "pr_number": 42797,
@@ -51742,35 +51089,11 @@
         "status": "passed"
       },
       {
-        "pr_number": 42849,
-        "merge_sha": "4e4ddfa08d7efd6c067b53f0a46e867d84c8c9d1",
-        "suite": "recap-app",
-        "total": 57,
-        "passed": 57,
-        "status": "passed"
-      },
-      {
         "pr_number": 42850,
         "merge_sha": "c768516941faabb51a3d123ab3c808775eb984ee",
         "suite": "wallet-links",
         "total": 20,
         "passed": 20,
-        "status": "passed"
-      },
-      {
-        "pr_number": 42855,
-        "merge_sha": "c7aaf34c5207829c1fff0b138e596003d1815821",
-        "suite": "leo-editor",
-        "total": 27,
-        "passed": 27,
-        "status": "passed"
-      },
-      {
-        "pr_number": 42855,
-        "merge_sha": "c7aaf34c5207829c1fff0b138e596003d1815821",
-        "suite": "leo-query",
-        "total": 29,
-        "passed": 29,
         "status": "passed"
       }
     ]
@@ -51783,16 +51106,22 @@
         "id": "android-icon-roundtrip"
       },
       {
-        "id": "android-leo-pdf"
-      },
-      {
         "id": "reading-list"
       },
       {
-        "id": "tab-cycle"
+        "id": "android-alias-layout"
       },
       {
-        "id": "android-alias-layout"
+        "id": "android-icon"
+      },
+      {
+        "id": "android-lock-no-pin"
+      },
+      {
+        "id": "android-leo-pdf"
+      },
+      {
+        "id": "tab-cycle"
       },
       {
         "id": "sidebar-defaults"
@@ -51805,12 +51134,6 @@
       },
       {
         "id": "shared-duplicate"
-      },
-      {
-        "id": "android-icon"
-      },
-      {
-        "id": "android-lock-no-pin"
       },
       {
         "id": "android-extension-menu"
@@ -51908,21 +51231,12 @@
     "generated": [
       {
         "id": "android-icon-roundtrip",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-icon-roundtrip\",\"[1,\\\"android-icon-roundtrip\\\",\\\"Android\\\",{\\\"42861\\\":\\\"1796d971afa51f46ecf1c3729f94331d78165d1c\\\"},null,null,null,null,false,false,false,false]\",\"Change and restore the launcher icon\",\"On an Android emulator, Settings retained the 3D icon after restart. The active launcher entry changed and returned to Default after restoration. The launcher artwork was not compared.\",null]"
-      },
-      {
-        "id": "android-leo-pdf",
-        "flag_id": null,
-        "baseline": "present",
-        "positive": null,
-        "negative": null,
-        "enabled": null,
-        "binding": "[3,\"1\",\"android-leo-pdf\",\"[1,\\\"android-leo-pdf\\\",\\\"Android\\\",{\\\"42631\\\":\\\"a2e23dd5c3c36f7813e2b14548686ce73cd7d200\\\"},null,null,null,null,false,false,false,false]\",\"Android PDF text extraction in Leo\",\"Leo displayed an unsent synthetic PDF and the processed attachment contained its original bytes and exact text. Model responses and the system picker are untested.\",null]"
       },
       {
         "id": "reading-list",
@@ -51934,22 +51248,49 @@
         "binding": "[3,\"1\",\"reading-list\",\"[1,\\\"reading-list\\\",\\\"Linux\\\",{\\\"42658\\\":\\\"f7b303c79cbae7281a85da2c5f62a475c865b5e5\\\"},null,null,null,null,false,false,false,false]\",\"Empty Reading List spacing\",\"The empty Reading List has a padded footer and a centered Add button.\",null]"
       },
       {
+        "id": "android-alias-layout",
+        "baseline": "inconclusive",
+        "enabled": null,
+        "flag_id": "brave-email-aliases",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
+        "binding": "[3,\"1\",\"android-alias-layout\",\"[1,\\\"android-alias-layout\\\",\\\"Android\\\",{\\\"42797\\\":\\\"69350840a3b26d07eb469660226fe1418245ab99\\\"},null,null,\\\"brave-email-aliases\\\",null,false,false,false,false]\",\"Signed-out Email Aliases layout\",\"On a phone-width screen the signed-out Email Aliases introduction filled the viewport with an inset heading and no horizontal overflow. Signed-in button placement remains untested.\",\"EmailAliases\"]"
+      },
+      {
+        "id": "android-icon",
+        "baseline": "inconclusive",
+        "enabled": null,
+        "flag_id": null,
+        "positive": null,
+        "negative": null,
+        "binding": "[3,\"2\",\"android-icon\",\"[1,\\\"android-icon\\\",\\\"Android\\\",{\\\"42861\\\":\\\"1796d971afa51f46ecf1c3729f94331d78165d1c\\\"},null,null,null,null,false,false,false,false]\",\"App icon picker\",\"Settings opens the icon picker. This check covers navigation only.\",null]"
+      },
+      {
+        "id": "android-lock-no-pin",
+        "baseline": "inconclusive",
+        "enabled": null,
+        "flag_id": null,
+        "positive": null,
+        "negative": null,
+        "binding": "[3,\"1\",\"android-lock-no-pin\",\"[1,\\\"android-lock-no-pin\\\",\\\"Android\\\",{\\\"42868\\\":\\\"1a39c29fce0042b5dc048885461314b87a28318e\\\"},null,null,null,null,false,false,false,false]\",\"Browser lock on an unsecured emulator\",\"The browser lock row has no summary when the virtual device has no screen lock.\",null]"
+      },
+      {
+        "id": "android-leo-pdf",
+        "baseline": "inconclusive",
+        "enabled": null,
+        "flag_id": null,
+        "positive": null,
+        "negative": null,
+        "binding": "[3,\"1\",\"android-leo-pdf\",\"[1,\\\"android-leo-pdf\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Android PDF text extraction in Leo\",\"Leo displayed an unsent synthetic PDF and the processed attachment contained its original bytes and exact text. Model responses and the system picker are untested.\",null]"
+      },
+      {
         "id": "tab-cycle",
         "flag_id": null,
         "baseline": "present",
         "enabled": false,
         "positive": null,
         "negative": null,
-        "binding": "[3,\"1\",\"tab-cycle\",\"[1,\\\"tab-cycle\\\",\\\"Linux\\\",{\\\"42684\\\":\\\"36357ece7d938ebff936eb676c6d8e8954e83e7c\\\"},null,null,null,\\\"keyboard\\\",true,false,false,false]\",\"Cycle through tabs by recent use\",\"With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab.\",null]"
-      },
-      {
-        "id": "android-alias-layout",
-        "flag_id": "brave-email-aliases",
-        "baseline": "absent",
-        "positive": "present",
-        "negative": "absent",
-        "enabled": null,
-        "binding": "[3,\"1\",\"android-alias-layout\",\"[1,\\\"android-alias-layout\\\",\\\"Android\\\",{\\\"42797\\\":\\\"69350840a3b26d07eb469660226fe1418245ab99\\\"},null,null,\\\"brave-email-aliases\\\",null,false,false,false,false]\",\"Signed-out Email Aliases layout\",\"On a phone-width screen the signed-out Email Aliases introduction filled the viewport with an inset heading and no horizontal overflow. Signed-in button placement remains untested.\",\"EmailAliases\"]"
+        "binding": "[3,\"1\",\"tab-cycle\",\"[1,\\\"tab-cycle\\\",\\\"Linux\\\",{},null,null,null,\\\"keyboard\\\",true,false,false,false]\",\"Cycle through tabs by recent use\",\"With recent-order cycling on, Ctrl+Tab returns to the last active tab after cycling past another tab.\",null]"
       },
       {
         "id": "sidebar-defaults",
@@ -51958,16 +51299,16 @@
         "enabled": null,
         "positive": null,
         "negative": null,
-        "binding": "[3,\"1\",\"sidebar-defaults\",\"[1,\\\"sidebar-defaults\\\",\\\"Linux\\\",{\\\"42829\\\":\\\"92caa10cda6e672b898ee8004f1528540418d1ac\\\"},null,null,null,\\\"native-ui\\\",false,false,false,false]\",\"Built-in sidebar order\",\"The fresh sidebar shows Leo AI, Brave Talk, Brave Wallet, Bookmarks and Reading List in order. Brave News is absent before opt-in.\",null]"
+        "binding": "[3,\"1\",\"sidebar-defaults\",\"[1,\\\"sidebar-defaults\\\",\\\"Linux\\\",{},null,null,null,\\\"native-ui\\\",false,false,false,false]\",\"Built-in sidebar order\",\"The fresh sidebar shows Leo AI, Brave Talk, Brave Wallet, Bookmarks and Reading List in order. Brave News is absent before opt-in.\",null]"
       },
       {
         "id": "android-onboard-menu",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "absent",
         "positive": null,
         "negative": null,
-        "enabled": null,
-        "binding": "[3,\"1\",\"android-onboard-menu\",\"[1,\\\"android-onboard-menu\\\",\\\"Android\\\",{\\\"42847\\\":\\\"6189ebc2de88655c533cdf3d7487a793f090ea2f\\\"},null,null,null,null,false,false,true,false]\",\"Menu customization during onboarding\",\"The Android setup flow displays the menu customization step.\",null]"
+        "binding": "[3,\"1\",\"android-onboard-menu\",\"[1,\\\"android-onboard-menu\\\",\\\"Android\\\",{},null,null,null,null,false,false,true,false]\",\"Menu customization during onboarding\",\"The Android setup flow displays the menu customization step.\",null]"
       },
       {
         "id": "leo-triggers",
@@ -51976,7 +51317,7 @@
         "enabled": null,
         "positive": null,
         "negative": null,
-        "binding": "[3,\"1\",\"leo-triggers\",\"[1,\\\"leo-triggers\\\",\\\"Linux\\\",{\\\"42855\\\":\\\"c7aaf34c5207829c1fff0b138e596003d1815821\\\"},null,null,null,null,false,false,false,false]\",\"Leo input triggers\",\"Typing @ and / opened the matching menus. Mid-word characters and simulated paste events kept them closed. No message was sent.\",null]"
+        "binding": "[3,\"1\",\"leo-triggers\",\"[1,\\\"leo-triggers\\\",\\\"Linux\\\",{},null,null,null,null,false,false,false,false]\",\"Leo input triggers\",\"Typing @ and / opened the matching menus. Mid-word characters and simulated paste events kept them closed. No message was sent.\",null]"
       },
       {
         "id": "shared-duplicate",
@@ -51985,60 +51326,42 @@
         "enabled": false,
         "positive": "present",
         "negative": "absent",
-        "binding": "[3,\"1\",\"shared-duplicate\",\"[1,\\\"shared-duplicate\\\",\\\"Linux\\\",{\\\"42858\\\":\\\"7f5b52cbf3827af99c609ff1ec67387f736741bf\\\"},null,null,\\\"brave-shared-pinned-tabs\\\",\\\"tabs\\\",true,false,false,false]\",\"Duplicate and transfer shared pins\",\"With sharing switched on, duplicating a pinned test tab and activating it in another window preserves both tabs.\",\"BraveSharedPinnedTabs\"]"
-      },
-      {
-        "id": "android-icon",
-        "flag_id": null,
-        "baseline": "present",
-        "positive": null,
-        "negative": null,
-        "enabled": null,
-        "binding": "[3,\"2\",\"android-icon\",\"[1,\\\"android-icon\\\",\\\"Android\\\",{\\\"42861\\\":\\\"1796d971afa51f46ecf1c3729f94331d78165d1c\\\"},null,null,null,null,false,false,false,false]\",\"App icon picker\",\"Settings opens the icon picker. This check covers navigation only.\",null]"
-      },
-      {
-        "id": "android-lock-no-pin",
-        "flag_id": null,
-        "baseline": "present",
-        "positive": null,
-        "negative": null,
-        "enabled": null,
-        "binding": "[3,\"1\",\"android-lock-no-pin\",\"[1,\\\"android-lock-no-pin\\\",\\\"Android\\\",{\\\"42868\\\":\\\"1a39c29fce0042b5dc048885461314b87a28318e\\\"},null,null,null,null,false,false,false,false]\",\"Browser lock on an unsecured emulator\",\"The browser lock row has no summary when the virtual device has no screen lock.\",null]"
+        "binding": "[3,\"1\",\"shared-duplicate\",\"[1,\\\"shared-duplicate\\\",\\\"Linux\\\",{},null,null,\\\"brave-shared-pinned-tabs\\\",\\\"tabs\\\",true,false,false,false]\",\"Duplicate and transfer shared pins\",\"With sharing switched on, duplicating a pinned test tab and activating it in another window preserves both tabs.\",\"BraveSharedPinnedTabs\"]"
       },
       {
         "id": "android-extension-menu",
-        "flag_id": "brave-android-extensions",
-        "baseline": "absent",
-        "positive": "present",
-        "negative": "absent",
+        "baseline": "inconclusive",
         "enabled": null,
-        "binding": "[3,\"1\",\"android-extension-menu\",\"[1,\\\"android-extension-menu\\\",\\\"Android\\\",{\\\"42879\\\":\\\"607486ea71f324a7978e24fd9f321a876a46cd19\\\"},null,null,\\\"brave-android-extensions\\\",null,false,false,false,false]\",\"Extensions menu on internal pages\",\"The Extensions menu is enabled on an internal page. No extension was installed.\",\"BraveAndroidExtensions\"]"
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
+        "binding": "[3,\"1\",\"android-extension-menu\",\"[1,\\\"android-extension-menu\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,false,false,false]\",\"Extensions menu on internal pages\",\"The Extensions menu is enabled on an internal page. No extension was installed.\",\"BraveAndroidExtensions\"]"
       },
       {
         "id": "android-extension-logo",
-        "flag_id": "brave-android-extensions",
-        "baseline": "present",
-        "positive": "present",
-        "negative": "present",
+        "baseline": "inconclusive",
         "enabled": null,
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
         "binding": "[3,\"1\",\"android-extension-logo\",\"[1,\\\"android-extension-logo\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,true,false,false]\",\"Extensions drawer logo\",\"The light-theme Extensions drawer displays a decoded channel icon at phone width. The check does not test extension installation.\",\"BraveAndroidExtensions\"]"
       },
       {
         "id": "android-extension-store-ua",
-        "flag_id": "brave-android-extensions",
-        "baseline": "absent",
-        "positive": "present",
-        "negative": "absent",
+        "baseline": "inconclusive",
         "enabled": null,
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
         "binding": "[3,\"1\",\"android-extension-store-ua\",\"[1,\\\"android-extension-store-ua\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,false,false,false]\",\"Desktop identity on the Web Store\",\"On a simulated Web Store page, the browser sends a desktop user agent, keeps a phone viewport and uses its usual mobile identity elsewhere. The live store is untested.\",\"BraveAndroidExtensions\"]"
       },
       {
         "id": "android-extension-store-labels",
-        "flag_id": "brave-android-extensions",
-        "baseline": "absent",
-        "positive": "present",
-        "negative": "absent",
+        "baseline": "inconclusive",
         "enabled": null,
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
         "binding": "[3,\"1\",\"android-extension-store-labels\",\"[1,\\\"android-extension-store-labels\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,false,false,false]\",\"Brave labels for Web Store buttons\",\"On a simulated Web Store page, Nightly changes Add to Chrome and Remove from Chrome to the corresponding Brave labels. No store connection or installation occurs.\",\"BraveAndroidExtensions\"]"
       },
       {
@@ -52052,20 +51375,20 @@
       },
       {
         "id": "android-recent-search",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-recent-search\",\"[1,\\\"android-recent-search\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Select a recently visited search engine\",\"After choosing a synthetic recently visited engine, the same Android tab loaded an address bar search from the offline engine without disconnecting.\",null]"
       },
       {
         "id": "android-leo-files",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-leo-files\",\"[1,\\\"android-leo-files\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Leo text attachments on Android\",\"The composer accepted a synthetic CSV and rejected a binary CSV. Nothing was sent. The picker and exact extracted text are untested.\",null]"
       },
       {
@@ -52088,11 +51411,11 @@
       },
       {
         "id": "android-frequent",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-frequent\",\"[1,\\\"android-frequent\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Frequently visited setting\",\"The Settings label reads “Show frequently visited” without the previous suffix.\",null]"
       },
       {
@@ -52133,20 +51456,20 @@
       },
       {
         "id": "android-extension-toolbar",
-        "flag_id": "brave-android-extensions",
-        "baseline": "present",
-        "positive": "present",
-        "negative": "present",
+        "baseline": "inconclusive",
         "enabled": null,
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
         "binding": "[3,\"1\",\"android-extension-toolbar\",\"[1,\\\"android-extension-toolbar\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,true,false,false]\",\"Extensions toolbar at phone width\",\"Opening brave://extensions directly shows Developer mode below the title, within the phone viewport. Installation is untested.\",\"BraveAndroidExtensions\"]"
       },
       {
         "id": "android-sync-flag",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-sync-flag\",\"[1,\\\"android-sync-flag\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,true]\",\"Password sync experiment entry\",\"The Android flags page lists the profile-store experiment. Password migration and sync are untested.\",null]"
       },
       {
@@ -52196,29 +51519,29 @@
       },
       {
         "id": "android-extension-viewport",
-        "flag_id": "brave-android-extensions",
-        "baseline": "present",
-        "positive": "present",
-        "negative": "present",
+        "baseline": "inconclusive",
         "enabled": null,
+        "flag_id": "brave-android-extensions",
+        "positive": "inconclusive",
+        "negative": "inconclusive",
         "binding": "[3,\"1\",\"android-extension-viewport\",\"[1,\\\"android-extension-viewport\\\",\\\"Android\\\",{},null,null,\\\"brave-android-extensions\\\",null,false,true,false,false]\",\"Extensions page at phone width\",\"Opening brave://extensions directly shows an empty list that fits the phone without horizontal scrolling. Installation is untested.\",\"BraveAndroidExtensions\"]"
       },
       {
         "id": "android-lock-row",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-lock-row\",\"[1,\\\"android-lock-row\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Browser lock row\",\"Main Settings displays the browser lock row without its previous description.\",null]"
       },
       {
         "id": "android-lock-search",
-        "flag_id": null,
         "baseline": "inconclusive",
+        "enabled": null,
+        "flag_id": null,
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-lock-search\",\"[1,\\\"android-lock-search\\\",\\\"Android\\\",{},null,null,null,\\\"screen-lock\\\",false,false,false,false]\",\"Browser lock in Settings search\",\"Settings search returned Browser lock after adding a screen lock to the disposable emulator.\",null]"
       },
       {
@@ -52268,31 +51591,26 @@
       },
       {
         "id": "android-pwa-shortcut",
+        "baseline": "inconclusive",
+        "enabled": null,
         "flag_id": null,
-        "baseline": "present",
         "positive": null,
         "negative": null,
-        "enabled": null,
         "binding": "[3,\"1\",\"android-pwa-shortcut\",\"[1,\\\"android-pwa-shortcut\\\",\\\"Android\\\",{},null,null,null,null,false,false,false,false]\",\"Home screen shortcut label\",\"The Android install sheet offered Add to Home screen for an offline test page. The check dismissed the sheet without creating a shortcut or installing anything.\",null]"
       }
     ],
-    "android": {
-      "version": "v1.104.44",
-      "sha256": "0847ea9a76c08f3beb1f93f65ff4120baf3316c735d4cc00c3a167c3a8604d0d",
-      "api": 35,
-      "arch": "x86_64"
-    },
-    "version": "v1.104.44",
-    "tag_sha": "79b23d86a1447271eb5b05150da4c4726c82cac2",
-    "browser_sha": "4e0efa61aa871b69da5cce1a674856bd534096d6",
-    "batch_id": "brave/brave-core:v1:2026-12-18T00:00:00.000Z..2026-12-31T21:46:25.258Z",
+    "android": null,
+    "version": "v1.104.48",
+    "tag_sha": "48a12415fa60aa1ee9214e4a69522dc8c7df78e9",
+    "browser_sha": "e40f1375a8d366b78eff779e0638e5ce4df229a0",
+    "batch_id": "brave/brave-core:v1:2026-12-19T00:00:00.000Z..2027-01-01T22:02:33.436Z",
     "platform": "Linux",
     "arch": "x64",
     "profile": "fresh-en-US",
-    "run_id": "53043368814",
+    "run_id": "53206279413",
     "attempt": "1",
-    "sha256": "f7aac723782e725032c98687d03f2b9a82fd48f5147a770a26851a6fc02b732d",
-    "checked_at": "2026-12-31T21:57:56.117Z",
+    "sha256": "ab7e150b64952140f6723c2f6df0b553356ae426a62e635a70b64bbb4b9e1306",
+    "checked_at": "2027-01-01T22:06:30.909Z",
     "results": [
       {
         "id": "welcome",
